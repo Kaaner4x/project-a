@@ -116,7 +116,7 @@
                     bg: isCorrect ? '#10B981' : (isSelected ? '#EF4444' : '#FFFFFF'),
                     border: isCorrect ? '#059669' : (isSelected ? '#B91C1C' : '#94A3B8'),
                     textColor: isSelected ? '#FFFFFF' : '#0F172A',
-                    font: '900 22px Fredoka, Nunito, sans-serif'
+                    font: '900 22px "Baloo 2", Nunito, sans-serif'
                 });
             });
         }

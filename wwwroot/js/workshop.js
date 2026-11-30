@@ -28,6 +28,9 @@ class WorkshopEngine {
         this.program = [];
         this.isRunning = false;
         this.shouldStop = false;
+        this.executionToken = 0;
+        this.activeWaitTimer = null;
+        this.activeWaitResolver = null;
         this.speed = 400; // ms per step (Normal)
         this.activeLoopId = null; // Aktif seçili hedef döngü
 
@@ -41,7 +44,48 @@ class WorkshopEngine {
         this.stopBtn = document.getElementById('stopProgramBtn');
 
         this._setupPaletteEvents();
+        this._setupControlEvents();
         this._initCanvas();
+        this.renderWorkspace();
+    }
+
+    _setupControlEvents() {
+        const clearBtn = document.getElementById('clearWorkspaceBtn');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => this.clearWorkspace());
+        }
+
+        const resetCanvasBtn = document.getElementById('resetCanvasBtn');
+        if (resetCanvasBtn) {
+            resetCanvasBtn.addEventListener('click', () => this.resetCanvas());
+        }
+
+        if (this.runBtn) {
+            this.runBtn.addEventListener('click', () => this.runProgram());
+        }
+
+        if (this.stopBtn) {
+            this.stopBtn.addEventListener('click', () => this.stopExecution());
+        }
+
+        document.querySelectorAll('.workshop-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const preset = btn.dataset.preset;
+                if (preset) this.loadPreset(preset);
+            });
+        });
+
+        const speedBtns = document.querySelectorAll('.workshop-speed-btn');
+        speedBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const speedVal = parseInt(btn.dataset.speed, 10);
+                if (Number.isFinite(speedVal)) {
+                    this.setSpeed(speedVal);
+                }
+                speedBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
     }
 
     _initCanvas() {
@@ -268,16 +312,26 @@ class WorkshopEngine {
 
     renderWorkspace() {
         if (!this.workspaceEl) return;
-        this.workspaceEl.innerHTML = '';
+        this.workspaceEl.replaceChildren();
 
         if (this.program.length === 0) {
-            this.workspaceEl.innerHTML = `
-                <div class="text-center py-5 text-muted">
-                    <div class="fs-1 mb-2">🧩</div>
-                    <h6 class="fw-bold">Kodlama Alanı Boş</h6>
-                    <p class="small mb-0">Sol paletten bloklara tıklayarak algoritmaya başla!</p>
-                </div>
-            `;
+            const emptyBox = document.createElement('div');
+            emptyBox.className = 'text-center py-5 text-muted';
+
+            const iconEl = document.createElement('div');
+            iconEl.className = 'fs-1 mb-2';
+            iconEl.textContent = '🧩';
+
+            const titleEl = document.createElement('h6');
+            titleEl.className = 'fw-bold';
+            titleEl.textContent = 'Kodlama Alanı Boş';
+
+            const descEl = document.createElement('p');
+            descEl.className = 'small mb-0';
+            descEl.textContent = 'Sol paletten bloklara tıklayarak algoritmaya başla!';
+
+            emptyBox.append(iconEl, titleEl, descEl);
+            this.workspaceEl.appendChild(emptyBox);
             return;
         }
 
@@ -287,54 +341,113 @@ class WorkshopEngine {
             if (activeLoop) {
                 const banner = document.createElement('div');
                 banner.className = 'alert alert-warning py-1.5 px-3 mb-2 small d-flex align-items-center justify-content-between rounded-3 border-0 shadow-sm';
-                banner.innerHTML = `
-                    <div class="d-flex align-items-center gap-1.5 fw-bold">
-                        <span>📍</span>
-                        <span>'${activeLoop.label}' döngüsünün içine ekleniyor</span>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 fw-bold" onclick="window.atolye.toggleLoopActive('${activeLoop.id}')">
-                        Döngüden Çık ↩
-                    </button>
-                `;
+
+                const infoWrap = document.createElement('div');
+                infoWrap.className = 'd-flex align-items-center gap-1.5 fw-bold';
+
+                const pinSpan = document.createElement('span');
+                pinSpan.textContent = '📍';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.textContent = `'${activeLoop.label}' döngüsünün içine ekleniyor`;
+
+                infoWrap.append(pinSpan, labelSpan);
+
+                const exitBtn = document.createElement('button');
+                exitBtn.type = 'button';
+                exitBtn.className = 'btn btn-sm btn-outline-dark py-0 px-2 fw-bold';
+                exitBtn.textContent = 'Döngüden Çık ↩';
+                exitBtn.addEventListener('click', () => this.toggleLoopActive(activeLoop.id));
+
+                banner.append(infoWrap, exitBtn);
                 this.workspaceEl.appendChild(banner);
             }
         }
+
+        const createActionButton = (label, title, extraClass, onClick) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = extraClass ? `btn-block-action ${extraClass}` : 'btn-block-action';
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            btn.textContent = label;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onClick();
+            });
+            return btn;
+        };
 
         const buildBlockDOM = (block, isInsideLoop = false, index = 0, total = 1) => {
             const div = document.createElement('div');
             div.id = `dom_${block.id}`;
             const isLoopActive = this.activeLoopId === block.id;
-            div.className = `block-item block-${block.category} ${isLoopActive ? 'block-loop-active ring-4' : ''}`;
+            div.className = `block-item block-${block.category} ${isLoopActive ? 'block-loop-active' : ''}`;
 
-            let controlsHtml = `
-                <div class="d-flex align-items-center gap-1 ms-auto">
-                    ${index > 0 ? `<button type="button" class="btn-block-action" title="Yukarı Taşı" onclick="window.atolye.moveBlockUp('${block.id}')">▲</button>` : ''}
-                    ${index < total - 1 ? `<button type="button" class="btn-block-action" title="Aşağı Taşı" onclick="window.atolye.moveBlockDown('${block.id}')">▼</button>` : ''}
-                    ${isInsideLoop ? `<button type="button" class="btn-block-action" title="Döngüden Çıkar" onclick="window.atolye.moveBlockOut('${block.id}')">⤴</button>` : ''}
-                    <button type="button" class="btn-block-action btn-block-delete" title="Sil" onclick="window.atolye.removeBlock('${block.id}')">✕</button>
-                </div>
-            `;
+            const row = document.createElement('div');
+            row.className = 'd-flex align-items-center gap-2 w-100';
 
-            let loopCountHtml = '';
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'fs-5';
+            iconSpan.textContent = block.icon || '🔹';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'fw-bold';
+            labelSpan.textContent = block.label;
+
+            row.append(iconSpan, labelSpan);
+
             if (block.type === 'loop') {
                 const count = parseInt(block.val, 10) || 2;
-                loopCountHtml = `
-                    <div class="d-flex align-items-center gap-1 bg-black/25 rounded-pill px-2 py-0.5 ms-2">
-                        <button type="button" class="btn btn-sm text-white p-0 fw-bold" style="line-height: 1;" onclick="event.stopPropagation(); window.atolye.updateLoopCount('${block.id}', -1)">-</button>
-                        <span class="small fw-bold px-1">${count}x</span>
-                        <button type="button" class="btn btn-sm text-white p-0 fw-bold" style="line-height: 1;" onclick="event.stopPropagation(); window.atolye.updateLoopCount('${block.id}', 1)">+</button>
-                    </div>
-                `;
+                const stepper = document.createElement('div');
+                stepper.className = 'd-flex align-items-center gap-1 workshop-loop-stepper rounded-pill px-2 py-0.5 ms-2';
+
+                const decBtn = document.createElement('button');
+                decBtn.type = 'button';
+                decBtn.className = 'btn btn-sm text-white p-0 px-1 fw-bold';
+                decBtn.title = 'Tekrar sayısını azalt';
+                decBtn.setAttribute('aria-label', 'Tekrar sayısını azalt');
+                decBtn.textContent = '-';
+                decBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.updateLoopCount(block.id, -1);
+                });
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'small fw-bold px-1';
+                countSpan.textContent = `${count}x`;
+
+                const incBtn = document.createElement('button');
+                incBtn.type = 'button';
+                incBtn.className = 'btn btn-sm text-white p-0 px-1 fw-bold';
+                incBtn.title = 'Tekrar sayısını artır';
+                incBtn.setAttribute('aria-label', 'Tekrar sayısını artır');
+                incBtn.textContent = '+';
+                incBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.updateLoopCount(block.id, 1);
+                });
+
+                stepper.append(decBtn, countSpan, incBtn);
+                row.appendChild(stepper);
             }
 
-            div.innerHTML = `
-                <div class="d-flex align-items-center gap-2 w-100">
-                    <span class="fs-5">${block.icon || '🔹'}</span>
-                    <span class="fw-bold">${block.label}</span>
-                    ${loopCountHtml}
-                    ${controlsHtml}
-                </div>
-            `;
+            const controls = document.createElement('div');
+            controls.className = 'd-flex align-items-center gap-1 ms-auto';
+
+            if (index > 0) {
+                controls.appendChild(createActionButton('▲', 'Yukarı Taşı', '', () => this.moveBlockUp(block.id)));
+            }
+            if (index < total - 1) {
+                controls.appendChild(createActionButton('▼', 'Aşağı Taşı', '', () => this.moveBlockDown(block.id)));
+            }
+            if (isInsideLoop) {
+                controls.appendChild(createActionButton('⤴', 'Döngüden Çıkar', '', () => this.moveBlockOut(block.id)));
+            }
+            controls.appendChild(createActionButton('✕', 'Sil', 'btn-block-delete', () => this.removeBlock(block.id)));
+
+            row.appendChild(controls);
+            div.appendChild(row);
 
             if (block.type === 'loop') {
                 // Döngü içi buton ve konteyner
@@ -345,11 +458,11 @@ class WorkshopEngine {
                 const toggleActiveBtn = document.createElement('button');
                 toggleActiveBtn.type = 'button';
                 toggleActiveBtn.className = `btn btn-sm ${isLoopActive ? 'btn-warning text-dark fw-bold' : 'btn-outline-light text-white'} py-1 px-2 w-100 mb-1 rounded-2 small`;
-                toggleActiveBtn.innerHTML = isLoopActive ? '✓ Bloklar Buraya Ekleniyor (Seçili)' : '+ Bu Döngünün İçine Blok Ekle';
-                toggleActiveBtn.onclick = (e) => {
+                toggleActiveBtn.textContent = isLoopActive ? '✓ Bloklar Buraya Ekleniyor (Seçili)' : '+ Bu Döngünün İçine Blok Ekle';
+                toggleActiveBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     this.toggleLoopActive(block.id);
-                };
+                });
                 childContainer.appendChild(toggleActiveBtn);
 
                 if (block.children && block.children.length > 0) {
@@ -358,9 +471,9 @@ class WorkshopEngine {
                     });
                 } else {
                     const emptyTip = document.createElement('div');
-                    emptyTip.className = 'text-white/70 small p-2 text-center fst-italic';
-                    emptyTip.textContent = isLoopActive 
-                        ? '👈 Sol paletten bloklara tıklayarak bu döngünün içine ekle!' 
+                    emptyTip.className = 'workshop-loop-empty-tip small p-2 text-center fst-italic';
+                    emptyTip.textContent = isLoopActive
+                        ? '👈 Sol paletten bloklara tıklayarak bu döngünün içine ekle!'
                         : 'Döngü boş. Yukarıdaki "+ Bu Döngünün İçine Blok Ekle" düğmesine bas!';
                     childContainer.appendChild(emptyTip);
                 }
@@ -388,6 +501,7 @@ class WorkshopEngine {
 
         if (window.RhythmMixer) window.RhythmMixer.ensureContext();
 
+        const runToken = ++this.executionToken;
         this.isRunning = true;
         this.shouldStop = false;
         this.stepExecutionCount = 0;
@@ -395,28 +509,41 @@ class WorkshopEngine {
         this._setStatus('Program yürütülüyor... ▶');
 
         try {
-            await this.executeBlockList(this.program);
-            if (!this.shouldStop) {
+            await this.executeBlockList(this.program, runToken);
+            if (!this.shouldStop && this.executionToken === runToken) {
                 this._setStatus('Tebrikler! Algoritma başarıyla tamamlandı 🎉');
                 if (window.RhythmMixer) window.RhythmMixer.playSuccess();
             }
         } catch (e) {
             console.error(e);
         } finally {
-            this.isRunning = false;
-            this.shouldStop = false;
-            this._updateControls(false);
-            this._clearBlockHighlights();
-            this.renderCanvas();
+            if (this.executionToken === runToken) {
+                this.isRunning = false;
+                this.shouldStop = false;
+                this._updateControls(false);
+                this._clearBlockHighlights();
+                this.renderCanvas();
+            }
         }
     }
 
     stopExecution() {
-        if (!this.isRunning) return;
+        if (!this.isRunning && !this.activeWaitTimer) return;
+        this.executionToken++;
         this.shouldStop = true;
         this.isRunning = false;
+        if (this.activeWaitTimer) {
+            clearTimeout(this.activeWaitTimer);
+            this.activeWaitTimer = null;
+        }
+        if (this.activeWaitResolver) {
+            const resolve = this.activeWaitResolver;
+            this.activeWaitResolver = null;
+            resolve();
+        }
         this._updateControls(false);
         this._clearBlockHighlights();
+        this.renderCanvas();
         this._setStatus('Program durduruldu ⏹');
     }
 
@@ -424,15 +551,15 @@ class WorkshopEngine {
         this.speed = speedMs;
     }
 
-    async executeBlockList(list) {
+    async executeBlockList(list, runToken = this.executionToken) {
         for (let block of list) {
-            if (this.shouldStop) break;
-            await this.executeSingleBlock(block);
+            if (this.shouldStop || this.executionToken !== runToken) break;
+            await this.executeSingleBlock(block, runToken);
         }
     }
 
-    async executeSingleBlock(block) {
-        if (this.shouldStop) return;
+    async executeSingleBlock(block, runToken = this.executionToken) {
+        if (this.shouldStop || this.executionToken !== runToken) return;
 
         // Sonsuz döngü ve aşırı bellek tüketimini önleyen güvenlik koruması (Max 1000 adım)
         this.stepExecutionCount = (this.stepExecutionCount || 0) + 1;
@@ -537,10 +664,10 @@ class WorkshopEngine {
                 const count = parseInt(block.val, 10) || 2;
                 const children = block.children || [];
                 for (let i = 0; i < count; i++) {
-                    if (this.shouldStop) break;
+                    if (this.shouldStop || this.executionToken !== runToken) break;
                     this._setStatus(`Döngü (${i + 1} / ${count} tekrar)`);
                     if (window.RhythmMixer) window.RhythmMixer.playPercussion(false);
-                    await this.executeBlockList(children);
+                    await this.executeBlockList(children, runToken);
                 }
                 break;
             }
@@ -558,7 +685,14 @@ class WorkshopEngine {
     }
 
     _wait(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+        return new Promise(resolve => {
+            this.activeWaitResolver = resolve;
+            this.activeWaitTimer = setTimeout(() => {
+                this.activeWaitTimer = null;
+                this.activeWaitResolver = null;
+                resolve();
+            }, ms);
+        });
     }
 
     _setStatus(text) {
@@ -647,10 +781,29 @@ class WorkshopEngine {
             });
         }
 
+        const presetLabels = {
+            square: 'Kare',
+            triangle: 'Üçgen',
+            star: 'Yıldız',
+            musicScale: 'Müzik Merdiveni'
+        };
+
         this.renderWorkspace();
-        this._setStatus(`'${name}' şablonu yüklendi. 'Çalıştır'a bas!`);
+        this._setStatus(`'${presetLabels[name] || name}' şablonu yüklendi. 'Çalıştır'a bas!`);
     }
 }
 
-window.WorkshopEngine = WorkshopEngine;
-window.AtolyeEngine = WorkshopEngine;
+if (typeof window !== 'undefined') {
+    window.WorkshopEngine = WorkshopEngine;
+    window.AtolyeEngine = WorkshopEngine;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('atolyeCanvas') && !window.workshop) {
+            window.workshop = new WorkshopEngine();
+        }
+    });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { WorkshopEngine };
+}

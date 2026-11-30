@@ -1,36 +1,46 @@
 using Microsoft.AspNetCore.Mvc;
-using project_a.Models;
+using Microsoft.Extensions.Logging.Abstractions;
+using project_a.Repositories.Abstractions;
+using project_a.Repositories.InMemory;
 
-namespace project_a.Controllers
+namespace project_a.Controllers;
+
+public class ChapterController : Controller
 {
-    public class ChapterController : Controller
+    private readonly ITaskRepository _taskRepository;
+    private readonly ILogger<ChapterController> _logger;
+
+    public ChapterController(
+        ITaskRepository? taskRepository = null,
+        ILogger<ChapterController>? logger = null)
     {
-        [Route("Bolum")]
-        [Route("Bolum/{id:int?}")]
-        [Route("Chapter")]
-        [Route("Chapter/{id:int?}")]
-        public IActionResult Index(int? id = null)
+        _taskRepository = taskRepository ?? new InMemoryTaskRepository();
+        _logger = logger ?? NullLogger<ChapterController>.Instance;
+    }
+
+    [Route("Bolum")]
+    [Route("Bolum/{id:int?}")]
+    [Route("Chapter")]
+    [Route("Chapter/{id:int?}")]
+    public IActionResult Index(int? id = null)
+    {
+        if (id.HasValue && !_taskRepository.IsValidChapter(id.Value))
         {
-            var validChapters = TaskRepository.GetAll()
-                .Select(t => t.ChapterId)
-                .Distinct()
-                .ToHashSet();
-
-            if (id.HasValue && !validChapters.Contains(id.Value))
-            {
-                return RedirectToAction(nameof(Index), new { id = 1 });
-            }
-
-            // Eğer id belirtilmediyse (veya /Bolum olarak gelindiyse) tüm görevleri sun
-            var tasks = id.HasValue ? TaskRepository.GetByChapter(id.Value) : TaskRepository.GetAll();
-
-            ViewData["ChapterId"] = id ?? 0;
-            ViewData["ChapterTitle"] = id.HasValue 
-                ? (id.Value == 1 ? "1. Bölüm: Temel Etkileşimler" : (id.Value == 2 ? "2. Bölüm: İkili (Binary) Sayı Sistemi ve Devreler" : $"{id.Value}. Bölüm"))
-                : "Püskül'ün Macera Patikası";
-            ViewData["ChapterDescription"] = "Renkli patikayı takip et, kodları çöz ve yıldızları topla!";
-
-            return View(tasks);
+            _logger.LogWarning("Invalid chapter id requested: {ChapterId}. Redirecting to chapter 1.", id.Value);
+            return RedirectToAction(nameof(Index), new { id = 1 });
         }
+
+        var tasks = id.HasValue
+            ? _taskRepository.GetByChapter(id.Value)
+            : _taskRepository.GetAll();
+
+        var chapter = id.HasValue ? _taskRepository.GetChapterById(id.Value) : null;
+
+        ViewData["ChapterId"] = id ?? 0;
+        ViewData["ChapterTitle"] = chapter?.Title ?? "Püskül'ün Macera Patikası";
+        ViewData["ChapterDescription"] = chapter?.Description ?? "Renkli patikayı takip et, kodları çöz ve yıldızları topla!";
+        ViewData["Chapters"] = _taskRepository.GetChapters();
+
+        return View(tasks);
     }
 }

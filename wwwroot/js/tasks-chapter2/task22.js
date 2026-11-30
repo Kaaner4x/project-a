@@ -15,13 +15,13 @@
                     { val: 2, label: '2', isOn: false, x: 435, y: 128, switchY: 232 },
                     { val: 1, label: '1', isOn: false, x: 550, y: 128, switchY: 232 }
                 ],
-                target: 7,
+                target: 21,
                 checkBtn: { x: 295, y: 312, w: 186, h: 42, press: 0, wobble: 0 },
                 resetBtn: { x: 426, y: 312, w: 48, h: 42, press: 0 },
                 pulse: 0,
                 completeTimer: null
             };
-            engine._updateHUD("Büyük Final Sınavı! Hedef Sayı: 7 • Doğru ampulleri yak ve 'Sınavı Kontrol Et'e bas!");
+            engine._updateHUD("Büyük Final Sınavı! Hedef Sayı: 21 • Doğru ampulleri yak ve 'Sınavı Kontrol Et'e bas!");
         },
 
         toggleBulb(engine, index) {
@@ -69,7 +69,7 @@
                     window.RhythmMixer.playDigitalBeep(true);
                 }
                 engine.particles.burst(320, 200, 45);
-                engine._updateHUD("Muhteşem! 4 + 2 + 1 = 7! 2. Bölüm Final Sınavını başarıyla tamamladın!");
+                engine._updateHUD("Muhteşem! 16 + 4 + 1 = 21! 2. Bölüm Final Sınavını başarıyla tamamladın!");
                 s.completeTimer = setTimeout(() => {
                     const sum = s.bulbs.reduce((sum, item) => sum + (item.isOn ? item.val : 0), 0);
                     if (!engine.isCompleted && sum === s.target) {
@@ -180,7 +180,7 @@
             CanvasEngine.drawCircuitButton(ctx, s.resetBtn, '↺', {
                 bg: '#475569',
                 border: '#334155',
-                font: 'bold 18px Fredoka, Nunito, sans-serif'
+                font: 'bold 18px "Baloo 2", Nunito, sans-serif'
             });
         }
     };

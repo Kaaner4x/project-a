@@ -100,7 +100,7 @@
         handlePointerMove(engine, pos) { },
         handlePointerUp(engine) { },
 
-        _drawDoor(ctx, door, fillColor, strokeColor, panelColor, handleSide) {
+        _drawDoor(ctx, door, fillColor, strokeColor, panelColor, handleSide, symbol) {
             ctx.save();
             ctx.translate(door.x, door.y);
 
@@ -153,6 +153,15 @@
             ctx.arc(handleX, 6, 7.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
+
+            // Renk körlüğü erişilebilirliği için ayırt edici geometrik sembol
+            if (symbol) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.font = 'bold 26px "Baloo 2", Nunito, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(symbol, 0, -door.h * 0.18);
+            }
 
             // Doğru seçimde beyaz ışıltı katmanı
             if (door.flash > 0) {
@@ -219,15 +228,15 @@
             ctx.stroke();
 
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = '18px Fredoka, sans-serif';
+            ctx.font = 'bold 20px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('🔊', cx, cy + 1);
+            ctx.fillText(isPurple ? '●' : '▲', cx, cy + 1);
             ctx.restore();
 
-            // 3. YAZISIZ, RENK ODAKLI CANLI KAPILAR
-            this._drawDoor(ctx, s.purpleDoor, '#8B5CF6', '#5B21B6', 'rgba(255, 255, 255, 0.16)', 'right');
-            this._drawDoor(ctx, s.yellowDoor, '#F59E0B', '#B45309', 'rgba(255, 255, 255, 0.22)', 'left');
+            // 3. RENK VE GEOMETRİK SEMBOL ODAKLI ERİŞİLEBİLİR KAPILAR
+            this._drawDoor(ctx, s.purpleDoor, '#8B5CF6', '#5B21B6', 'rgba(255, 255, 255, 0.16)', 'right', '●');
+            this._drawDoor(ctx, s.yellowDoor, '#F59E0B', '#B45309', 'rgba(255, 255, 255, 0.22)', 'left', '▲');
         }
     };
 })();

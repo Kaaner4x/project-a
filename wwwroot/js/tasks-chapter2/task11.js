@@ -103,7 +103,7 @@
             ctx.save();
             // Bağlantı oku
             ctx.fillStyle = s.hasTurnedOn ? '#10B981' : '#94A3B8';
-            ctx.font = 'bold 18px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 18px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('→', 320, y);
@@ -129,7 +129,7 @@
 
                 ctx.shadowColor = 'transparent';
                 ctx.fillStyle = step.done ? '#FFFFFF' : (step.active ? '#92400E' : '#94A3B8');
-                ctx.font = 'bold 13px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 13px "Baloo 2", Nunito, sans-serif';
                 ctx.fillText(step.done ? `✓ ${step.label}` : step.label, step.x, y + 1);
             }
             ctx.restore();
@@ -174,21 +174,21 @@
 
             // Şimşek simgesi
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 24px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 24px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('⚡', 0, 4);
 
             // + ve - işaretleri
             ctx.fillStyle = '#FDE047';
-            ctx.font = 'bold 14px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 14px "Baloo 2", Nunito, sans-serif';
             ctx.fillText('+', 0, -31);
             ctx.fillStyle = '#94A3B8';
             ctx.fillText('−', 0, 36);
 
             // Alt etiket
             ctx.fillStyle = '#475569';
-            ctx.font = 'bold 12px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 12px "Baloo 2", Nunito, sans-serif';
             ctx.fillText('GÜÇ', 0, 64);
 
             ctx.restore();
@@ -226,7 +226,7 @@
             } else {
                 ctx.fillStyle = '#64748B';
             }
-            ctx.font = '900 54px Fredoka, Nunito, monospace';
+            ctx.font = '900 54px "Baloo 2", Nunito, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(isOn ? '1' : '0', 0, -2);
@@ -239,7 +239,7 @@
             ctx.fill();
 
             ctx.fillStyle = isOn ? '#A7F3D0' : '#94A3B8';
-            ctx.font = 'bold 11px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 11px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(isOn ? 'AÇIK' : 'KAPALI', -12, 48);
 

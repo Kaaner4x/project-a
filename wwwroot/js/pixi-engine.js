@@ -9,7 +9,11 @@ class PixiEngine {
      * Checks if PixiJS is loaded and WebGL is supported
      */
     static isSupported() {
-        return typeof PIXI !== 'undefined' && PIXI.utils && !PIXI.utils.isWebGLSupported ? false : (typeof PIXI !== 'undefined');
+        if (typeof PIXI === 'undefined') return false;
+        if (PIXI.utils && typeof PIXI.utils.isWebGLSupported === 'function') {
+            return Boolean(PIXI.utils.isWebGLSupported());
+        }
+        return true;
     }
 
     /**
@@ -20,7 +24,7 @@ class PixiEngine {
      * @param {Object} customOptions Optional PixiJS options
      */
     static createApplication(canvas, width = 640, height = 360, customOptions = {}) {
-        if (!typeof PIXI === 'undefined') {
+        if (typeof PIXI === 'undefined') {
             console.warn('[PixiEngine] PixiJS library is not loaded.');
             return null;
         }
@@ -173,4 +177,8 @@ class PixiEngine {
 // Global scope export
 if (typeof window !== 'undefined') {
     window.PixiEngine = PixiEngine;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { PixiEngine };
 }

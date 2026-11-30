@@ -8,11 +8,11 @@
     <AssemblyName>project-a</AssemblyName>
   </PropertyGroup>
 
-  <!-- İleride PostgreSQL ve Dapper kullanımı için hazır paket tanımları:
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.66" />
-    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Content Remove="wwwroot/lib/**/*.map" />
+    <Content Remove="wwwroot/lib/jquery/**" />
+    <Content Remove="wwwroot/lib/jquery-validation/**" />
+    <Content Remove="wwwroot/lib/jquery-validation-unobtrusive/**" />
   </ItemGroup>
-  -->
 
 </Project>

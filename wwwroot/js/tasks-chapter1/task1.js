@@ -63,7 +63,7 @@
                 if (s1.taps >= s1.targetTaps) {
                     s1.isCompleted = true;
                     s1.showOkBadge = true;
-                    engine._updateHUD("Tebrikler! 3 basış tamamlandı ve görev OK ✓");
+                    engine._updateHUD("Tebrikler! 3 basış tamamlandı ve görev Tamam ✓");
 
                     // Tek noktadan triggerComplete çağrılır
                     setTimeout(() => {
@@ -117,7 +117,7 @@
                 ctx.font = 'bold 12px Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                const icon = isDone ? (i === 2 ? 'OK' : '✓') : `${i + 1}`;
+                const icon = isDone ? '✓' : `${i + 1}`;
                 ctx.fillText(icon, stepX, indicatorY);
             }
             ctx.restore();
@@ -170,13 +170,13 @@
             ctx.lineWidth = s.isCompleted ? 3.5 : 2.5;
             ctx.stroke();
 
-            // Topun İçi: Tamamlandıysa "OK ✓", Değilse Dinamik Ok ve Nota
+            // Topun İçi: Tamamlandıysa "Tamam ✓", Değilse Dinamik Ok ve Nota
             if (s.isCompleted) {
                 ctx.fillStyle = '#FFFFFF';
-                ctx.font = '900 16px Baloo 2, Nunito, sans-serif';
+                ctx.font = '900 13px Baloo 2, Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('OK ✓', 0, 0);
+                ctx.fillText('Tamam ✓', 0, 0);
             } else {
                 // Küçük yönlendiren sevimli ok ve nota ikonu
                 ctx.fillStyle = '#FFFFFF';

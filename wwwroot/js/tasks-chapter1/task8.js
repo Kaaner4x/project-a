@@ -199,7 +199,7 @@
 
             ctx.shadowColor = 'transparent';
             ctx.fillStyle = disabled ? '#94A3B8' : '#FFFFFF';
-            ctx.font = '900 26px Fredoka, Nunito, sans-serif';
+            ctx.font = '900 26px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(symbol, 0, 1);
@@ -287,7 +287,7 @@
                 // Geçit açıkken hafif hareketli yeşil yön oku
                 const arrowShift = Math.sin(engine.time * 0.1) * 4;
                 ctx.fillStyle = '#059669';
-                ctx.font = 'bold 20px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 20px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText('▶', wallX + arrowShift, s.pathY);

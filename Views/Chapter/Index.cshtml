@@ -32,9 +32,13 @@
     };
 }
 
-<link rel="stylesheet" href="~/css/adventure-path.css" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/adventure-path.css" asp-append-version="true" />
+}
 
-<div class="adventure-page-wrapper position-relative">
+<div class="adventure-page-wrapper position-relative" id="adventurePageRoot" data-chapter-id="@chapterId">
+    <h1 class="visually-hidden">@chapterTitle</h1>
+
     <!-- ANA SAYFADAKİ GİBİ ARKA PLANDA YUKARI DOĞRU SÜZÜLEN RİTİM VE KODLAMA İKONLARI -->
     <div class="floating-rhythm-bubbles adventure-floating-bubbles" aria-hidden="true">
         <span class="bubble bubble-1">🎵</span>
@@ -89,7 +93,7 @@
                                 globalIndex++;
 
                                 <div class="adventure-node-wrapper @curveClass" id="taskNode-@task.Id" data-task-id="@task.Id">
-                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id">
+                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id" title="Görev @task.Id: @task.Title (@task.Concept)">
                                         <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
                                             <span class="node-number">@task.Id</span>
                                             <div class="node-lock-badge" id="lockBadge-@task.Id">🔒</div>
@@ -97,7 +101,8 @@
                                         </div>
 
                                         <div class="node-info-bubble">
-                                            <h6 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h6>
+                                            <h2 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h2>
+                                            <span class="d-block text-muted small" style="font-size: 0.72rem; line-height: 1.2;">@task.Title</span>
                                         </div>
                                     </a>
                                 </div>
@@ -115,7 +120,7 @@
                         <div class="adventure-chapter-gate" id="chapterTwoGate">
                             <div class="chapter-gate-content">
                                 <span class="chapter-gate-pill" id="chapterGatePill">🔒 BÖLÜM KAPISI</span>
-                                <h3 class="chapter-gate-title">2. Bölüm • İkili Kod Devresi</h3>
+                                <h2 class="chapter-gate-title">2. Bölüm • İkili Kod Devresi</h2>
                             </div>
                         </div>
                     </div>
@@ -124,7 +129,7 @@
 
             @if (chapter2Tasks.Any())
             {
-                <!-- 2. BÖLÜM: İKİLİ KOD DEVRERİ (TAM GENİŞLİK) -->
+                <!-- 2. BÖLÜM: İKİLİ KOD DEVRESİ (TAM GENİŞLİK) -->
                 <section class="adventure-biome adventure-biome-crystal" data-biome="crystal" aria-label="2. Bölüm: İkili Kod Devresi">
                     <div class="adventure-biome-inner">
                         <div class="biome-header">
@@ -146,7 +151,7 @@
                                 globalIndex++;
 
                                 <div class="adventure-node-wrapper @curveClass @(isFinale ? "is-finale" : "")" id="taskNode-@task.Id" data-task-id="@task.Id">
-                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id">
+                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id" title="Görev @task.Id: @task.Title (@task.Concept)">
                                         <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
                                             <span class="node-number">@task.Id</span>
                                             <div class="node-lock-badge" id="lockBadge-@task.Id">🔒</div>
@@ -154,7 +159,8 @@
                                         </div>
 
                                         <div class="node-info-bubble">
-                                            <h6 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h6>
+                                            <h2 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h2>
+                                            <span class="d-block text-muted small" style="font-size: 0.72rem; line-height: 1.2;">@task.Title</span>
                                         </div>
                                     </a>
                                 </div>
@@ -195,10 +201,4 @@
 
 @section Scripts {
     <script src="~/js/adventure-path.js" asp-append-version="true"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const pathUI = new window.AdventurePathUI({ chapterId: @chapterId });
-            pathUI.init();
-        });
-    </script>
 }

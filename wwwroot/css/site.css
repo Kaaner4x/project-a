@@ -1,5 +1,5 @@
 /* Ritmik Kodlar (RhythmCode) - Çocuk Dostu & Modern Tasarım Teması */
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800;900&display=swap');
+/* Harici CDN olmadan yerel/sistem yuvarlak yazı tipi yığını (KVKK & çevrimdışı okul uyumlu) */
 
 :root {
   --font-display: 'Baloo 2', 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -638,7 +638,6 @@ header.sticky-top {
     font-size: 0.9rem;
   }
 }
-}
 
 @media (max-height: 500px) {
   .celebration-overlay {
@@ -649,13 +648,13 @@ header.sticky-top {
     padding: 0.85rem 1.25rem;
     border-radius: 1.25rem;
   }
-  .celebration-badge-icon {
-    font-size: 2rem;
-    margin-bottom: 0.2rem;
+  .celebration-hero-backdrop {
+    display: none;
   }
   .celebration-title {
     font-size: 1.25rem;
     margin-bottom: 0.15rem;
+    margin-top: 0;
   }
   .celebration-subtitle {
     font-size: 0.85rem;
@@ -668,7 +667,8 @@ header.sticky-top {
     flex-direction: row;
     gap: 0.5rem;
   }
-  .btn-celebration {
+  .btn-celebration-retry,
+  .btn-celebration-next {
     min-height: 48px;
     padding: 0.4rem 0.9rem;
     font-size: 0.9rem;
@@ -774,12 +774,17 @@ header.sticky-top {
 }
 
 .btn-block-action {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   border: none;
   color: #FFFFFF;
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-size: 0.75rem;
+  border-radius: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -828,10 +833,10 @@ footer {
   flex-direction: column;
 }
 
-/* Minimal Görev Üst Çubuğu (Top Bar - Kompakt Tek Satır: 44px) */
+/* Minimal Görev Üst Çubuğu (Top Bar - Erişilebilir 44px+ Dokunma Hedefi) */
 .task-screen-header {
-  height: 44px;
-  min-height: 44px;
+  height: 52px;
+  min-height: 52px;
   background: #FFFFFF;
   border-bottom: 2px solid #E2E8F0;
   display: flex;
@@ -860,9 +865,9 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  height: 34px;
-  min-width: 34px;
-  padding: 0 0.75rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.85rem;
   border-radius: 9999px;
   border: 1.5px solid #E2E8F0;
   background: #F8FAFC;
@@ -1634,4 +1639,130 @@ footer {
   }
 }
 
+/* ==========================================================================
+   PWA YÜKLEME BUTONU & ÇEVRİMDIŞI BİLDİRİM ÇUBUĞU
+   ========================================================================== */
+.pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  border: 2px solid #4F46E5;
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #3730A3;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
 
+.pwa-install-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #3730A3;
+}
+
+.pwa-install-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #3730A3;
+}
+
+.pwa-offline-banner {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 2px solid #F59E0B;
+  border-radius: 9999px;
+  padding: 0.55rem 1.25rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+
+
+
+
+/* ========================================================
+   ERİŞİLEBİLİRLİK (WCAG 2.1), İPUCU BALONU & ATÖLYE DÜZELTMELERİ
+   ======================================================== */
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #4F46E5;
+  outline-offset: 2px;
+}
+
+.task-hint-popover {
+  position: fixed;
+  top: 60px;
+  right: 1rem;
+  z-index: 600;
+  max-width: 380px;
+  width: calc(100vw - 2rem);
+  background: #FFFFFF;
+  border: 2px solid #C7D2FE;
+  border-radius: 1rem;
+  padding: 1rem;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+}
+
+.task-hint-mascot {
+  width: 52px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.workshop-canvas-wrapper {
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workshop-canvas-wrapper #atolyeCanvas {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  display: block;
+}
+
+.workshop-status-pill {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+}
+
+.workshop-loop-stepper {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.workshop-loop-empty-tip {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .floating-rhythm-bubbles {
+    display: none !important;
+  }
+}

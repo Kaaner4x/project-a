@@ -24,6 +24,7 @@ class TaskEngine {
         CanvasEngine.setupHiDPI(this.canvas, this.width, this.height);
 
         // Olay dinleyicileri
+        this._isDestroyed = false;
         this._setupEvents();
 
         // Göreve özel durum başlatma
@@ -37,22 +38,52 @@ class TaskEngine {
     _setupEvents() {
         const getPos = (e) => CanvasEngine.getPointerPos(this.canvas, e);
 
-        this.canvas.addEventListener('pointerdown', (e) => {
+        this._onPointerDown = (e) => {
             if (this.isCompleted) return;
             const pos = getPos(e);
             this.handlePointerDown(pos);
-        });
+        };
 
-        this.canvas.addEventListener('pointermove', (e) => {
+        this._onPointerMove = (e) => {
             const pos = getPos(e);
             this.handlePointerMove(pos);
-        });
+        };
 
-        const handlePointerEnd = () => {
+        this._onPointerEnd = () => {
             this.handlePointerUp();
         };
-        window.addEventListener('pointerup', handlePointerEnd);
-        window.addEventListener('pointercancel', handlePointerEnd);
+
+        this._onVisibilityChange = () => {
+            if (document.visibilityState === 'hidden') {
+                if (this.animId) {
+                    cancelAnimationFrame(this.animId);
+                    this.animId = null;
+                }
+            } else if (!this._isDestroyed && !this.animId) {
+                this.animId = requestAnimationFrame(this.loop);
+            }
+        };
+
+        this.canvas.addEventListener('pointerdown', this._onPointerDown);
+        this.canvas.addEventListener('pointermove', this._onPointerMove);
+        window.addEventListener('pointerup', this._onPointerEnd);
+        window.addEventListener('pointercancel', this._onPointerEnd);
+        document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+
+    destroy() {
+        this._isDestroyed = true;
+        if (this.animId) {
+            cancelAnimationFrame(this.animId);
+            this.animId = null;
+        }
+        if (this.canvas) {
+            this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+            this.canvas.removeEventListener('pointermove', this._onPointerMove);
+        }
+        window.removeEventListener('pointerup', this._onPointerEnd);
+        window.removeEventListener('pointercancel', this._onPointerEnd);
+        document.removeEventListener('visibilitychange', this._onVisibilityChange);
     }
 
     _initTaskState() {
@@ -204,6 +235,10 @@ class TaskEngine {
         const modal = document.getElementById('celebrationModal');
         if (modal) {
             modal.style.display = 'flex';
+            const nextBtn = modal.querySelector('.btn-celebration-next');
+            if (nextBtn && typeof nextBtn.focus === 'function') {
+                nextBtn.focus();
+            }
         }
     }
 
@@ -244,6 +279,11 @@ class TaskEngine {
     // ANA ANİMASYON & ÇİZİM DÖNGÜSÜ
     // ==========================================
     loop() {
+        if (this._isDestroyed || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+            this.animId = null;
+            return;
+        }
+
         this.time++;
         this.ctx.clearRect(0, 0, this.width, this.height);
 
@@ -282,5 +322,72 @@ class TaskEngine {
     }
 }
 
-window.TaskEngine = TaskEngine;
-window.GorevEngine = TaskEngine;
+if (typeof window !== 'undefined') {
+    window.TaskEngine = TaskEngine;
+    window.GorevEngine = TaskEngine;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const root = document.getElementById('taskPageRoot');
+        if (root && !window.currentEngine) {
+            const taskId = parseInt(root.dataset.taskId || '1', 10) || 1;
+            window.currentEngine = new TaskEngine(taskId);
+        }
+
+        const retryBtn = document.getElementById('celebrationRetryBtn');
+        if (retryBtn) {
+            retryBtn.addEventListener('click', () => window.location.reload());
+        }
+
+        const hintBtn = document.getElementById('hintToggleBtn');
+        const hintPopover = document.getElementById('taskHintPopover');
+        const hintCloseBtn = document.getElementById('hintCloseBtn');
+        const hintSpeakBtn = document.getElementById('hintSpeakBtn');
+
+        const toggleHint = (show) => {
+            if (!hintPopover || !hintBtn) return;
+            const shouldShow = typeof show === 'boolean' ? show : hintPopover.hidden;
+            hintPopover.hidden = !shouldShow;
+            hintBtn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
+            if (!shouldShow && window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+        };
+
+        if (hintBtn && hintPopover) {
+            hintBtn.addEventListener('click', () => toggleHint());
+        }
+        if (hintCloseBtn) {
+            hintCloseBtn.addEventListener('click', () => toggleHint(false));
+        }
+        if (hintSpeakBtn) {
+            hintSpeakBtn.addEventListener('click', () => {
+                if (!('speechSynthesis' in window)) return;
+                const instruction = document.getElementById('taskInstructionText')?.textContent || '';
+                const hint = document.getElementById('taskHintText')?.textContent || '';
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(`${instruction} ${hint}`);
+                utterance.lang = 'tr-TR';
+                utterance.rate = 0.95;
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (hintPopover && !hintPopover.hidden) {
+                    toggleHint(false);
+                }
+            }
+        });
+    });
+
+    window.addEventListener('pagehide', () => {
+        if (window.currentEngine && typeof window.currentEngine.destroy === 'function') {
+            window.currentEngine.destroy();
+        }
+    });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { TaskEngine };
+}

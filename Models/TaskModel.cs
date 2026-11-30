@@ -427,11 +427,11 @@ namespace project_a.Models
                 Icon = "👑",
                 ColorTheme = "#F59E0B",
                 BgGradient = "linear-gradient(135deg, #fbbf24 0%, #ea580c 100%)",
-                Description = "Tüm 2^n basamaklarını (16, 8, 4, 2, 1) kullanarak verilen hedef sayıya (7) tek seferde ulaş ve 'Kontrol Et'e bas. Hatalıysa devre sıfırlanır!",
-                Instruction = "5 ampulü kullanarak Hedef Sayı olan 7'yi oluştur ve 'Kontrol Et' butonuna bas. Yanlışsa baştan denersin!",
+                Description = "Tüm 2^n basamaklarını (16, 8, 4, 2, 1) kullanarak verilen hedef sayıya (21) tek seferde ulaş ve 'Kontrol Et'e bas. Hatalıysa devre sıfırlanır!",
+                Instruction = "5 ampulü kullanarak Hedef Sayı olan 21'i oluştur ve 'Kontrol Et' butonuna bas. Yanlışsa baştan denersin!",
                 SoundInfo = "Tıklama sesleri ve büyük zafer şöleni.",
                 PedagogicOutcome = "Tüm ikilik basamakları ustalıkla birleştirir, hata durumunda kendini düzelterek hedefe ulaşır.",
-                Hint = "Hedef 7: 4 + 2 + 1 = 7. Yalnızca 4, 2 ve 1 ampullerini yakıp 'Kontrol Et'e bas!",
+                Hint = "Hedef 21: 16 + 4 + 1 = 21 (10101). Yalnızca 16, 4 ve 1 ampullerini yakıp 'Kontrol Et'e bas!",
                 PreviousId = 21,
                 NextId = 0
             }

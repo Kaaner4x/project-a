@@ -948,7 +948,7 @@
   transform: translateX(160px);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .adventure-biome {
     padding: 2rem 0.85rem 3rem;
   }
@@ -987,5 +987,20 @@
   .adventure-chapter-gate {
     text-align: center;
     padding: 1.1rem 1rem;
+  }
+}
+
+
+.adventure-node-card:focus-visible,
+.btn-puskul-cheer:focus-visible {
+  outline: 3px solid #4F46E5;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-floating-bubbles,
+  .finale-halo,
+  .puskul-cheer-halo {
+    display: none !important;
   }
 }

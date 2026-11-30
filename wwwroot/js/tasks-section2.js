@@ -139,7 +139,7 @@
             // Basamak Değeri Etiketi (örn. "16", "8", "4", "2", "1")
             if (options.label) {
                 ctx.fillStyle = isOn ? '#1E293B' : '#64748B';
-                ctx.font = 'bold 13px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 13px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 if (options.labelPosition === 'top') {
                     ctx.fillText(options.label, 0, -34);
@@ -166,7 +166,7 @@
                 ctx.stroke();
 
                 ctx.fillStyle = options.bitState ? '#FFFFFF' : '#475569';
-                ctx.font = 'bold 12px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 12px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(bit, 0, badgeY);
@@ -235,7 +235,7 @@
             // Etiket
             if (options.label) {
                 ctx.fillStyle = isOn ? '#059669' : '#64748B';
-                ctx.font = 'bold 11px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 11px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText(options.label, 0, h / 2 + 15);
             }
@@ -310,7 +310,7 @@
 
             if (options.titleText) {
                 ctx.fillStyle = accent;
-                ctx.font = 'bold 16px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 16px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText(options.titleText, x, y + 1);
                 ctx.restore();
@@ -353,12 +353,12 @@
                 }
 
                 ctx.fillStyle = '#94A3B8';
-                ctx.font = 'bold 9.5px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 9.5px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText(item.label, cx, y - 10);
 
                 ctx.fillStyle = item.color;
-                ctx.font = item.mono ? '900 16px Fredoka, monospace' : '900 17px Fredoka, Nunito, sans-serif';
+                ctx.font = item.mono ? '900 16px "Baloo 2", monospace' : '900 17px "Baloo 2", Nunito, sans-serif';
                 ctx.fillText(item.value, cx, y + 9);
             });
 
@@ -434,7 +434,7 @@
             ctx.stroke();
 
             ctx.fillStyle = options.disabled ? '#64748B' : textColor;
-            ctx.font = options.font || 'bold 15px Fredoka, Nunito, sans-serif';
+            ctx.font = options.font || 'bold 15px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(label, 0, 1);
@@ -478,19 +478,19 @@
             ctx.fill();
 
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 24px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 24px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('⚡', 0, 4);
 
             ctx.fillStyle = '#FDE047';
-            ctx.font = 'bold 14px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 14px "Baloo 2", Nunito, sans-serif';
             ctx.fillText('+', 0, -31);
             ctx.fillStyle = '#94A3B8';
             ctx.fillText('−', 0, 36);
 
             ctx.fillStyle = '#475569';
-            ctx.font = 'bold 12px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 12px "Baloo 2", Nunito, sans-serif';
             ctx.fillText('GÜÇ', 0, 64);
             ctx.restore();
         };
@@ -527,7 +527,7 @@
             } else {
                 ctx.fillStyle = '#64748B';
             }
-            ctx.font = '900 54px Fredoka, Nunito, monospace';
+            ctx.font = '900 54px "Baloo 2", Nunito, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(valueText, 0, -2);
@@ -539,7 +539,7 @@
             ctx.fill();
 
             ctx.fillStyle = isActive ? '#A7F3D0' : '#94A3B8';
-            ctx.font = 'bold 11px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 11px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(subLabel, -12, 48);
             ctx.restore();
@@ -620,6 +620,11 @@
     TaskEngine.prototype.loop = function () {
         if (this.taskId <= 10) {
             return originalLoop.call(this);
+        }
+
+        if (this._isDestroyed || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+            this.animId = null;
+            return;
         }
 
         this.ctx.clearRect(0, 0, this.width, this.height);

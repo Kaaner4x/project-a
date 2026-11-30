@@ -201,7 +201,7 @@
 
                 ctx.shadowColor = 'transparent';
                 ctx.fillStyle = (isEntered || isDemoShown) ? '#FFFFFF' : '#94A3B8';
-                ctx.font = 'bold 13px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 13px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(isEntered ? '✓' : `${i + 1}`, sx, slotY);
@@ -309,7 +309,7 @@
 
                 // Nota adı
                 ctx.fillStyle = key.active ? '#1E293B' : '#FFFFFF';
-                ctx.font = 'bold 17px Fredoka, Nunito, sans-serif';
+                ctx.font = 'bold 17px "Baloo 2", Nunito, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(key.name, 0, 2);

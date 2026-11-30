@@ -142,7 +142,7 @@
             // Basamaklar arası x2 yön okları
             ctx.save();
             ctx.fillStyle = '#94A3B8';
-            ctx.font = 'bold 14px Fredoka, Nunito, sans-serif';
+            ctx.font = 'bold 14px "Baloo 2", Nunito, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             for (let i = 0; i < s.bulbs.length - 1; i++) {
@@ -178,7 +178,7 @@
             CanvasEngine.drawCircuitButton(ctx, s.resetBtn, '↺', {
                 bg: '#475569',
                 border: '#334155',
-                font: 'bold 18px Fredoka, Nunito, sans-serif'
+                font: 'bold 18px "Baloo 2", Nunito, sans-serif'
             });
         }
     };

@@ -1,6 +1,79 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik Politikası ve KVKK Aydınlatma Metni";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="ritmik-card p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <img src="~/img/firca-yuz.svg" alt="Püskül" style="width: 56px; height: auto;" />
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1">Gizlilik Politikası ve Çocuk Güvenliği</h1>
+                        <p class="text-muted mb-0 small">6698 Sayılı KVKK Aydınlatma Metni ve 7–14 Yaş Çocuklar İçin Sade Gizlilik Özeti</p>
+                    </div>
+                </div>
+
+                <section class="mb-4 p-3 p-md-4 rounded-4" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                    <h2 class="h5 fw-bold text-success mb-2">🌟 Çocuklar İçin Kısa Özet</h2>
+                    <ul class="mb-0 text-dark">
+                        <li>Püskül senden <strong>adını, soyadını, e-posta adresini veya şifreni istemez</strong>.</li>
+                        <li>Kamera, mikrofon veya konum bilgilerini <strong>asla kullanmaz</strong>.</li>
+                        <li>İçinde reklam veya takip eden gizli araçlar <strong>yoktur</strong>.</li>
+                        <li>Tamamladığın görevler yalnızca kendi cihazındaki tarayıcı hafızasında tutulur; istersen tek tıkla sıfırlayabilirsin.</li>
+                    </ul>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">1. Veri Sorumlusu ve Kapsam (KVKK m.10)</h2>
+                    <p class="text-secondary">
+                        <strong>Püskül (Ritmik Kodlar)</strong>, 7–14 yaş grubu öğrencilere bilişimsel düşünme becerileri kazandırmayı amaçlayan,
+                        tasarımla gizlilik (<em>Privacy by Design</em>) ilkesini benimseyen bir eğitim platformudur.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">2. İşlenen Veriler ve Yerel Depolama</h2>
+                    <p class="text-secondary mb-2">
+                        Platformda kullanıcı hesabı, kayıt formu, reklam ağı veya üçüncü taraf analitik takipçisi bulunmamaktadır.
+                        Kişisel veri (PII) toplanmaz ve sunucu veritabanına aktarılmaz.
+                    </p>
+                    <p class="text-secondary mb-0">
+                        Öğrencilerin görev ilerlemesi ve ses açma/kapama tercihi yalnızca kullanıcının kendi tarayıcısında yerel depolama
+                        (<code>localStorage</code>) alanında saklanır. Bu veriler yalnızca cihaz içinde kalır ve üçüncü taraflarla paylaşılmaz.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">3. Üçüncü Taraf Hizmetler ve Donanım İzinleri</h2>
+                    <p class="text-secondary mb-0">
+                        Platform, çocukların IP adresi veya tarayıcı bilgilerini yurt dışındaki üçüncü taraf sunuculara aktaran harici yazı tipi CDN'leri
+                        veya izleme betikleri kullanmaz. Tarayıcı güvenlik politikası (<code>Permissions-Policy</code>) aracılığıyla kamera, mikrofon ve
+                        konum erişimleri teknik olarak devre dışı bırakılmıştır.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">4. Veli ve Öğretmen Hakları</h2>
+                    <p class="text-secondary mb-0">
+                        Veliler ve öğretmenler, 6698 sayılı KVKK'nın 11. maddesi kapsamındaki tüm haklara sahiptir. Yerel tarayıcı depolamasındaki
+                        görev ilerlemesi, tarayıcı ayarlarından veya uygulama içi sıfırlama araçlarıyla istenildiği zaman tamamen silinebilir.
+                    </p>
+                </section>
+
+                <div class="pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/" class="btn btn-primary rounded-pill px-4 fw-bold">🏠 Ana Sayfaya Dön</a>
+                        <a href="/Bolum" class="btn btn-outline-primary rounded-pill px-4 fw-bold">🗺️ Macera Haritası</a>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" id="resetLocalProgressBtn" class="btn btn-outline-danger rounded-pill px-3 fw-bold">
+                            🗑️ Yerel İlerlemeyi Sıfırla
+                        </button>
+                        <span id="resetLocalProgressStatus" class="small text-success fw-bold" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

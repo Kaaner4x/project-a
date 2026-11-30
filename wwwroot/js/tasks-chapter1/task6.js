@@ -22,11 +22,12 @@
                 hasWatched: false,
                 readyToGuess: false,
                 cards: [
-                    { value: 1, x: 215, y: 288, w: 56, h: 56, wobble: 0 },
-                    { value: 2, x: 285, y: 288, w: 56, h: 56, wobble: 0 },
-                    { value: 3, x: 355, y: 288, w: 56, h: 56, wobble: 0 },
-                    { value: 4, x: 425, y: 288, w: 56, h: 56, wobble: 0 }
+                    { value: 1, x: 185, y: 288, w: 56, h: 56, wobble: 0 },
+                    { value: 2, x: 255, y: 288, w: 56, h: 56, wobble: 0 },
+                    { value: 3, x: 325, y: 288, w: 56, h: 56, wobble: 0 },
+                    { value: 4, x: 395, y: 288, w: 56, h: 56, wobble: 0 }
                 ],
+                replayBtn: { x: 505, y: 288, w: 120, h: 48 },
                 selectedCard: null
             };
             engine._updateHUD("Yıldız dönüyor... Kaç tur attığını dikkatle izle ve say! 🌟");
@@ -137,8 +138,20 @@
 
         handlePointerDown(engine, pos) {
             const s = engine.state;
+            if (engine.isCompleted) return;
+
+            // Tuval üzerindeki "Tekrar İzle" düğmesi
+            const rb = s.replayBtn;
+            if (!s.isRunning && rb &&
+                pos.x >= rb.x - rb.w / 2 && pos.x <= rb.x + rb.w / 2 &&
+                pos.y >= rb.y - rb.h / 2 && pos.y <= rb.y + rb.h / 2) {
+                s.selectedCard = null;
+                this.startLoopRun(engine);
+                return;
+            }
+
             // Kartlara doğrudan tuval üzerinde tıklama
-            if (!s.isRunning && !engine.isCompleted) {
+            if (!s.isRunning) {
                 for (let card of s.cards) {
                     if (pos.x >= card.x - card.w / 2 && pos.x <= card.x + card.w / 2 &&
                         pos.y >= card.y - card.h / 2 && pos.y <= card.y + card.h / 2) {
@@ -181,7 +194,7 @@
                 ctx.fillText('Döngüyü İzle ve Say! 🔄', s.cx, s.cy);
             } else if (s.readyToGuess) {
                 ctx.fillStyle = '#6366F1';
-                ctx.font = '900 16px Fredoka, Nunito, sans-serif';
+                ctx.font = '900 16px "Baloo 2", Nunito, sans-serif';
                 ctx.fillText('Kaç Tur Döndü? ❓', s.cx, s.cy);
             } else {
                 ctx.fillStyle = '#94A3B8';
@@ -248,9 +261,29 @@
 
                 // Kart Sayısı
                 ctx.fillStyle = isCorrect ? '#059669' : (isSelected ? '#DC2626' : '#1E293B');
-                ctx.font = '900 20px Fredoka, Nunito, sans-serif';
+                ctx.font = '900 20px "Baloo 2", Nunito, sans-serif';
                 ctx.fillText(card.value, card.x, card.y + 10);
 
+                ctx.restore();
+            }
+
+            // 4b. TEKRAR İZLE DÜĞMESİ (Tuval içi dokunmatik kontrol)
+            if (s.replayBtn) {
+                const rb = s.replayBtn;
+                ctx.save();
+                ctx.fillStyle = s.isRunning ? '#E2E8F0' : '#EEF2FF';
+                ctx.strokeStyle = s.isRunning ? '#CBD5E1' : '#6366F1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(rb.x - rb.w / 2, rb.y - rb.h / 2, rb.w, rb.h, 14);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = s.isRunning ? '#94A3B8' : '#4338CA';
+                ctx.font = 'bold 13px "Baloo 2", Nunito, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🔄 Tekrar İzle', rb.x, rb.y);
                 ctx.restore();
             }
 

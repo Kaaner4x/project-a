@@ -5,9 +5,13 @@
  */
 
 class AudioEngine {
+    static MUTE_STORAGE_KEY = 'puskul_audio_muted';
+    static MIN_FREQ = 130;
+    static MAX_FREQ = 2000;
+
     constructor() {
         this.ctx = null;
-        this.muted = false;
+        this.muted = this._loadMutePreference();
         this.masterGain = null;
         this.notes = {
             'Do': 261.63,
@@ -32,7 +36,31 @@ class AudioEngine {
         this._setupAutoUnlock();
     }
 
+    _loadMutePreference() {
+        try {
+            return typeof localStorage !== 'undefined' && localStorage.getItem(AudioEngine.MUTE_STORAGE_KEY) === 'true';
+        } catch {
+            return false;
+        }
+    }
+
+    _saveMutePreference(muted) {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(AudioEngine.MUTE_STORAGE_KEY, muted ? 'true' : 'false');
+            }
+        } catch {
+            // ignore storage restrictions
+        }
+    }
+
+    _clampFrequency(freq) {
+        if (!Number.isFinite(freq)) return 261.63;
+        return Math.max(AudioEngine.MIN_FREQ, Math.min(AudioEngine.MAX_FREQ, freq));
+    }
+
     _setupAutoUnlock() {
+        if (typeof window === 'undefined') return;
         const unlock = () => {
             this.ensureContext();
             window.removeEventListener('pointerdown', unlock);
@@ -59,12 +87,15 @@ class AudioEngine {
     }
 
     setMuted(mute) {
-        this.muted = mute;
+        this.muted = Boolean(mute);
+        this._saveMutePreference(this.muted);
         if (this.masterGain && this.ctx) {
             this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.8, this.ctx.currentTime);
         }
         // UI bildirimi
-        window.dispatchEvent(new CustomEvent('audio-mute-changed', { detail: { muted: this.muted } }));
+        if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('audio-mute-changed', { detail: { muted: this.muted } }));
+        }
         return this.muted;
     }
 
@@ -77,12 +108,12 @@ class AudioEngine {
     }
 
     getFrequency(noteOrFreq) {
-        if (typeof noteOrFreq === 'number') return noteOrFreq;
+        if (typeof noteOrFreq === 'number') return this._clampFrequency(noteOrFreq);
         if (typeof noteOrFreq === 'string') {
             const trimmed = noteOrFreq.trim();
-            if (this.notes[trimmed]) return this.notes[trimmed];
+            if (this.notes[trimmed]) return this._clampFrequency(this.notes[trimmed]);
             const parsed = parseFloat(trimmed);
-            if (!isNaN(parsed)) return parsed;
+            if (!isNaN(parsed)) return this._clampFrequency(parsed);
         }
         return 261.63; // Do varsayılan
     }
@@ -96,12 +127,18 @@ class AudioEngine {
         const ctx = this.ensureContext();
         if (!ctx) return;
 
-        const safeVolume = Math.max(0, Math.min(1, Number(volume) || 0.38));
-        const safeDuration = Math.max(0.1, Math.min(10, Number(duration) || 0.55));
+        const parsedVolume = Number(volume);
+        const safeVolume = Math.max(0, Math.min(1, Number.isFinite(parsedVolume) ? parsedVolume : 0.38));
+        if (safeVolume === 0) return;
+
+        const parsedDuration = Number(duration);
+        const safeDuration = Math.max(0.1, Math.min(10, Number.isFinite(parsedDuration) ? parsedDuration : 0.55));
         const freq = this.getFrequency(noteOrFreq);
         const now = ctx.currentTime;
+        const allowedTypes = ['sine', 'triangle', 'sawtooth', 'square'];
+        const safeType = allowedTypes.includes(type) ? type : 'sine';
 
-        // 1. Ana Temel Ton (Warm Fundamental Sine)
+        // 1. Ana Temel Ton
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
@@ -120,7 +157,7 @@ class AudioEngine {
         filter.Q.setValueAtTime(1.2, now);
 
         // Frekans atamaları
-        osc.type = 'sine';
+        osc.type = safeType;
         osc.frequency.setValueAtTime(freq, now);
 
         harmOsc.type = 'triangle';
@@ -167,7 +204,9 @@ class AudioEngine {
         chimeOsc.stop(now + 0.1);
 
         // Olay yayını (Canvas görselleştirmesi vb. için)
-        window.dispatchEvent(new CustomEvent('audio-note-played', { detail: { freq, duration: safeDuration } }));
+        if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('audio-note-played', { detail: { freq, duration: safeDuration } }));
+        }
     }
 
     /**
@@ -278,8 +317,9 @@ class AudioEngine {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
+        const safeFreq = this._clampFrequency(Number(freq));
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.setValueAtTime(safeFreq, now);
         osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
 
         gain.gain.setValueAtTime(0.25, now);
@@ -410,4 +450,10 @@ class AudioEngine {
 }
 
 // Global Singleton
-window.RhythmMixer = new AudioEngine();
+if (typeof window !== 'undefined') {
+    window.RhythmMixer = new AudioEngine();
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { AudioEngine };
+}

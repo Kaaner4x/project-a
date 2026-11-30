@@ -178,7 +178,7 @@
             CanvasEngine.drawCircuitButton(ctx, s.resetBtn, '↺', {
                 bg: '#475569',
                 border: '#334155',
-                font: 'bold 18px Fredoka, Nunito, sans-serif'
+                font: 'bold 18px "Baloo 2", Nunito, sans-serif'
             });
         }
     };

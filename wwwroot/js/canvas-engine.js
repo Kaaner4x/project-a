@@ -3,6 +3,21 @@
  * Ortak çizim yardımcıları, sevimli fırça karakteri, parçacık sistemi ve dokunmatik koordinat yönetimi.
  */
 
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+        const r = Array.isArray(radii) ? radii[0] : (typeof radii === 'number' ? radii : 0);
+        const radius = Math.min(r, w / 2, h / 2);
+        this.beginPath();
+        this.moveTo(x + radius, y);
+        this.arcTo(x + w, y, x + w, y + h, radius);
+        this.arcTo(x + w, y + h, x, y + h, radius);
+        this.arcTo(x, y + h, x, y, radius);
+        this.arcTo(x, y, x + w, y, radius);
+        this.closePath();
+        return this;
+    };
+}
+
 class CanvasEngine {
     /**
      * Retina ve High-DPI ekranlar için netleştirilmiş Canvas başlatıcı.
@@ -13,7 +28,7 @@ class CanvasEngine {
         const dpr = Math.max(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
-        if (!canvas.classList.contains('task-canvas') && canvas.id !== 'taskCanvas') {
+        if (!canvas.classList.contains('task-canvas') && canvas.id !== 'taskCanvas' && canvas.id !== 'atolyeCanvas') {
             canvas.style.width = width + 'px';
             canvas.style.height = height + 'px';
         }
@@ -395,5 +410,12 @@ class ParticleSystem {
     }
 }
 
-window.CanvasEngine = CanvasEngine;
-window.ParticleSystem = ParticleSystem;
+if (typeof window !== 'undefined') {
+    window.CanvasEngine = CanvasEngine;
+    window.ParticleSystem = ParticleSystem;
+}
+
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { CanvasEngine, ParticleSystem };
+}

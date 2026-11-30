@@ -206,10 +206,10 @@ class AdventurePathUI {
     updateChapterGate() {
         if (!this.chapterGate) return;
 
-        // Geliştirme modunda tüm bölümler ve geçiş kapıları serbestçe açık
-        this.chapterGate.classList.add('is-gate-unlocked');
+        const isUnlocked = !window.ProgressManager || window.ProgressManager.isTaskUnlocked(11);
+        this.chapterGate.classList.toggle('is-gate-unlocked', isUnlocked);
         if (this.chapterGatePill) {
-            this.chapterGatePill.textContent = '🔓 BÖLÜM AÇIK';
+            this.chapterGatePill.textContent = isUnlocked ? '🔓 BÖLÜM AÇIK' : '🔒 BÖLÜM KAPISI';
         }
     }
 
@@ -219,30 +219,36 @@ class AdventurePathUI {
         const cheerMsg = document.getElementById('cheerMessage');
         if (!modal || !closeBtn) return;
 
-        closeBtn.addEventListener('click', () => {
+        const closeModal = () => {
             modal.style.display = 'none';
+        };
+
+        closeBtn.addEventListener('click', closeModal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.style.display === 'flex') {
+                closeModal();
+            }
         });
 
         if (!window.ProgressManager) return;
 
-        const ch1Done = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(id => window.ProgressManager.isTaskCompleted(id));
-        const ch2Done = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].every(id => window.ProgressManager.isTaskCompleted(id));
+        const ch1Done = window.ProgressManager.isChapterCompleted(1);
+        const ch2Done = window.ProgressManager.isChapterCompleted(2);
 
-        const cheerKeyCh1 = 'puskul_cheer_ch1_shown';
-        const cheerKeyCh2 = 'puskul_cheer_ch2_shown';
-
-        if (ch2Done && !sessionStorage.getItem(cheerKeyCh2)) {
-            sessionStorage.setItem(cheerKeyCh2, 'true');
+        if (ch2Done && !window.ProgressManager.hasCelebratedChapter(2)) {
+            window.ProgressManager.markChapterCelebrated(2);
             if (cheerMsg) {
                 cheerMsg.textContent = 'İnanılmazsın! Bütün görevleri bitirdin ve Büyük Macera Ustası oldun! Hadi şimdi serbest atölyede kendi ritimlerini yarat! 👑🎉';
             }
             modal.style.display = 'flex';
-        } else if (ch1Done && !sessionStorage.getItem(cheerKeyCh1)) {
-            sessionStorage.setItem(cheerKeyCh1, 'true');
+            closeBtn.focus();
+        } else if (ch1Done && !window.ProgressManager.hasCelebratedChapter(1)) {
+            window.ProgressManager.markChapterCelebrated(1);
             if (cheerMsg) {
                 cheerMsg.textContent = 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (binary) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀';
             }
             modal.style.display = 'flex';
+            closeBtn.focus();
         }
     }
 
@@ -257,4 +263,19 @@ class AdventurePathUI {
     }
 }
 
-window.AdventurePathUI = AdventurePathUI;
+if (typeof window !== 'undefined') {
+    window.AdventurePathUI = AdventurePathUI;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const root = document.getElementById('adventurePageRoot');
+        if (root) {
+            const chapterId = parseInt(root.dataset.chapterId || '0', 10) || 0;
+            const pathUI = new AdventurePathUI({ chapterId });
+            pathUI.init();
+        }
+    });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { AdventurePathUI };
+}
