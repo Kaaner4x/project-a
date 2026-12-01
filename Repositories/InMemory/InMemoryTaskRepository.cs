@@ -21,6 +21,20 @@ public sealed class InMemoryTaskRepository : ITaskRepository
             BiomeKey: "crystal",
             BiomeName: "İkili Kod Devresi",
             Description: "0 ve 1'lerin büyülü dünyasında ikili sayı sistemini ve devreleri çöz!"
+        ),
+        new ChapterModel(
+            Id: 3,
+            Title: "3. Bölüm: Döngü Labirenti (For)",
+            BiomeKey: "forest",
+            BiomeName: "Döngü Labirenti",
+            Description: "Sürükle-bırak Tekrarla bloklarıyla örüntüleri ve iç içe döngüleri keşfet!"
+        ),
+        new ChapterModel(
+            Id: 4,
+            Title: "4. Bölüm: Karar Kalesi (If / Else)",
+            BiomeKey: "castle",
+            BiomeName: "Karar Kalesi",
+            Description: "Duvar, renk ve yıldız sensörleriyle akıllı Eğer / Değilse kararları ver!"
         )
     ];
 

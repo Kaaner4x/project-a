@@ -1,13 +1,14 @@
 @model IEnumerable<project_a.Models.TaskModel>
 @{
     int chapterId = ViewData["ChapterId"] as int? ?? 0;
-    string chapterTitle = ViewData["ChapterTitle"] as string ?? "Püskül'ün Macera Patikası";
-    string chapterDesc = ViewData["ChapterDescription"] as string ?? "1'den başlayıp sona uzanan renkli yolu takip et!";
+    string chapterTitle = ViewData["ChapterTitle"] as string ?? "Püskül'ün Macera Haritası";
     ViewData["Title"] = $"{chapterTitle} - Püskül";
 
     var taskList = Model.ToList();
     var chapter1Tasks = taskList.Where(t => t.ChapterId == 1).ToList();
     var chapter2Tasks = taskList.Where(t => t.ChapterId == 2).ToList();
+    var chapter3Tasks = taskList.Where(t => t.ChapterId == 3).ToList();
+    var chapter4Tasks = taskList.Where(t => t.ChapterId == 4).ToList();
 
     var nodeThemes = new (string Bg, string Shade)[]
     {
@@ -30,6 +31,14 @@
         2 => "curve-far-right",
         _ => "curve-mid-right"
     };
+
+    var biomeSections = new[]
+    {
+        new { Id = 1, Key = "meadow", Road = "meadow", Num = "1. Bölüm", Name = "Ritim Çayırı", Short = "🌿 1. Çayır", Sub = "Temel Etkileşim & Ses", GateIcon = "", Tasks = chapter1Tasks, IsLast = false },
+        new { Id = 2, Key = "crystal", Road = "crystal", Num = "2. Bölüm", Name = "İkili Kod Devresi", Short = "⚡ 2. İkili Kod", Sub = "0 ve 1 Mantık Devreleri", GateIcon = "⚡", Tasks = chapter2Tasks, IsLast = false },
+        new { Id = 3, Key = "forest", Road = "forest", Num = "3. Bölüm", Name = "Döngü Labirenti (For)", Short = "🔁 3. Döngüler", Sub = "Tekrarla & İç İçe Döngü", GateIcon = "🔁", Tasks = chapter3Tasks, IsLast = false },
+        new { Id = 4, Key = "castle", Road = "castle", Num = "4. Bölüm", Name = "Karar Kalesi (If / Else)", Short = "🏰 4. Koşullar", Sub = "Eğer / Değilse Sensörleri", GateIcon = "🏰", Tasks = chapter4Tasks, IsLast = true }
+    };
 }
 
 @section Styles {
@@ -39,28 +48,43 @@
 <div class="adventure-page-wrapper position-relative" id="adventurePageRoot" data-chapter-id="@chapterId">
     <h1 class="visually-hidden">@chapterTitle</h1>
 
-    <!-- ANA SAYFADAKİ GİBİ ARKA PLANDA YUKARI DOĞRU SÜZÜLEN RİTİM VE KODLAMA İKONLARI -->
-    <div class="floating-rhythm-bubbles adventure-floating-bubbles" aria-hidden="true">
-        <span class="bubble bubble-1">🎵</span>
-        <span class="bubble bubble-2">⭐</span>
-        <span class="bubble bubble-3">▲</span>
-        <span class="bubble bubble-4">🎶</span>
-        <span class="bubble bubble-5">●</span>
-        <span class="bubble bubble-6">✨</span>
-        <span class="bubble bubble-7">■</span>
-        <span class="bubble bubble-8">🎼</span>
-        <span class="bubble bubble-9">🚀</span>
-        <span class="bubble bubble-10">🎨</span>
-        <span class="bubble bubble-11">🧩</span>
-        <span class="bubble bubble-12">⚡</span>
-        <span class="bubble bubble-13">🔔</span>
-        <span class="bubble bubble-14">🌈</span>
-        <span class="bubble bubble-15">🔷</span>
-        <span class="bubble bubble-16">🎹</span>
-        <span class="bubble bubble-17">🌟</span>
-        <span class="bubble bubble-18">🥁</span>
-        <span class="bubble bubble-19">💡</span>
-        <span class="bubble bubble-20">🕹️</span>
+    <!-- SABİT ÜST MACERA HUD & HIZLI BÖLÜM GEÇİŞ ÇUBUĞU -->
+    <div class="adventure-hud-dock">
+        <div class="adventure-progress-hud" id="adventureProgressHud">
+            <div class="adventure-progress-top">
+                <div class="adventure-progress-stats">
+                    <span class="adventure-star-pill">
+                        <span>⭐</span>
+                        <span id="adventureStarText">0 / @taskList.Count Yıldız</span>
+                    </span>
+                    <span class="adventure-percent-badge" id="adventurePercentBadge">%0</span>
+                </div>
+
+                <a href="/Gorev/1" class="adventure-continue-btn" id="adventureContinueBtn">
+                    <span>▶</span>
+                    <span id="adventureContinueLabel">Görev 1 ile Başla</span>
+                </a>
+            </div>
+
+            <div class="adventure-progress-track" role="progressbar" aria-label="Genel İlerleme">
+                <div class="adventure-progress-fill" id="adventureProgressFill" style="width: 0%;"></div>
+            </div>
+
+            @if (chapterId == 0)
+            {
+                <nav class="adventure-chapter-jumps" aria-label="Bölümlere Hızlı Geçiş">
+                    @foreach (var sec in biomeSections)
+                    {
+                        if (sec.Tasks.Any())
+                        {
+                            <button type="button" class="chapter-jump-pill chapter-jump-@sec.Key" data-target-section="biome-section-@sec.Id">
+                                @sec.Short
+                            </button>
+                        }
+                    }
+                </nav>
+            }
+        </div>
     </div>
 
     <!-- TAM EKRAN BİYOM BÖLGELERİ VE TEMATİK KIVRIMLI YOL -->
@@ -68,89 +92,57 @@
         <div class="adventure-map-shell">
             @{
                 int globalIndex = 0;
+                bool renderedAnySection = false;
             }
 
-            @if (chapter1Tasks.Any())
+            @foreach (var sec in biomeSections)
             {
-                <!-- 1. BÖLÜM: RİTİM ÇAYIRI (TAM GENİŞLİK) -->
-                <section class="adventure-biome adventure-biome-meadow" data-biome="meadow" aria-label="1. Bölüm: Ritim Çayırı">
-                    <div class="adventure-biome-inner">
-                        <div class="biome-header">
-                            <span class="biome-badge">
-                                <span class="biome-chapter-num">1. Bölüm</span>
-                                <span class="biome-divider">•</span>
-                                <span class="biome-chapter-name">Ritim Çayırı</span>
-                            </span>
-                        </div>
+                if (!sec.Tasks.Any()) continue;
 
-                        <div class="adventure-path-flow" data-road-theme="meadow">
-                            <svg class="adventure-road-svg" aria-hidden="true"></svg>
-
-                            @foreach (var task in chapter1Tasks)
-                            {
-                                var theme = nodeThemes[globalIndex % nodeThemes.Length];
-                                string curveClass = GetCurveClass(globalIndex);
-                                globalIndex++;
-
-                                <div class="adventure-node-wrapper @curveClass" id="taskNode-@task.Id" data-task-id="@task.Id">
-                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id" title="Görev @task.Id: @task.Title (@task.Concept)">
-                                        <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
-                                            <span class="node-number">@task.Id</span>
-                                            <div class="node-lock-badge" id="lockBadge-@task.Id">🔒</div>
-                                            <div class="node-star-badge" id="starBadge-@task.Id" style="display: none;">⭐</div>
-                                        </div>
-
-                                        <div class="node-info-bubble">
-                                            <h2 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h2>
-                                            <span class="d-block text-muted small" style="font-size: 0.72rem; line-height: 1.2;">@task.Title</span>
-                                        </div>
-                                    </a>
+                if (renderedAnySection)
+                {
+                    <!-- BÖLÜM GEÇİŞ KAPISI -->
+                    <div class="adventure-gate-band adventure-gate-@sec.Key">
+                        <div class="adventure-biome-inner">
+                            <div class="adventure-chapter-gate" @(sec.Id == 2 ? "id=chapterTwoGate" : "")>
+                                <div class="chapter-gate-content">
+                                    <span class="chapter-gate-pill" @(sec.Id == 2 ? "id=chapterGatePill" : "")>@sec.GateIcon @sec.Num.ToUpperInvariant()</span>
+                                    <h2 class="chapter-gate-title">@sec.Name</h2>
+                                    <p class="chapter-gate-sub mb-0">@sec.Sub</p>
                                 </div>
-                            }
-                        </div>
-                    </div>
-                </section>
-            }
-
-            @if (chapter1Tasks.Any() && chapter2Tasks.Any())
-            {
-                <!-- TAM GENİŞLİK BÖLÜM GEÇİŞ ŞERİDİ -->
-                <div class="adventure-gate-band">
-                    <div class="adventure-biome-inner">
-                        <div class="adventure-chapter-gate" id="chapterTwoGate">
-                            <div class="chapter-gate-content">
-                                <span class="chapter-gate-pill" id="chapterGatePill">🔒 BÖLÜM KAPISI</span>
-                                <h2 class="chapter-gate-title">2. Bölüm • İkili Kod Devresi</h2>
                             </div>
                         </div>
                     </div>
-                </div>
-            }
+                }
 
-            @if (chapter2Tasks.Any())
-            {
-                <!-- 2. BÖLÜM: İKİLİ KOD DEVRESİ (TAM GENİŞLİK) -->
-                <section class="adventure-biome adventure-biome-crystal" data-biome="crystal" aria-label="2. Bölüm: İkili Kod Devresi">
+                renderedAnySection = true;
+
+                <section id="biome-section-@sec.Id" class="adventure-biome adventure-biome-@sec.Key" data-biome="@sec.Key" aria-label="@sec.Num: @sec.Name">
                     <div class="adventure-biome-inner">
                         <div class="biome-header">
-                            <span class="biome-badge">
-                                <span class="biome-chapter-num">2. Bölüm</span>
+                            <div class="biome-badge biome-badge-@sec.Key">
+                                <span class="biome-chapter-num">@sec.Num</span>
                                 <span class="biome-divider">•</span>
-                                <span class="biome-chapter-name">İkili Kod Devresi</span>
-                            </span>
+                                <span class="biome-chapter-name">@sec.Name</span>
+                            </div>
+                            <p class="biome-subtitle">@sec.Sub</p>
                         </div>
 
-                        <div class="adventure-path-flow" data-road-theme="crystal">
+                        <div class="adventure-path-flow" data-road-theme="@sec.Road">
                             <svg class="adventure-road-svg" aria-hidden="true"></svg>
 
-                            @foreach (var task in chapter2Tasks)
+                            @foreach (var task in sec.Tasks)
                             {
                                 var theme = nodeThemes[globalIndex % nodeThemes.Length];
                                 string curveClass = GetCurveClass(globalIndex);
-                                bool isFinale = task.Id == 22;
+                                bool isFinale = task.Id == 38;
                                 globalIndex++;
 
                                 <div class="adventure-node-wrapper @curveClass @(isFinale ? "is-finale" : "")" id="taskNode-@task.Id" data-task-id="@task.Id">
+                                    <div class="puskul-active-marker" id="puskulIndicator-@task.Id" style="display: none;" aria-hidden="true">
+                                        <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" />
+                                    </div>
+
                                     <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id" title="Görev @task.Id: @task.Title (@task.Concept)">
                                         <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
                                             <span class="node-number">@task.Id</span>
@@ -159,20 +151,25 @@
                                         </div>
 
                                         <div class="node-info-bubble">
+                                            <span class="node-concept-tag">@task.ConceptBadge</span>
                                             <h2 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h2>
-                                            <span class="d-block text-muted small" style="font-size: 0.72rem; line-height: 1.2;">@task.Title</span>
+                                            <span class="node-subtitle-text">@task.Title</span>
                                         </div>
                                     </a>
                                 </div>
                             }
 
-                            <!-- 2. BÖLÜM VE TÜM MACERA SONU ZAFER KÜRSÜSÜ -->
-                            <div class="adventure-finale-station" id="finaleStation">
-                                <div class="finale-station-card">
-                                    <div class="finale-halo"></div>
-                                    <span class="finale-badge">👑 BÜYÜK MACERA USTASI</span>
+                            @if (sec.IsLast)
+                            {
+                                <!-- TÜM MACERA SONU ZAFER KÜRSÜSÜ -->
+                                <div class="adventure-finale-station" id="finaleStation">
+                                    <div class="finale-station-card">
+                                        <div class="finale-halo"></div>
+                                        <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" />
+                                        <span class="finale-badge">👑 BÜYÜK MACERA USTASI</span>
+                                    </div>
                                 </div>
-                            </div>
+                            }
                         </div>
                     </div>
                 </section>
@@ -185,15 +182,15 @@
         <div class="puskul-cheer-card">
             <div class="puskul-cheer-mascot-wrapper">
                 <div class="puskul-cheer-halo"></div>
-                <img src="~/img/firca-ziplama.svg" alt="Püskül" class="puskul-cheer-img" id="cheerMascotImg" />
+                <img src="~/img/firca-yuz.svg" alt="Püskül" class="puskul-cheer-img" id="cheerMascotImg" />
             </div>
             <div class="puskul-cheer-body">
                 <p class="puskul-cheer-text" id="cheerMessage">
-                    Harikasın! 1. Bölümü tamamladın, şimdi 2. Bölümdeki ikilik (binary) sayı sistemini ve devreleri keşfetme zamanı! 💡🌟
+                    Harikasın! Yeni bölüm kapısı açıldı, Püskül ile maceraya devam!
                 </p>
             </div>
             <button type="button" class="btn-puskul-cheer" id="cheerCloseBtn">
-                Devam Et! 🚀
+                Devam Et!
             </button>
         </div>
     </div>

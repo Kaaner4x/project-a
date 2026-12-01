@@ -433,14 +433,14 @@ namespace project_a.Models
                 PedagogicOutcome = "Tüm ikilik basamakları ustalıkla birleştirir, hata durumunda kendini düzelterek hedefe ulaşır.",
                 Hint = "Hedef 21: 16 + 4 + 1 = 21 (10101). Yalnızca 16, 4 ve 1 ampullerini yakıp 'Kontrol Et'e bas!",
                 PreviousId = 21,
-                NextId = 0
+                NextId = 23
             }
         };
 
-        public static List<TaskModel> GetAll() => Tasks.ToList();
+        public static List<TaskModel> GetAll() => Tasks.Concat(project_a.Repositories.InMemory.Chapter3And4TaskSeed.GetTasks()).ToList();
 
-        public static List<TaskModel> GetByChapter(int chapterId) => Tasks.Where(t => t.ChapterId == chapterId).ToList();
+        public static List<TaskModel> GetByChapter(int chapterId) => GetAll().Where(t => t.ChapterId == chapterId).ToList();
 
-        public static TaskModel? GetById(int id) => id <= 0 ? null : Tasks.FirstOrDefault(t => t.Id == id);
+        public static TaskModel? GetById(int id) => id <= 0 ? null : GetAll().FirstOrDefault(t => t.Id == id);
     }
 }

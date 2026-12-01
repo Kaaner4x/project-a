@@ -71,6 +71,7 @@ class AdventurePathUI {
         this.updateProgressHud(completedCount, totalCount, activeTaskId);
         this.updateChapterGate();
         this.checkChapterCheer();
+        this.setupChapterJumpNav();
 
         // Layout tamamlandıktan sonra tematik kıvrımlı SVG yolları çiz
         requestAnimationFrame(() => this.renderAllRoads());
@@ -145,6 +146,22 @@ class AdventurePathUI {
             if (completedPathData) {
                 this.appendPath(svg, completedPathData, 'road-crystal-completed');
             }
+        } else if (theme === 'forest') {
+            this.appendPath(svg, fullPathData, 'road-forest-shadow');
+            this.appendPath(svg, fullPathData, 'road-forest-border');
+            this.appendPath(svg, fullPathData, 'road-forest-surface');
+            this.appendPath(svg, fullPathData, 'road-forest-dashes');
+            if (completedPathData) {
+                this.appendPath(svg, completedPathData, 'road-forest-completed');
+            }
+        } else if (theme === 'castle') {
+            this.appendPath(svg, fullPathData, 'road-castle-glow');
+            this.appendPath(svg, fullPathData, 'road-castle-border');
+            this.appendPath(svg, fullPathData, 'road-castle-surface');
+            this.appendPath(svg, fullPathData, 'road-castle-dashes');
+            if (completedPathData) {
+                this.appendPath(svg, completedPathData, 'road-castle-completed');
+            }
         } else {
             this.appendPath(svg, fullPathData, 'road-meadow-shadow');
             this.appendPath(svg, fullPathData, 'road-meadow-border');
@@ -154,6 +171,24 @@ class AdventurePathUI {
                 this.appendPath(svg, completedPathData, 'road-meadow-completed');
             }
         }
+    }
+
+    setupChapterJumpNav() {
+        const pills = Array.from(document.querySelectorAll('.chapter-jump-pill'));
+        if (!pills.length) return;
+
+        pills.forEach((pill, idx) => {
+            if (idx === 0) pill.classList.add('is-active');
+            pill.addEventListener('click', () => {
+                const targetId = pill.getAttribute('data-target-section');
+                const section = targetId ? document.getElementById(targetId) : null;
+                if (section) {
+                    pills.forEach((p) => p.classList.remove('is-active'));
+                    pill.classList.add('is-active');
+                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
     }
 
     buildSmoothBezierPath(points) {

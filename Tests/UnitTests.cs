@@ -36,7 +36,7 @@ namespace project_a.Tests
 
             // Test 1: TaskRepository GetAll & Chapters
             var allTasks = TaskRepository.GetAll();
-            Assert(allTasks.Count == 22, "TaskRepository contains exactly 22 tasks across Chapters 1 and 2");
+            Assert(allTasks.Count == 38, "TaskRepository contains exactly 38 tasks across Chapters 1 to 4");
 
             var chapter1Tasks = TaskRepository.GetByChapter(1);
             Assert(chapter1Tasks.Count == 10, "Chapter 1 contains 10 tasks");
@@ -44,8 +44,14 @@ namespace project_a.Tests
             var chapter2Tasks = TaskRepository.GetByChapter(2);
             Assert(chapter2Tasks.Count == 12, "Chapter 2 contains 12 tasks");
 
-            // Test 2: Task integrity for all 22 tasks
-            for (int i = 1; i <= 22; i++)
+            var chapter3Tasks = TaskRepository.GetByChapter(3);
+            Assert(chapter3Tasks.Count == 8, "Chapter 3 (For / Loops) contains 8 tasks");
+
+            var chapter4Tasks = TaskRepository.GetByChapter(4);
+            Assert(chapter4Tasks.Count == 8, "Chapter 4 (If / Else) contains 8 tasks");
+
+            // Test 2: Task integrity for all 38 tasks
+            for (int i = 1; i <= 38; i++)
             {
                 var task = TaskRepository.GetById(i);
                 Assert(task != null, $"Task {i} exists");
@@ -63,7 +69,7 @@ namespace project_a.Tests
             // Test 3: Edge cases for invalid task IDs
             Assert(TaskRepository.GetById(0) == null, "GetById(0) returns null");
             Assert(TaskRepository.GetById(-1) == null, "GetById(-1) returns null");
-            Assert(TaskRepository.GetById(23) == null, "GetById(23) returns null");
+            Assert(TaskRepository.GetById(39) == null, "GetById(39) returns null");
             Assert(TaskRepository.GetById(999) == null, "GetById(999) returns null");
 
             // Test 4: Task sequence chaining
@@ -77,7 +83,11 @@ namespace project_a.Tests
 
             var task22 = TaskRepository.GetById(22)!;
             Assert(task22.PreviousId == 21, "Task 22 has PreviousId == 21");
-            Assert(task22.NextId == 0, "Task 22 has NextId == 0 (leads to Workshop)");
+            Assert(task22.NextId == 23, "Task 22 has NextId == 23 (leads to Chapter 3)");
+
+            var task38 = TaskRepository.GetById(38)!;
+            Assert(task38.PreviousId == 37, "Task 38 has PreviousId == 37");
+            Assert(task38.NextId == 0, "Task 38 has NextId == 0 (leads to Workshop)");
 
             for (int i = 2; i <= 9; i++)
             {
@@ -99,11 +109,11 @@ namespace project_a.Tests
             var homeResult = homeController.Index() as ViewResult;
             Assert(homeResult != null, "HomeController.Index returns ViewResult");
             var homeModel = homeResult?.Model as System.Collections.Generic.IEnumerable<TaskModel>;
-            Assert(homeModel != null && homeModel.Count() == 22, "HomeController passes all 22 tasks to Index view");
+            Assert(homeModel != null && homeModel.Count() == 38, "HomeController passes all 38 tasks to Index view");
 
-            // Test 6: TaskController valid routes for all 22 tasks
+            // Test 6: TaskController valid routes for all 38 tasks
             var taskController = new TaskController();
-            for (int i = 1; i <= 22; i++)
+            for (int i = 1; i <= 38; i++)
             {
                 var result = taskController.Index(i) as ViewResult;
                 Assert(result != null, $"TaskController.Index({i}) returns ViewResult");
@@ -139,8 +149,18 @@ namespace project_a.Tests
             var chapter2Model = chapter2Result?.Model as System.Collections.Generic.IEnumerable<TaskModel>;
             Assert(chapter2Model != null && chapter2Model.Count() == 12, "ChapterController.Index(2) passes 12 tasks");
 
-            var chapterRedirect = chapterController.Index(3) as RedirectToActionResult;
-            Assert(chapterRedirect != null && chapterRedirect.RouteValues?["id"]?.ToString() == "1", "ChapterController.Index(3) redirects to id=1");
+            var chapter3Result = chapterController.Index(3) as ViewResult;
+            Assert(chapter3Result != null, "ChapterController.Index(3) returns ViewResult");
+            var chapter3Model = chapter3Result?.Model as System.Collections.Generic.IEnumerable<TaskModel>;
+            Assert(chapter3Model != null && chapter3Model.Count() == 8, "ChapterController.Index(3) passes 8 tasks");
+
+            var chapter4Result = chapterController.Index(4) as ViewResult;
+            Assert(chapter4Result != null, "ChapterController.Index(4) returns ViewResult");
+            var chapter4Model = chapter4Result?.Model as System.Collections.Generic.IEnumerable<TaskModel>;
+            Assert(chapter4Model != null && chapter4Model.Count() == 8, "ChapterController.Index(4) passes 8 tasks");
+
+            var chapterRedirect = chapterController.Index(5) as RedirectToActionResult;
+            Assert(chapterRedirect != null && chapterRedirect.RouteValues?["id"]?.ToString() == "1", "ChapterController.Index(5) redirects to id=1");
 
             // Test 9: Static Asset files on disk
             string wwwroot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
@@ -416,6 +436,38 @@ namespace project_a.Tests
             {
                 string tasksJsContent = File.ReadAllText(tasksJs);
                 Assert(tasksJsContent.Contains("pointercancel"), "tasks.js listens for pointercancel to handle touch gesture cancellations");
+            }
+
+            // Test 13: Chapter 3 (For) & Chapter 4 (If) Block Engine Contracts
+            string gridWorldJs = Path.Combine(wwwroot, "js", "grid-world-engine.js");
+            string astRunnerJs = Path.Combine(wwwroot, "js", "block-ast-runner.js");
+            string dndEditorJs = Path.Combine(wwwroot, "js", "block-dnd-editor.js");
+            string blockControllerJs = Path.Combine(wwwroot, "js", "block-task-controller.js");
+            string ch3LevelsJs = Path.Combine(wwwroot, "js", "tasks-chapter3", "levels-chapter3.js");
+            string ch4LevelsJs = Path.Combine(wwwroot, "js", "tasks-chapter4", "levels-chapter4.js");
+            string blockChaptersCss = Path.Combine(wwwroot, "css", "block-chapters.css");
+
+            Assert(File.Exists(gridWorldJs), "grid-world-engine.js exists");
+            Assert(File.Exists(astRunnerJs), "block-ast-runner.js exists");
+            Assert(File.Exists(dndEditorJs), "block-dnd-editor.js exists");
+            Assert(File.Exists(blockControllerJs), "block-task-controller.js exists");
+            Assert(File.Exists(ch3LevelsJs), "tasks-chapter3/levels-chapter3.js exists");
+            Assert(File.Exists(ch4LevelsJs), "tasks-chapter4/levels-chapter4.js exists");
+            Assert(File.Exists(blockChaptersCss), "block-chapters.css exists");
+
+            if (File.Exists(astRunnerJs))
+            {
+                string runnerContent = File.ReadAllText(astRunnerJs);
+                Assert(runnerContent.Contains("repeatUntilGoal"), "block-ast-runner.js supports repeatUntilGoal loops");
+                Assert(runnerContent.Contains("ifElse"), "block-ast-runner.js supports ifElse branching");
+                Assert(runnerContent.Contains("maxSteps"), "block-ast-runner.js guards against infinite loops");
+            }
+
+            if (File.Exists(dndEditorJs))
+            {
+                string editorContent = File.ReadAllText(dndEditorJs);
+                Assert(editorContent.Contains("class BlockDndEditor"), "block-dnd-editor.js defines BlockDndEditor");
+                Assert(editorContent.Contains("pointermove"), "block-dnd-editor.js implements pointer-based drag and drop");
             }
 
             Console.WriteLine("========================================");

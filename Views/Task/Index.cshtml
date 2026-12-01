@@ -1,8 +1,15 @@
 @model project_a.Models.TaskModel
 @{
-    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 22;
+    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 38;
     ViewData["Title"] = $"Görev {Model.Id}: {Model.Title}";
     ViewData["IsTaskPage"] = true;
+}
+
+@section Styles {
+    @if (Model.ChapterId >= 3)
+    {
+        <link rel="stylesheet" href="~/css/block-chapters.css" asp-append-version="true" />
+    }
 }
 
 <!-- ÜST MİNİMAL OYUN ÇUBUĞU (Tablet & PC İçin Sadeleştirilmiş Tek Satır) -->
@@ -71,6 +78,49 @@
 
 <!-- OYUN & TUVAL ALANI (Tam Ekran Mobil Optimize) -->
 <div class="task-screen-container" id="taskPageRoot" data-task-id="@Model.Id">
+    @if (Model.ChapterId >= 3)
+    {
+        <!-- 3. & 4. BÖLÜM: SÜRÜKLE-BIRAK BLOK EDİTÖRÜ & KARELİ IZGARA SAHNESİ -->
+        <div class="block-chapter-shell" id="blockChapterWorkspace" data-task-id="@Model.Id" data-chapter-id="@Model.ChapterId">
+            <!-- SOL PANEL: BLOK PALETİ & SÜRÜKLE-BIRAK ÇALIŞMA ALANI -->
+            <section class="block-panel-card" aria-label="Sürükle Bırak Blok Alanı">
+                <div class="block-panel-head">
+                    <h2 class="block-panel-title">🧩 Blokları Sürükle &amp; Bırak</h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="blockBudgetPill" class="block-budget-pill">0 / 6 Blok</span>
+                        <button type="button" id="blockClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-bold">🗑️ Temizle</button>
+                    </div>
+                </div>
+
+                <div id="blockPaletteArea" class="block-palette-grid" aria-label="Blok Paleti"></div>
+
+                <div id="blockWorkspaceArea" class="block-workspace-scroll" aria-label="Kodlama Alanı"></div>
+            </section>
+
+            <!-- SAĞ PANEL: KARELİ IZGARA TUVALİ & ÇALIŞTIRMA KONTROLLERİ -->
+            <section class="block-panel-card" aria-label="Izgara Sahnesi">
+                <div class="block-panel-head">
+                    <h2 class="block-panel-title">@Model.Icon @Model.Title</h2>
+                    <button type="button" id="blockVariantBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">🔀 Harita Değiştir</button>
+                </div>
+
+                <div id="blockTaskStatus" class="block-status-bar" role="status" aria-live="polite">
+                    Blokları sürükleyip bırak, ardından Çalıştır butonuna bas!
+                </div>
+
+                <div class="block-stage-wrap task-canvas-wrapper">
+                    <canvas id="blockGridCanvas" width="480" height="480" aria-label="@Model.Title ızgara sahnesi"></canvas>
+                </div>
+
+                <div class="block-stage-actions">
+                    <button type="button" id="blockRunBtn" class="btn-fun btn-primary-fun px-4 fw-bold">▶ Çalıştır</button>
+                    <button type="button" id="blockStopBtn" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" disabled>⏹ Durdur</button>
+                </div>
+            </section>
+        </div>
+    }
+    else
+    {
     <div class="task-canvas-card">
         <div class="canvas-wrapper task-canvas-wrapper">
             <canvas id="taskCanvas" width="640" height="360" aria-label="@Model.Title etkileşimli görev tuvali"></canvas>
@@ -79,8 +129,9 @@
             <span id="taskHUD" class="visually-hidden" role="status" aria-live="polite"></span>
         </div>
     </div>
+    }
 
-    @if (Model.Id >= 11)
+    @if (Model.Id >= 11 && Model.Id <= 22)
     {
     <!-- ERİŞİLEBİLİR KLAVYE & EKRAN OKUYUCU KONTROLLERİ (2. Bölüm Devre Butonları) -->
     <div class="task-controls-bar visually-hidden" aria-label="Erişilebilir Görev Kontrolleri">
@@ -244,5 +295,16 @@
     {
         <script src="~/js/tasks-section2.js" asp-append-version="true"></script>
     }
-    <script src="~/js/tasks-chapter@(Model.ChapterId)/task@(Model.Id).js" asp-append-version="true"></script>
+    @if (Model.ChapterId <= 2)
+    {
+        <script src="~/js/tasks-chapter@(Model.ChapterId)/task@(Model.Id).js" asp-append-version="true"></script>
+    }
+    else
+    {
+        <script src="~/js/grid-world-engine.js" asp-append-version="true"></script>
+        <script src="~/js/block-ast-runner.js" asp-append-version="true"></script>
+        <script src="~/js/block-dnd-editor.js" asp-append-version="true"></script>
+        <script src="~/js/tasks-chapter@(Model.ChapterId)/levels-chapter@(Model.ChapterId).js" asp-append-version="true"></script>
+        <script src="~/js/block-task-controller.js" asp-append-version="true"></script>
+    }
 }
