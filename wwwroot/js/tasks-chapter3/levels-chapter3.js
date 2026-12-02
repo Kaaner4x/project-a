@@ -89,11 +89,6 @@
         allowedBlocks: ['forward', 'repeatUntilGoal'],
         variants: [
             {
-                start: [0, 2], startDir: 0, goal: [3, 2],
-                walls: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3]],
-                stars: []
-            },
-            {
                 start: [0, 2], startDir: 0, goal: [5, 2],
                 walls: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3]],
                 stars: []

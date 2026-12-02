@@ -403,7 +403,7 @@ namespace project_a.Tests
                 Assert(taskViewContent.Contains("Görevi Tamamladın"), "Feedback overlay contains 'Görevi Tamamladın' completion text");
                 Assert(taskViewContent.Contains("Tekrar Dene"), "Feedback overlay contains 'Tekrar Dene' action");
                 Assert(taskViewContent.Contains("Sonraki Göreve Geç"), "Feedback overlay contains 'Sonraki Göreve Geç' action");
-                Assert(taskViewContent.Contains("window.currentEngine.toggleBulb(0)"), "Task view contains accessible bit buttons for Chapter 2 tasks");
+                Assert(taskViewContent.Contains("data-engine-action=\"toggleBulb\""), "Task view contains accessible bit buttons for Chapter 2 tasks");
             }
 
             string chapterViewPath = Path.Combine(viewsDir, "Chapter", "Index.cshtml");

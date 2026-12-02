@@ -1,21 +1,21 @@
 /**
- * RhythmCode - Adventure Path UI Controller (SOLID / SRP)
- * Renders progress bar, biome chapter gate state, interactive 3D node states,
- * and dynamic themed winding SVG roads connecting the nodes.
+ * RhythmCode (Püskül) - Cinematic Horizontal Panorama Adventure Map Controller (SOLID / SRP)
+ * Manages full-viewport horizontal panning (wheel, drag-to-pan, touch swipe, edge arrows, keyboard),
+ * continuous 38-node curved SVG road rendering, node/gate states, and chapter celebrations.
  */
 class AdventurePathUI {
     constructor(config) {
         this.chapterId = config.chapterId || 0;
-        this.nodes = Array.from(document.querySelectorAll('.adventure-node-wrapper'));
-        this.pathFlows = Array.from(document.querySelectorAll('.adventure-path-flow'));
-        this.progressFill = document.getElementById('adventureProgressFill');
-        this.progressStarText = document.getElementById('adventureStarText');
-        this.progressPercent = document.getElementById('adventurePercentBadge');
-        this.continueBtn = document.getElementById('adventureContinueBtn');
-        this.continueLabel = document.getElementById('adventureContinueLabel');
-        this.chapterGate = document.getElementById('chapterTwoGate');
-        this.chapterGatePill = document.getElementById('chapterGatePill');
+        this.viewport = document.getElementById('adventureViewport');
+        this.worldTrack = document.getElementById('adventureWorldTrack');
+        this.roadSvg = document.getElementById('adventureRoadSvg');
+        this.prevBtn = document.getElementById('panoramaPrevBtn');
+        this.nextBtn = document.getElementById('panoramaNextBtn');
+        this.nodes = Array.from(document.querySelectorAll('.panorama-node-wrapper'));
+        this.chapterGates = Array.from(document.querySelectorAll('.panorama-gate[data-gate-chapter]'));
         this.resizeTimer = null;
+        this.isDragging = false;
+        this.dragMoved = false;
     }
 
     init() {
@@ -23,9 +23,7 @@ class AdventurePathUI {
             ? window.ProgressManager.getActiveTaskForChapter(this.chapterId)
             : 1;
 
-        let completedCount = 0;
         let activeNodeElement = null;
-        const totalCount = this.nodes.length;
 
         this.nodes.forEach((node) => {
             const taskId = parseInt(node.getAttribute('data-task-id'), 10);
@@ -42,7 +40,6 @@ class AdventurePathUI {
             const indicator = document.getElementById(`puskulIndicator-${taskId}`);
 
             if (isCompleted) {
-                completedCount++;
                 node.classList.add('is-completed');
                 if (lockBadge) lockBadge.style.display = 'none';
                 if (starBadge) starBadge.style.display = 'flex';
@@ -68,61 +65,160 @@ class AdventurePathUI {
             }
         });
 
-        this.updateProgressHud(completedCount, totalCount, activeTaskId);
-        this.updateChapterGate();
+        this.updateChapterGates();
         this.checkChapterCheer();
-        this.setupChapterJumpNav();
+        this.setupCameraControls();
 
-        // Layout tamamlandıktan sonra tematik kıvrımlı SVG yolları çiz
-        requestAnimationFrame(() => this.renderAllRoads());
-        window.addEventListener('resize', () => {
-            clearTimeout(this.resizeTimer);
-            this.resizeTimer = setTimeout(() => this.renderAllRoads(), 120);
+        requestAnimationFrame(() => {
+            this.renderContinuousRoad();
+            this.centerOnNode(activeNodeElement, false);
+            this.updateEdgeArrows();
         });
 
-        if (activeNodeElement && activeTaskId > 2) {
-            setTimeout(() => {
-                activeNodeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 350);
+        window.addEventListener('resize', () => {
+            clearTimeout(this.resizeTimer);
+            this.resizeTimer = setTimeout(() => {
+                this.renderContinuousRoad();
+                this.updateEdgeArrows();
+            }, 120);
+        });
+    }
+
+    setupCameraControls() {
+        if (!this.viewport) return;
+
+        // 1. Dikey fare tekerleğini pürüzsüz yatay kaydırmaya çevir
+        this.viewport.addEventListener(
+            'wheel',
+            (e) => {
+                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    this.viewport.scrollLeft += e.deltaY * 1.15;
+                }
+            },
+            { passive: false }
+        );
+
+        // 2. Fare ile tutup sürükleyerek kaydırma (Drag-to-Pan)
+        let startX = 0;
+        let startScrollLeft = 0;
+
+        this.viewport.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            this.isDragging = true;
+            this.dragMoved = false;
+            startX = e.clientX;
+            startScrollLeft = this.viewport.scrollLeft;
+            this.viewport.classList.add('is-dragging');
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!this.isDragging) return;
+            const dx = e.clientX - startX;
+            if (Math.abs(dx) > 8) this.dragMoved = true;
+            this.viewport.scrollLeft = startScrollLeft - dx;
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!this.isDragging) return;
+            this.isDragging = false;
+            this.viewport.classList.remove('is-dragging');
+            if (this.dragMoved) {
+                setTimeout(() => {
+                    this.dragMoved = false;
+                }, 40);
+            }
+        });
+
+        // Sürükleme sonrası yanlışlıkla göreve tıklamayı engelle
+        this.viewport.addEventListener(
+            'click',
+            (e) => {
+                if (this.dragMoved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            },
+            true
+        );
+
+        // 3. Sağ / sol yarı saydam kenar okları
+        const panStep = () => Math.max(280, Math.round(this.viewport.clientWidth * 0.72));
+
+        if (this.prevBtn) {
+            this.prevBtn.addEventListener('click', () => {
+                this.viewport.scrollBy({ left: -panStep(), behavior: 'smooth' });
+            });
+        }
+        if (this.nextBtn) {
+            this.nextBtn.addEventListener('click', () => {
+                this.viewport.scrollBy({ left: panStep(), behavior: 'smooth' });
+            });
+        }
+
+        // 4. Klavye yön tuşları
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                this.viewport.scrollBy({ left: 260, behavior: 'smooth' });
+            } else if (e.key === 'ArrowLeft') {
+                this.viewport.scrollBy({ left: -260, behavior: 'smooth' });
+            }
+        });
+
+        // 5. Kenar oklarını kaydırma konumuna göre güncelle
+        this.viewport.addEventListener('scroll', () => this.updateEdgeArrows(), { passive: true });
+    }
+
+    updateEdgeArrows() {
+        if (!this.viewport) return;
+        const maxScroll = Math.max(0, this.viewport.scrollWidth - this.viewport.clientWidth);
+        const current = this.viewport.scrollLeft;
+
+        if (this.prevBtn) {
+            this.prevBtn.classList.toggle('is-hidden', current <= 12);
+        }
+        if (this.nextBtn) {
+            this.nextBtn.classList.toggle('is-hidden', current >= maxScroll - 12);
         }
     }
 
-    renderAllRoads() {
-        this.pathFlows.forEach((flow) => this.renderRoadForFlow(flow));
+    centerOnNode(node, smooth = true) {
+        if (!this.viewport || !node) return;
+        const vpRect = this.viewport.getBoundingClientRect();
+        const nodeRect = node.getBoundingClientRect();
+        const targetLeft =
+            this.viewport.scrollLeft + (nodeRect.left - vpRect.left) - vpRect.width / 2 + nodeRect.width / 2;
+
+        this.viewport.scrollTo({
+            left: Math.max(0, targetLeft),
+            behavior: smooth ? 'smooth' : 'auto'
+        });
     }
 
-    renderRoadForFlow(flow) {
-        const svg = flow.querySelector('.adventure-road-svg');
-        if (!svg) return;
+    renderContinuousRoad() {
+        if (!this.roadSvg || !this.worldTrack || this.nodes.length < 2) return;
 
-        const theme = flow.getAttribute('data-road-theme') || 'meadow';
-        const nodeWrappers = Array.from(flow.querySelectorAll('.adventure-node-wrapper'));
-        if (nodeWrappers.length < 2) return;
+        const trackRect = this.worldTrack.getBoundingClientRect();
+        const width = Math.max(1, Math.round(this.worldTrack.scrollWidth));
+        const height = Math.max(1, Math.round(trackRect.height));
 
-        const flowRect = flow.getBoundingClientRect();
-        const width = Math.max(1, Math.round(flowRect.width));
-        const height = Math.max(1, Math.round(flowRect.height));
+        this.roadSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        this.roadSvg.setAttribute('width', width);
+        this.roadSvg.setAttribute('height', height);
 
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-        svg.setAttribute('width', width);
-        svg.setAttribute('height', height);
-
-        const points = nodeWrappers.map((wrapper) => {
+        const points = this.nodes.map((wrapper) => {
             const target = wrapper.querySelector('.node-badge-circle') || wrapper;
             const rect = target.getBoundingClientRect();
-            const isCompleted = wrapper.classList.contains('is-completed');
-            const isUnlocked = wrapper.classList.contains('is-unlocked') || wrapper.classList.contains('is-active');
             return {
-                x: rect.left - flowRect.left + rect.width / 2,
-                y: rect.top - flowRect.top + rect.height / 2,
-                isCompleted,
-                isUnlocked
+                x: rect.left - trackRect.left + rect.width / 2,
+                y: rect.top - trackRect.top + rect.height / 2,
+                isCompleted: wrapper.classList.contains('is-completed'),
+                isUnlocked: wrapper.classList.contains('is-unlocked') || wrapper.classList.contains('is-active')
             };
         });
 
-        const fullPathData = this.buildSmoothBezierPath(points);
+        const fullPath = this.buildHorizontalBezierPath(points);
 
-        // Tamamlanan segmentleri (başlangıçtan son açık/tamamlanan düğüme kadar) ayrı çiz
         const completedPoints = [];
         for (let i = 0; i < points.length; i++) {
             if (points[i].isCompleted) {
@@ -132,73 +228,29 @@ class AdventurePathUI {
                 }
             }
         }
-        const completedPathData = completedPoints.length >= 2
-            ? this.buildSmoothBezierPath(completedPoints)
+
+        const completedPath = completedPoints.length >= 2
+            ? this.buildHorizontalBezierPath(completedPoints)
             : '';
 
-        svg.innerHTML = '';
-
-        if (theme === 'crystal') {
-            this.appendPath(svg, fullPathData, 'road-crystal-glow');
-            this.appendPath(svg, fullPathData, 'road-crystal-border');
-            this.appendPath(svg, fullPathData, 'road-crystal-surface');
-            this.appendPath(svg, fullPathData, 'road-crystal-stardust');
-            if (completedPathData) {
-                this.appendPath(svg, completedPathData, 'road-crystal-completed');
-            }
-        } else if (theme === 'forest') {
-            this.appendPath(svg, fullPathData, 'road-forest-shadow');
-            this.appendPath(svg, fullPathData, 'road-forest-border');
-            this.appendPath(svg, fullPathData, 'road-forest-surface');
-            this.appendPath(svg, fullPathData, 'road-forest-dashes');
-            if (completedPathData) {
-                this.appendPath(svg, completedPathData, 'road-forest-completed');
-            }
-        } else if (theme === 'castle') {
-            this.appendPath(svg, fullPathData, 'road-castle-glow');
-            this.appendPath(svg, fullPathData, 'road-castle-border');
-            this.appendPath(svg, fullPathData, 'road-castle-surface');
-            this.appendPath(svg, fullPathData, 'road-castle-dashes');
-            if (completedPathData) {
-                this.appendPath(svg, completedPathData, 'road-castle-completed');
-            }
-        } else {
-            this.appendPath(svg, fullPathData, 'road-meadow-shadow');
-            this.appendPath(svg, fullPathData, 'road-meadow-border');
-            this.appendPath(svg, fullPathData, 'road-meadow-surface');
-            this.appendPath(svg, fullPathData, 'road-meadow-stones');
-            if (completedPathData) {
-                this.appendPath(svg, completedPathData, 'road-meadow-completed');
-            }
+        this.roadSvg.innerHTML = '';
+        this.appendPath(this.roadSvg, fullPath, 'panorama-road-glow');
+        this.appendPath(this.roadSvg, fullPath, 'panorama-road-border');
+        this.appendPath(this.roadSvg, fullPath, 'panorama-road-surface');
+        this.appendPath(this.roadSvg, fullPath, 'panorama-road-dashes');
+        if (completedPath) {
+            this.appendPath(this.roadSvg, completedPath, 'panorama-road-completed');
         }
     }
 
-    setupChapterJumpNav() {
-        const pills = Array.from(document.querySelectorAll('.chapter-jump-pill'));
-        if (!pills.length) return;
-
-        pills.forEach((pill, idx) => {
-            if (idx === 0) pill.classList.add('is-active');
-            pill.addEventListener('click', () => {
-                const targetId = pill.getAttribute('data-target-section');
-                const section = targetId ? document.getElementById(targetId) : null;
-                if (section) {
-                    pills.forEach((p) => p.classList.remove('is-active'));
-                    pill.classList.add('is-active');
-                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            });
-        });
-    }
-
-    buildSmoothBezierPath(points) {
+    buildHorizontalBezierPath(points) {
         if (!points.length) return '';
         let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
         for (let i = 0; i < points.length - 1; i++) {
             const p1 = points[i];
             const p2 = points[i + 1];
-            const midY = (p1.y + p2.y) / 2;
-            d += ` C ${p1.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+            const midX = (p1.x + p2.x) / 2;
+            d += ` C ${midX.toFixed(1)} ${p1.y.toFixed(1)}, ${midX.toFixed(1)} ${p2.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
         }
         return d;
     }
@@ -210,42 +262,21 @@ class AdventurePathUI {
         svg.appendChild(path);
     }
 
-    updateProgressHud(completedCount, totalCount, activeTaskId) {
-        const safeTotal = Math.max(1, totalCount);
-        const percent = Math.round((completedCount / safeTotal) * 100);
+    updateChapterGates() {
+        if (!this.chapterGates.length) return;
+        const firstTaskByChapter = { 1: 1, 2: 11, 3: 23, 4: 31 };
 
-        if (this.progressStarText) {
-            this.progressStarText.textContent = `${completedCount} / ${totalCount} Yıldız`;
-        }
-        if (this.progressPercent) {
-            this.progressPercent.textContent = `%${percent}`;
-        }
-        if (this.progressFill) {
-            requestAnimationFrame(() => {
-                this.progressFill.style.width = `${percent}%`;
-            });
-        }
+        this.chapterGates.forEach((gate) => {
+            const chapterNum = parseInt(gate.getAttribute('data-gate-chapter'), 10);
+            const firstTask = firstTaskByChapter[chapterNum] || 1;
+            const isUnlocked = !window.ProgressManager || window.ProgressManager.isTaskUnlocked(firstTask);
+            gate.classList.toggle('is-gate-unlocked', isUnlocked);
 
-        if (this.continueBtn && this.continueLabel) {
-            if (completedCount >= totalCount && totalCount > 0) {
-                this.continueBtn.href = '/Atolye';
-                this.continueBtn.classList.add('is-all-done');
-                this.continueLabel.textContent = '🏆 Atölyeye Geç!';
-            } else {
-                this.continueBtn.href = `/Gorev/${activeTaskId}`;
-                this.continueLabel.textContent = `▶ Görev ${activeTaskId} ile Devam Et`;
+            const pill = gate.querySelector('.panorama-gate-state');
+            if (pill) {
+                pill.textContent = isUnlocked ? '🔓' : '🔒';
             }
-        }
-    }
-
-    updateChapterGate() {
-        if (!this.chapterGate) return;
-
-        const isUnlocked = !window.ProgressManager || window.ProgressManager.isTaskUnlocked(11);
-        this.chapterGate.classList.toggle('is-gate-unlocked', isUnlocked);
-        if (this.chapterGatePill) {
-            this.chapterGatePill.textContent = isUnlocked ? '🔓 BÖLÜM AÇIK' : '🔒 BÖLÜM KAPISI';
-        }
+        });
     }
 
     checkChapterCheer() {
@@ -267,23 +298,33 @@ class AdventurePathUI {
 
         if (!window.ProgressManager) return;
 
-        const ch1Done = window.ProgressManager.isChapterCompleted(1);
-        const ch2Done = window.ProgressManager.isChapterCompleted(2);
+        const chapterCelebrations = [
+            {
+                id: 4,
+                message: 'İnanılmazsın! 38 görevin tamamını bitirip Büyük Macera Ustası oldun! Şimdi Serbest Atölye\'de kendi kodlarını ve ritimlerini yarat! 👑🎉'
+            },
+            {
+                id: 3,
+                message: 'Müthişsin! 3. Bölüm Döngü Labirenti\'ni ustalıkla tamamladın! Şimdi Karar Kalesi\'nde Eğer / Değilse sensörlerini keşfetme zamanı! 🏰✨'
+            },
+            {
+                id: 2,
+                message: 'Harikasın! 2. Bölüm İkili Kod Devresi\'ni fethettin! Şimdi 3. Bölümde sürükle-bırak Döngü Labirenti seni bekliyor! 🔁🚀'
+            },
+            {
+                id: 1,
+                message: 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (0 ve 1) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀'
+            }
+        ];
 
-        if (ch2Done && !window.ProgressManager.hasCelebratedChapter(2)) {
-            window.ProgressManager.markChapterCelebrated(2);
-            if (cheerMsg) {
-                cheerMsg.textContent = 'İnanılmazsın! Bütün görevleri bitirdin ve Büyük Macera Ustası oldun! Hadi şimdi serbest atölyede kendi ritimlerini yarat! 👑🎉';
+        for (const item of chapterCelebrations) {
+            if (window.ProgressManager.isChapterCompleted(item.id) && !window.ProgressManager.hasCelebratedChapter(item.id)) {
+                window.ProgressManager.markChapterCelebrated(item.id);
+                if (cheerMsg) cheerMsg.textContent = item.message;
+                modal.style.display = 'flex';
+                closeBtn.focus();
+                break;
             }
-            modal.style.display = 'flex';
-            closeBtn.focus();
-        } else if (ch1Done && !window.ProgressManager.hasCelebratedChapter(1)) {
-            window.ProgressManager.markChapterCelebrated(1);
-            if (cheerMsg) {
-                cheerMsg.textContent = 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (binary) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀';
-            }
-            modal.style.display = 'flex';
-            closeBtn.focus();
         }
     }
 

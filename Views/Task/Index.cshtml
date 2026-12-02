@@ -40,7 +40,7 @@
             }
             @if (Model.NextId > 0)
             {
-                <a href="/Gorev/@Model.NextId" class="task-header-btn" title="Sonraki Göreve Geç" aria-label="Sonraki Göreve Geç">
+                <a href="/Gorev/@Model.NextId" id="nextTaskNavBtn" data-next-id="@Model.NextId" class="task-header-btn" title="Sonraki Göreve Geç" aria-label="Sonraki Göreve Geç">
                     <span>▶</span>
                 </a>
             }
@@ -82,39 +82,51 @@
     {
         <!-- 3. & 4. BÖLÜM: SÜRÜKLE-BIRAK BLOK EDİTÖRÜ & KARELİ IZGARA SAHNESİ -->
         <div class="block-chapter-shell" id="blockChapterWorkspace" data-task-id="@Model.Id" data-chapter-id="@Model.ChapterId">
-            <!-- SOL PANEL: BLOK PALETİ & SÜRÜKLE-BIRAK ÇALIŞMA ALANI -->
-            <section class="block-panel-card" aria-label="Sürükle Bırak Blok Alanı">
+            <!-- MOBİL ÇEKMECE ARKA PLAN PERDESİ -->
+            <div id="blockDrawerBackdrop" class="block-drawer-backdrop block-mobile-only" aria-hidden="true"></div>
+
+            <!-- SOL PANEL / MOBİLDE AÇILIR KODLAMA ÇEKMECESİ -->
+            <section id="blockEditorDrawer" class="block-panel-card block-editor-panel" aria-label="Sürükle Bırak Blok Alanı">
                 <div class="block-panel-head">
-                    <h2 class="block-panel-title">🧩 Blokları Sürükle &amp; Bırak</h2>
+                    <h2 class="block-panel-title block-desktop-only-title">🧩 Blokları Sürükle &amp; Bırak</h2>
+                    <button type="button" id="blockCloseDrawerBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold block-mobile-only">🗺️ Harita</button>
                     <div class="d-flex align-items-center gap-2">
                         <span id="blockBudgetPill" class="block-budget-pill">0 / 6 Blok</span>
-                        <button type="button" id="blockClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 fw-bold">🗑️ Temizle</button>
+                        <button type="button" id="blockUndoBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" disabled title="Son işlemi geri al">↩️<span class="d-none d-sm-inline"> Geri Al</span></button>
+                        <button type="button" id="blockClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" title="Tüm blokları temizle">🗑️<span class="d-none d-sm-inline"> Temizle</span></button>
                     </div>
                 </div>
 
                 <div id="blockPaletteArea" class="block-palette-grid" aria-label="Blok Paleti"></div>
 
                 <div id="blockWorkspaceArea" class="block-workspace-scroll" aria-label="Kodlama Alanı"></div>
+
+                <div class="block-drawer-footer block-mobile-only">
+                    <button type="button" id="blockDrawerRunBtn" class="btn-fun btn-primary-fun w-100 fw-bold">▶ Çalıştır ve Haritada İzle</button>
+                </div>
             </section>
 
-            <!-- SAĞ PANEL: KARELİ IZGARA TUVALİ & ÇALIŞTIRMA KONTROLLERİ -->
-            <section class="block-panel-card" aria-label="Izgara Sahnesi">
-                <div class="block-panel-head">
+            <!-- SAĞ PANEL / MOBİLDE TAM EKRAN HARİTA SAHNESİ -->
+            <section class="block-panel-card block-stage-panel" aria-label="Izgara Sahnesi">
+                <div class="block-panel-head block-stage-head">
                     <h2 class="block-panel-title">@Model.Icon @Model.Title</h2>
-                    <button type="button" id="blockVariantBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">🔀 Harita Değiştir</button>
                 </div>
 
                 <div id="blockTaskStatus" class="block-status-bar" role="status" aria-live="polite">
-                    Blokları sürükleyip bırak, ardından Çalıştır butonuna bas!
+                    Blokları sürükleyip bırak veya tek tıkla ekle, ardından Çalıştır butonuna bas!
                 </div>
 
-                <div class="block-stage-wrap task-canvas-wrapper">
+                <div class="block-stage-wrap">
                     <canvas id="blockGridCanvas" width="480" height="480" aria-label="@Model.Title ızgara sahnesi"></canvas>
                 </div>
 
                 <div class="block-stage-actions">
+                    <button type="button" id="blockOpenDrawerBtn" class="btn-fun btn-warning-fun px-3 fw-bold block-mobile-only" aria-expanded="false" aria-controls="blockEditorDrawer">
+                        <span>🧩 Kodla</span>
+                        <span id="blockOpenCountBadge" class="block-open-count-badge">0/6</span>
+                    </button>
                     <button type="button" id="blockRunBtn" class="btn-fun btn-primary-fun px-4 fw-bold">▶ Çalıştır</button>
-                    <button type="button" id="blockStopBtn" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" disabled>⏹ Durdur</button>
+                    <button type="button" id="blockStopBtn" class="btn btn-outline-secondary rounded-pill px-3 fw-bold" disabled>⏹ Durdur</button>
                 </div>
             </section>
         </div>
@@ -134,7 +146,7 @@
     @if (Model.Id >= 11 && Model.Id <= 22)
     {
     <!-- ERİŞİLEBİLİR KLAVYE & EKRAN OKUYUCU KONTROLLERİ (2. Bölüm Devre Butonları) -->
-    <div class="task-controls-bar visually-hidden" aria-label="Erişilebilir Görev Kontrolleri">
+    <div class="task-controls-bar visually-hidden-focusable" aria-label="Erişilebilir Görev Kontrolleri">
         <div class="task-instruction-bar-text">
             <span>@Model.Icon @Model.Instruction</span>
         </div>
@@ -142,89 +154,89 @@
         <div class="task-action-buttons">
             @if (Model.Id == 11)
             {
-                <button type="button" onclick="window.currentEngine.toggleSwitch()" class="btn-fun btn-warning-fun py-1.5 px-3 fs-6">
+                <button type="button" data-engine-action="toggleSwitch" class="btn-fun btn-warning-fun py-1 px-3 fs-6">
                     <span>💡 Anahtarı Çevir (Aç / Kapa)</span>
                 </button>
             }
             else if (Model.Id == 12)
             {
-                <button type="button" onclick="window.currentEngine.toggleBulb(0)" class="btn-fun btn-primary-fun py-1.5 px-3 fs-6 me-2">
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="0" class="btn-fun btn-primary-fun py-1 px-3 fs-6 me-2">
                     <span>💡 Ampulü Yak / Söndür (1)</span>
                 </button>
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                     <span>🔄 Sıfırla</span>
                 </button>
             }
             else if (Model.Id == 13)
             {
-                <button type="button" onclick="window.currentEngine.toggleBulb(0)" class="btn-fun btn-primary-fun py-1.5 px-2 fs-6 me-1">
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="0" class="btn-fun btn-primary-fun py-1 px-2 fs-6 me-1">
                     <span>💡 2'yi Yak/Söndür</span>
                 </button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(1)" class="btn-fun btn-primary-fun py-1.5 px-2 fs-6 me-2">
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="1" class="btn-fun btn-primary-fun py-1 px-2 fs-6 me-2">
                     <span>💡 1'i Yak/Söndür</span>
                 </button>
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                     <span>🔄 Sıfırla</span>
                 </button>
             }
             else if (Model.Id == 14)
             {
-                <button type="button" onclick="window.currentEngine.toggleBulb(0)" class="btn btn-sm btn-outline-primary px-2.5 fw-bold me-1">4'ü Aç/Kapa</button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(1)" class="btn btn-sm btn-outline-primary px-2.5 fw-bold me-1">2'yi Aç/Kapa</button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(2)" class="btn btn-sm btn-outline-primary px-2.5 fw-bold me-2">1'i Aç/Kapa</button>
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-3">🔄 Sıfırla</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="0" class="btn btn-sm btn-outline-primary px-3 fw-bold me-1">4'ü Aç/Kapa</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="1" class="btn btn-sm btn-outline-primary px-3 fw-bold me-1">2'yi Aç/Kapa</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="2" class="btn btn-sm btn-outline-primary px-3 fw-bold me-2">1'i Aç/Kapa</button>
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">🔄 Sıfırla</button>
             }
             else if (Model.Id == 15)
             {
-                <button type="button" onclick="window.currentEngine.toggleBulb(0)" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">8</button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(1)" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">4</button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(2)" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">2</button>
-                <button type="button" onclick="window.currentEngine.toggleBulb(3)" class="btn btn-sm btn-outline-primary px-2 fw-bold me-2">1</button>
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5">🔄 Sıfırla</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="0" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">8</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="1" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">4</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="2" class="btn btn-sm btn-outline-primary px-2 fw-bold me-1">2</button>
+                <button type="button" data-engine-action="toggleBulb" data-engine-arg="3" class="btn btn-sm btn-outline-primary px-2 fw-bold me-2">1</button>
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">🔄 Sıfırla</button>
             }
             else if (Model.Id == 16 || Model.Id == 18 || Model.Id == 19 || Model.Id == 21 || Model.Id == 22)
             {
                 <div class="btn-group me-2" role="group" aria-label="Ampul Anahtarları">
-                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" onclick="window.currentEngine.toggleBulb(0)" title="16 Değerindeki Ampul">16</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" onclick="window.currentEngine.toggleBulb(1)" title="8 Değerindeki Ampul">8</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" onclick="window.currentEngine.toggleBulb(2)" title="4 Değerindeki Ampul">4</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" onclick="window.currentEngine.toggleBulb(3)" title="2 Değerindeki Ampul">2</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" onclick="window.currentEngine.toggleBulb(4)" title="1 Değerindeki Ampul">1</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" data-engine-action="toggleBulb" data-engine-arg="0" title="16 Değerindeki Ampul">16</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" data-engine-action="toggleBulb" data-engine-arg="1" title="8 Değerindeki Ampul">8</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" data-engine-action="toggleBulb" data-engine-arg="2" title="4 Değerindeki Ampul">4</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" data-engine-action="toggleBulb" data-engine-arg="3" title="2 Değerindeki Ampul">2</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary px-2 fw-bold" data-engine-action="toggleBulb" data-engine-arg="4" title="1 Değerindeki Ampul">1</button>
                 </div>
                 @if (Model.Id == 21)
                 {
-                    <button type="button" onclick="window.currentEngine.toggleConfirmationSwitch()" class="btn-fun btn-warning-fun py-1.5 px-3 fs-6 me-2">
+                    <button type="button" data-engine-action="toggleConfirmationSwitch" class="btn-fun btn-warning-fun py-1 px-3 fs-6 me-2">
                         <span>🔐 Onay Anahtarını Çevir</span>
                     </button>
                 }
                 else
                 {
-                    <button type="button" onclick="window.currentEngine.checkAnswer()" class="btn-fun btn-primary-fun py-1.5 px-3 fs-6 me-2">
+                    <button type="button" data-engine-action="checkAnswer" class="btn-fun btn-primary-fun py-1 px-3 fs-6 me-2">
                         <span>🔍 Kontrol Et</span>
                     </button>
                 }
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                     <span>🔄 Sıfırla</span>
                 </button>
             }
             else if (Model.Id == 17)
             {
                 <div class="btn-group" role="group" aria-label="Ondalık Seçenekler">
-                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" onclick="window.currentEngine.selectOption(9)">9</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" onclick="window.currentEngine.selectOption(11)">11</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" onclick="window.currentEngine.selectOption(13)">13</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" onclick="window.currentEngine.selectOption(19)">19</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" data-engine-action="selectOption" data-engine-arg="9">9</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" data-engine-action="selectOption" data-engine-arg="11">11</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" data-engine-action="selectOption" data-engine-arg="13">13</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold fs-6" data-engine-action="selectOption" data-engine-arg="19">19</button>
                 </div>
             }
             else if (Model.Id == 20)
             {
-                <button type="button" onclick="window.currentEngine.shiftBits('left')" class="btn-fun btn-primary-fun py-1.5 px-3 fs-6 me-2">
+                <button type="button" data-engine-action="shiftBits" data-engine-arg="left" class="btn-fun btn-primary-fun py-1 px-3 fs-6 me-2">
                     <span>⬅️ Sola Kaydır (x2)</span>
                 </button>
-                <button type="button" onclick="window.currentEngine.shiftBits('right')" class="btn-fun btn-secondary-fun py-1.5 px-3 fs-6 me-2">
+                <button type="button" data-engine-action="shiftBits" data-engine-arg="right" class="btn-fun btn-secondary-fun py-1 px-3 fs-6 me-2">
                     <span>Sağa Kaydır (/2) ➡️</span>
                 </button>
-                <button type="button" onclick="window.currentEngine.resetBulbs()" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <button type="button" data-engine-action="resetBulbs" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                     <span>🔄 Başa Al</span>
                 </button>
             }

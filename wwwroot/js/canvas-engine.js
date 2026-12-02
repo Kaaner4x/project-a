@@ -28,7 +28,7 @@ class CanvasEngine {
         const dpr = Math.max(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
-        if (!canvas.classList.contains('task-canvas') && canvas.id !== 'taskCanvas' && canvas.id !== 'atolyeCanvas') {
+        if (!canvas.classList.contains('task-canvas') && canvas.id !== 'taskCanvas' && canvas.id !== 'atolyeCanvas' && canvas.id !== 'blockGridCanvas') {
             canvas.style.width = width + 'px';
             canvas.style.height = height + 'px';
         }

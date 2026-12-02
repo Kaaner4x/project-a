@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: puskul-ritmik-kodlar
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health/live
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production

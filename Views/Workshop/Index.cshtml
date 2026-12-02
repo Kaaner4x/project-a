@@ -164,16 +164,16 @@
                 <div class="mb-3">
                     <div class="text-muted small fw-bold mb-1">Örnek Şablonlar:</div>
                     <div class="d-flex flex-wrap gap-1">
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-2.5 small fw-bold workshop-preset-btn" data-preset="square">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-3 small fw-bold workshop-preset-btn" data-preset="square">
                             ⏹️ Kare
                         </button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-2.5 small fw-bold workshop-preset-btn" data-preset="triangle">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-3 small fw-bold workshop-preset-btn" data-preset="triangle">
                             🔺 Üçgen
                         </button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-2.5 small fw-bold workshop-preset-btn" data-preset="star">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-3 small fw-bold workshop-preset-btn" data-preset="star">
                             ⭐ Yıldız
                         </button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-2.5 small fw-bold workshop-preset-btn" data-preset="musicScale">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill py-1 px-3 small fw-bold workshop-preset-btn" data-preset="musicScale">
                             🎵 Merdiven
                         </button>
                     </div>
@@ -204,14 +204,14 @@
                 </div>
 
                 <!-- Tuval Sahnesi -->
-                <div class="canvas-wrapper workshop-canvas-wrapper flex-grow-1 mb-3 position-relative">
+                <div class="canvas-wrapper workshop-canvas-wrapper flex-grow-1 mb-2 position-relative">
                     <canvas id="atolyeCanvas" width="500" height="500" aria-label="Serbest Atölye çizim tuvali"></canvas>
+                </div>
 
-                    <!-- Canlı Durum Rozeti -->
-                    <div class="workshop-status-pill position-absolute bottom-0 start-0 m-3 px-3 py-1.5 rounded-pill shadow-sm border text-dark small fw-bold d-flex align-items-center gap-2">
-                        <span class="spinner-grow spinner-grow-sm text-primary" role="status" aria-hidden="true"></span>
-                        <span id="interpreterStatus" role="status" aria-live="polite">Püskül hazır. Sol paletten blok ekleyip çalıştır!</span>
-                    </div>
+                <!-- Canlı Durum Şeridi (Tuvalin Altında, Çizimi Kapatmaz) -->
+                <div class="workshop-status-pill mb-3 px-3 py-2 rounded-pill shadow-sm border text-dark small fw-bold d-flex align-items-center gap-2">
+                    <span id="workshopRunSpinner" class="spinner-grow spinner-grow-sm text-primary d-none" role="status" aria-hidden="true"></span>
+                    <span id="interpreterStatus" role="status" aria-live="polite">Püskül hazır. Sol paletten blok ekleyip çalıştır!</span>
                 </div>
 
                 <!-- Alt Çalıştırma & Temizleme Butonları -->

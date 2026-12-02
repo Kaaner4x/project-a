@@ -95,12 +95,22 @@ class ProgressManager {
     }
 
     /**
-     * Teacher / developer free-navigation toggle
+     * Teacher / developer free-navigation toggle.
+     * Automatically enabled when running in ASP.NET Core Development mode (data-dev-mode="true"),
+     * unless explicitly disabled via localStorage.
      * @returns {boolean}
      */
     static isUnlockAllEnabled() {
         try {
-            return typeof localStorage !== 'undefined' && localStorage.getItem(ProgressManager.UNLOCK_ALL_KEY) === 'true';
+            if (typeof localStorage !== 'undefined') {
+                const stored = localStorage.getItem(ProgressManager.UNLOCK_ALL_KEY);
+                if (stored === 'true') return true;
+                if (stored === 'false') return false;
+            }
+            if (typeof document !== 'undefined' && document.body && document.body.dataset.devMode === 'true') {
+                return true;
+            }
+            return false;
         } catch {
             return false;
         }
@@ -137,22 +147,21 @@ class ProgressManager {
         return ProgressManager.isTaskCompleted(id) || ProgressManager.isTaskCompleted(id - 1);
     }
 
+    static getChapterRange(chapterId) {
+        if (chapterId === 1) return { startId: 1, endId: 10 };
+        if (chapterId === 2) return { startId: 11, endId: 22 };
+        if (chapterId === 3) return { startId: 23, endId: 30 };
+        if (chapterId === 4) return { startId: 31, endId: 38 };
+        return { startId: 1, endId: 38 };
+    }
+
     /**
      * Finds the currently active task for a given chapter or entire adventure
-     * @param {number} [chapterId] (0, 1 or 2)
+     * @param {number} [chapterId] (0, 1, 2, 3, or 4)
      * @returns {number} taskId
      */
     static getActiveTaskForChapter(chapterId) {
-        let startId = 1;
-        let endId = 22;
-
-        if (chapterId === 1) {
-            startId = 1;
-            endId = 10;
-        } else if (chapterId === 2) {
-            startId = 11;
-            endId = 22;
-        }
+        const { startId, endId } = ProgressManager.getChapterRange(chapterId);
 
         for (let id = startId; id <= endId; id++) {
             if (!ProgressManager.isTaskCompleted(id)) {
@@ -164,12 +173,11 @@ class ProgressManager {
 
     /**
      * Check if all tasks in a chapter are completed
-     * @param {number} chapterId (1 or 2)
+     * @param {number} chapterId (1, 2, 3, or 4)
      * @returns {boolean}
      */
     static isChapterCompleted(chapterId) {
-        const startId = chapterId === 2 ? 11 : 1;
-        const endId = chapterId === 2 ? 22 : 10;
+        const { startId, endId } = ProgressManager.getChapterRange(chapterId);
         for (let id = startId; id <= endId; id++) {
             if (!ProgressManager.isTaskCompleted(id)) {
                 return false;

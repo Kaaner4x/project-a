@@ -3,6 +3,7 @@
     int chapterId = ViewData["ChapterId"] as int? ?? 0;
     string chapterTitle = ViewData["ChapterTitle"] as string ?? "Püskül'ün Macera Haritası";
     ViewData["Title"] = $"{chapterTitle} - Püskül";
+    ViewData["IsTaskPage"] = true;
 
     var taskList = Model.ToList();
     var chapter1Tasks = taskList.Where(t => t.ChapterId == 1).ToList();
@@ -12,32 +13,27 @@
 
     var nodeThemes = new (string Bg, string Shade)[]
     {
-        ("linear-gradient(135deg, #6366F1, #4F46E5)", "#3730A3"), // Indigo
-        ("linear-gradient(135deg, #EC4899, #DB2777)", "#9D174D"), // Pink
-        ("linear-gradient(135deg, #10B981, #059669)", "#047857"), // Emerald
-        ("linear-gradient(135deg, #F59E0B, #D97706)", "#B45309"), // Amber
-        ("linear-gradient(135deg, #8B5CF6, #7C3AED)", "#5B21B6"), // Purple
-        ("linear-gradient(135deg, #06B6D4, #0891B2)", "#0E7490"), // Cyan
-        ("linear-gradient(135deg, #EF4444, #DC2626)", "#991B1B"), // Red
-        ("linear-gradient(135deg, #14B8A6, #0D9488)", "#115E59"), // Teal
-        ("linear-gradient(135deg, #F97316, #EA580C)", "#C2410C"), // Orange
-        ("linear-gradient(135deg, #3B82F6, #2563EB)", "#1D4ED8")  // Blue
+        ("linear-gradient(135deg, #6366F1, #4F46E5)", "#3730A3"),
+        ("linear-gradient(135deg, #EC4899, #DB2777)", "#9D174D"),
+        ("linear-gradient(135deg, #10B981, #059669)", "#047857"),
+        ("linear-gradient(135deg, #F59E0B, #D97706)", "#B45309"),
+        ("linear-gradient(135deg, #8B5CF6, #7C3AED)", "#5B21B6"),
+        ("linear-gradient(135deg, #06B6D4, #0891B2)", "#0E7490"),
+        ("linear-gradient(135deg, #EF4444, #DC2626)", "#991B1B"),
+        ("linear-gradient(135deg, #14B8A6, #0D9488)", "#115E59"),
+        ("linear-gradient(135deg, #F97316, #EA580C)", "#C2410C"),
+        ("linear-gradient(135deg, #3B82F6, #2563EB)", "#1D4ED8")
     };
 
-    string GetCurveClass(int idx) => (idx % 4) switch
-    {
-        0 => "curve-far-left",
-        1 => "curve-mid-left",
-        2 => "curve-far-right",
-        _ => "curve-mid-right"
-    };
+    // Yatay sinüs dalgası yüksekliği (% olarak dikey ofset)
+    int[] waveOffsets = new[] { 12, -16, -24, -8, 18, 24, 6, -18, -22, 10 };
 
     var biomeSections = new[]
     {
-        new { Id = 1, Key = "meadow", Road = "meadow", Num = "1. Bölüm", Name = "Ritim Çayırı", Short = "🌿 1. Çayır", Sub = "Temel Etkileşim & Ses", GateIcon = "", Tasks = chapter1Tasks, IsLast = false },
-        new { Id = 2, Key = "crystal", Road = "crystal", Num = "2. Bölüm", Name = "İkili Kod Devresi", Short = "⚡ 2. İkili Kod", Sub = "0 ve 1 Mantık Devreleri", GateIcon = "⚡", Tasks = chapter2Tasks, IsLast = false },
-        new { Id = 3, Key = "forest", Road = "forest", Num = "3. Bölüm", Name = "Döngü Labirenti (For)", Short = "🔁 3. Döngüler", Sub = "Tekrarla & İç İçe Döngü", GateIcon = "🔁", Tasks = chapter3Tasks, IsLast = false },
-        new { Id = 4, Key = "castle", Road = "castle", Num = "4. Bölüm", Name = "Karar Kalesi (If / Else)", Short = "🏰 4. Koşullar", Sub = "Eğer / Değilse Sensörleri", GateIcon = "🏰", Tasks = chapter4Tasks, IsLast = true }
+        new { Id = 1, Key = "meadow", Num = "1. Bölüm", Name = "Ritim Çayırı", Icon = "🌿", Tasks = chapter1Tasks, IsLast = false },
+        new { Id = 2, Key = "crystal", Num = "2. Bölüm", Name = "İkili Kod Devresi", Icon = "⚡", Tasks = chapter2Tasks, IsLast = false },
+        new { Id = 3, Key = "forest", Num = "3. Bölüm", Name = "Döngü Labirenti", Icon = "🔁", Tasks = chapter3Tasks, IsLast = false },
+        new { Id = 4, Key = "castle", Num = "4. Bölüm", Name = "Karar Kalesi", Icon = "🏰", Tasks = chapter4Tasks, IsLast = true }
     };
 }
 
@@ -45,133 +41,140 @@
     <link rel="stylesheet" href="~/css/adventure-path.css" asp-append-version="true" />
 }
 
-<div class="adventure-page-wrapper position-relative" id="adventurePageRoot" data-chapter-id="@chapterId">
+<div class="panorama-root" id="adventurePageRoot" data-chapter-id="@chapterId">
     <h1 class="visually-hidden">@chapterTitle</h1>
 
-    <!-- SABİT ÜST MACERA HUD & HIZLI BÖLÜM GEÇİŞ ÇUBUĞU -->
-    <div class="adventure-hud-dock">
-        <div class="adventure-progress-hud" id="adventureProgressHud">
-            <div class="adventure-progress-top">
-                <div class="adventure-progress-stats">
-                    <span class="adventure-star-pill">
-                        <span>⭐</span>
-                        <span id="adventureStarText">0 / @taskList.Count Yıldız</span>
-                    </span>
-                    <span class="adventure-percent-badge" id="adventurePercentBadge">%0</span>
-                </div>
+    <!-- SIFIR HUD: YALNIZCA SOL ÜST ÇIKIŞ BUTONU -->
+    <a href="/" class="panorama-home-btn" aria-label="Ana Sayfaya Dön" title="Ana Sayfa">
+        <span aria-hidden="true">◀</span>
+        <span>Ana Sayfa</span>
+    </a>
 
-                <a href="/Gorev/1" class="adventure-continue-btn" id="adventureContinueBtn">
-                    <span>▶</span>
-                    <span id="adventureContinueLabel">Görev 1 ile Başla</span>
-                </a>
-            </div>
+    <!-- YARI SAYDAM SAĞ / SOL KENAR KAYDIRMA OKLARI -->
+    <button type="button" id="panoramaPrevBtn" class="panorama-edge-arrow panorama-arrow-left" aria-label="Sola Kaydır" title="Sola Kaydır">
+        <span aria-hidden="true">‹</span>
+    </button>
+    <button type="button" id="panoramaNextBtn" class="panorama-edge-arrow panorama-arrow-right" aria-label="Sağa Kaydır" title="Sağa Kaydır">
+        <span aria-hidden="true">›</span>
+    </button>
 
-            <div class="adventure-progress-track" role="progressbar" aria-label="Genel İlerleme">
-                <div class="adventure-progress-fill" id="adventureProgressFill" style="width: 0%;"></div>
-            </div>
+    <!-- SABİT TAM EKRAN YATAY PANORAMA SAHNESİ -->
+    <div class="panorama-viewport" id="adventureViewport" tabindex="0" aria-label="Macera Haritası yatay sahnesi">
+        <div class="panorama-world-track" id="adventureWorldTrack">
+            <!-- 38 DÜĞÜMÜ KESİNTİSİZ BAĞLAYAN TEK KIVRIMLI SVG YOL -->
+            <svg class="panorama-road-svg" id="adventureRoadSvg" aria-hidden="true"></svg>
 
-            @if (chapterId == 0)
-            {
-                <nav class="adventure-chapter-jumps" aria-label="Bölümlere Hızlı Geçiş">
-                    @foreach (var sec in biomeSections)
-                    {
-                        if (sec.Tasks.Any())
-                        {
-                            <button type="button" class="chapter-jump-pill chapter-jump-@sec.Key" data-target-section="biome-section-@sec.Id">
-                                @sec.Short
-                            </button>
-                        }
-                    }
-                </nav>
-            }
-        </div>
-    </div>
-
-    <!-- TAM EKRAN BİYOM BÖLGELERİ VE TEMATİK KIVRIMLI YOL -->
-    <div class="adventure-scroll-stage">
-        <div class="adventure-map-shell">
             @{
                 int globalIndex = 0;
-                bool renderedAnySection = false;
             }
 
             @foreach (var sec in biomeSections)
             {
                 if (!sec.Tasks.Any()) continue;
 
-                if (renderedAnySection)
-                {
-                    <!-- BÖLÜM GEÇİŞ KAPISI -->
-                    <div class="adventure-gate-band adventure-gate-@sec.Key">
-                        <div class="adventure-biome-inner">
-                            <div class="adventure-chapter-gate" @(sec.Id == 2 ? "id=chapterTwoGate" : "")>
-                                <div class="chapter-gate-content">
-                                    <span class="chapter-gate-pill" @(sec.Id == 2 ? "id=chapterGatePill" : "")>@sec.GateIcon @sec.Num.ToUpperInvariant()</span>
-                                    <h2 class="chapter-gate-title">@sec.Name</h2>
-                                    <p class="chapter-gate-sub mb-0">@sec.Sub</p>
-                                </div>
-                            </div>
-                        </div>
+                <section id="biome-section-@sec.Id" class="panorama-biome panorama-biome-@sec.Key" data-biome="@sec.Key" aria-label="@sec.Num: @sec.Name">
+                    <!-- KATMANLI SİNEMATİK ARKA PLAN MANZARASI -->
+                    <div class="biome-scenery" aria-hidden="true">
+                        @if (sec.Key == "meadow")
+                        {
+                            <div class="scenery-sun"></div>
+                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
+                                <path d="M0,210 C220,120 420,250 660,170 C900,90 1060,210 1200,150 L1200,320 L0,320 Z" fill="rgba(16,185,129,0.22)" />
+                                <path d="M0,255 C280,190 520,295 820,215 C1020,165 1120,240 1200,220 L1200,320 L0,320 Z" fill="rgba(5,150,105,0.26)" />
+                            </svg>
+                            <span class="scenery-float f-1">☁️</span>
+                            <span class="scenery-float f-2">🎵</span>
+                            <span class="scenery-float f-3">☁️</span>
+                            <span class="scenery-float f-4">🎶</span>
+                        }
+                        else if (sec.Key == "crystal")
+                        {
+                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
+                                <path d="M0,220 L180,130 L340,210 L540,105 L740,200 L960,120 L1200,190 L1200,320 L0,320 Z" fill="rgba(124,58,237,0.22)" />
+                                <path d="M0,265 L240,185 L460,250 L700,170 L940,245 L1200,195 L1200,320 L0,320 Z" fill="rgba(56,189,248,0.16)" />
+                            </svg>
+                            <span class="scenery-float f-1">✦</span>
+                            <span class="scenery-float f-2">01</span>
+                            <span class="scenery-float f-3">⚡</span>
+                            <span class="scenery-float f-4">10</span>
+                        }
+                        else if (sec.Key == "forest")
+                        {
+                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
+                                <path d="M0,225 C200,140 440,240 680,160 C920,80 1080,200 1200,165 L1200,320 L0,320 Z" fill="rgba(16,185,129,0.22)" />
+                                <path d="M0,265 C260,200 500,285 780,220 C980,170 1110,245 1200,230 L1200,320 L0,320 Z" fill="rgba(6,78,59,0.34)" />
+                            </svg>
+                            <span class="scenery-float f-1">✨</span>
+                            <span class="scenery-float f-2">🌲</span>
+                            <span class="scenery-float f-3">✨</span>
+                            <span class="scenery-float f-4">🍃</span>
+                        }
+                        else
+                        {
+                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
+                                <path d="M0,235 L160,235 L160,145 L210,115 L260,145 L260,210 L480,210 L480,120 L540,85 L600,120 L600,220 L860,220 L860,135 L920,100 L980,135 L980,230 L1200,230 L1200,320 L0,320 Z" fill="rgba(139,92,246,0.24)" />
+                                <path d="M0,270 C300,210 620,295 920,225 C1060,195 1140,240 1200,235 L1200,320 L0,320 Z" fill="rgba(245,158,11,0.16)" />
+                            </svg>
+                            <span class="scenery-float f-1">✦</span>
+                            <span class="scenery-float f-2">🚩</span>
+                            <span class="scenery-float f-3">✨</span>
+                            <span class="scenery-float f-4">👑</span>
+                        }
                     </div>
-                }
 
-                renderedAnySection = true;
-
-                <section id="biome-section-@sec.Id" class="adventure-biome adventure-biome-@sec.Key" data-biome="@sec.Key" aria-label="@sec.Num: @sec.Name">
-                    <div class="adventure-biome-inner">
-                        <div class="biome-header">
-                            <div class="biome-badge biome-badge-@sec.Key">
-                                <span class="biome-chapter-num">@sec.Num</span>
-                                <span class="biome-divider">•</span>
-                                <span class="biome-chapter-name">@sec.Name</span>
-                            </div>
-                            <p class="biome-subtitle">@sec.Sub</p>
-                        </div>
-
-                        <div class="adventure-path-flow" data-road-theme="@sec.Road">
-                            <svg class="adventure-road-svg" aria-hidden="true"></svg>
-
-                            @foreach (var task in sec.Tasks)
+                    <!-- BÖLÜM GEÇİŞ KEMERİ -->
+                    <div class="panorama-gate" data-gate-chapter="@sec.Id">
+                        <div class="panorama-gate-arch">
+                            <span class="panorama-gate-icon" aria-hidden="true">@sec.Icon</span>
+                            <span class="panorama-gate-num">@sec.Num</span>
+                            <h2 class="panorama-gate-name">@sec.Name</h2>
+                            @if (sec.Id > 1)
                             {
-                                var theme = nodeThemes[globalIndex % nodeThemes.Length];
-                                string curveClass = GetCurveClass(globalIndex);
-                                bool isFinale = task.Id == 38;
-                                globalIndex++;
-
-                                <div class="adventure-node-wrapper @curveClass @(isFinale ? "is-finale" : "")" id="taskNode-@task.Id" data-task-id="@task.Id">
-                                    <div class="puskul-active-marker" id="puskulIndicator-@task.Id" style="display: none;" aria-hidden="true">
-                                        <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" />
-                                    </div>
-
-                                    <a href="/Gorev/@task.Id" class="adventure-node-card text-decoration-none" id="taskCard-@task.Id" title="Görev @task.Id: @task.Title (@task.Concept)">
-                                        <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
-                                            <span class="node-number">@task.Id</span>
-                                            <div class="node-lock-badge" id="lockBadge-@task.Id">🔒</div>
-                                            <div class="node-star-badge" id="starBadge-@task.Id" style="display: none;">⭐</div>
-                                        </div>
-
-                                        <div class="node-info-bubble">
-                                            <span class="node-concept-tag">@task.ConceptBadge</span>
-                                            <h2 class="node-title text-dark fw-bold mb-0">Görev @task.Id</h2>
-                                            <span class="node-subtitle-text">@task.Title</span>
-                                        </div>
-                                    </a>
-                                </div>
-                            }
-
-                            @if (sec.IsLast)
-                            {
-                                <!-- TÜM MACERA SONU ZAFER KÜRSÜSÜ -->
-                                <div class="adventure-finale-station" id="finaleStation">
-                                    <div class="finale-station-card">
-                                        <div class="finale-halo"></div>
-                                        <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" />
-                                        <span class="finale-badge">👑 BÜYÜK MACERA USTASI</span>
-                                    </div>
-                                </div>
+                                <span class="panorama-gate-state" data-gate-pill="@sec.Id">🔒</span>
                             }
                         </div>
                     </div>
+
+                    <!-- YATAY DALGALI GÖREV DÜĞÜMLERİ -->
+                    <div class="panorama-nodes-row">
+                        @foreach (var task in sec.Tasks)
+                        {
+                            var theme = nodeThemes[globalIndex % nodeThemes.Length];
+                            int waveY = waveOffsets[globalIndex % waveOffsets.Length];
+                            bool isFinale = task.Id == 38;
+                            globalIndex++;
+
+                            <div class="panorama-node-wrapper @(isFinale ? "is-finale" : "")"
+                                 id="taskNode-@task.Id"
+                                 data-task-id="@task.Id"
+                                 style="--wave-y: @(waveY)%;">
+
+                                <div class="puskul-active-marker" id="puskulIndicator-@task.Id" style="display: none;" aria-hidden="true">
+                                    <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" />
+                                </div>
+
+                                <a href="/Gorev/@task.Id" class="panorama-node-link text-decoration-none" id="taskCard-@task.Id" aria-label="@task.Title">
+                                    <span class="panorama-node-label">@task.Title</span>
+                                    <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
+                                        <span class="node-number">@task.Id</span>
+                                        <div class="node-lock-badge" id="lockBadge-@task.Id" aria-hidden="true">🔒</div>
+                                        <div class="node-star-badge" id="starBadge-@task.Id" style="display: none;" aria-hidden="true">⭐</div>
+                                    </div>
+                                </a>
+                            </div>
+                        }
+                    </div>
+
+                    @if (sec.IsLast)
+                    {
+                        <div class="panorama-finale-station" id="finaleStation">
+                            <div class="finale-station-card">
+                                <div class="finale-halo"></div>
+                                <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" />
+                                <span class="finale-badge">👑 BÜYÜK MACERA USTASI</span>
+                            </div>
+                        </div>
+                    }
                 </section>
             }
         </div>

@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
@@ -5,6 +6,7 @@
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
     bool isChapter = string.Equals(currentController, "Chapter", StringComparison.OrdinalIgnoreCase);
     bool isWorkshop = string.Equals(currentController, "Workshop", StringComparison.OrdinalIgnoreCase);
+    bool isDevMode = HostEnv.IsDevelopment();
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -27,10 +29,10 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="@(ViewData["IsTaskPage"] as bool? == true ? "task-page-body" : "")">
+<body class="@(ViewData["IsTaskPage"] as bool? == true ? "task-page-body" : "")" data-dev-mode="@(isDevMode ? "true" : "false")">
     @if (ViewData["IsTaskPage"] as bool? != true)
     {
-        <header class="sticky-top">
+        <header class="site-header">
             <nav class="navbar navbar-expand-lg navbar-ritmik" aria-label="Ana Menü">
                 <div class="container-fluid px-3 px-md-4">
                     <a class="brand-badge" href="/">

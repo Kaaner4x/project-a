@@ -40,6 +40,7 @@ class WorkshopEngine {
         // DOM Referansları
         this.workspaceEl = document.getElementById('workspaceArea');
         this.statusText = document.getElementById('interpreterStatus');
+        this.runSpinner = document.getElementById('workshopRunSpinner');
         this.runBtn = document.getElementById('runProgramBtn');
         this.stopBtn = document.getElementById('stopProgramBtn');
 
@@ -400,7 +401,7 @@ class WorkshopEngine {
             if (block.type === 'loop') {
                 const count = parseInt(block.val, 10) || 2;
                 const stepper = document.createElement('div');
-                stepper.className = 'd-flex align-items-center gap-1 workshop-loop-stepper rounded-pill px-2 py-0.5 ms-2';
+                stepper.className = 'd-flex align-items-center gap-1 workshop-loop-stepper rounded-pill px-2 py-1 ms-2';
 
                 const decBtn = document.createElement('button');
                 decBtn.type = 'button';
@@ -702,6 +703,7 @@ class WorkshopEngine {
     _updateControls(running) {
         if (this.runBtn) this.runBtn.disabled = running;
         if (this.stopBtn) this.stopBtn.disabled = !running;
+        if (this.runSpinner) this.runSpinner.classList.toggle('d-none', !running);
     }
 
     // ==========================================

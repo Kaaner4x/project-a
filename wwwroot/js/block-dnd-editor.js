@@ -33,6 +33,7 @@
             this.onChange = config.onChange || (() => {});
 
             this.program = [];
+            this.history = [];
             this.activeBlockId = null;
             this.activeBadge = null;
 
@@ -80,7 +81,30 @@
             return this.program;
         }
 
+        _pushHistory() {
+            this.history.push(JSON.parse(JSON.stringify(this.program)));
+            if (this.history.length > 20) this.history.shift();
+        }
+
+        canUndo() {
+            return this.history.length > 0;
+        }
+
+        undo() {
+            if (!this.history.length) return false;
+            this.program = this.history.pop();
+            this.activeBlockId = null;
+            this.activeBadge = null;
+            if (window.RhythmMixer) window.RhythmMixer.playPop(380);
+            this.renderWorkspace();
+            this.onChange();
+            return true;
+        }
+
         clear() {
+            if (this.program.length > 0) {
+                this._pushHistory();
+            }
             this.program = [];
             this.activeBlockId = null;
             this.activeBadge = null;
@@ -165,6 +189,7 @@
                 btn.className = `block-item ${meta.css} dnd-palette-item`;
                 btn.setAttribute('role', 'button');
                 btn.setAttribute('tabindex', '0');
+                btn.title = 'Sürükle veya tek tıkla ekle';
                 btn.dataset.blockType = type;
 
                 const iconSpan = document.createElement('span');
@@ -204,6 +229,7 @@
             }
             const targetList = this._findListByTarget(targetId, branch);
             if (!targetList) return;
+            this._pushHistory();
             targetList.push(this._createBlock(type));
             if (window.RhythmMixer) window.RhythmMixer.playPop(520);
             this.renderWorkspace();
@@ -297,6 +323,7 @@
                 const targetList = this._findListByTarget(targetId, branch);
                 if (!targetList) return;
 
+                this._pushHistory();
                 const removed = this._removeBlockById(data.blockId);
                 if (removed) {
                     targetList.push(removed);
@@ -368,6 +395,7 @@
                 minusBtn.textContent = '−';
                 minusBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    this._pushHistory();
                     block.count = Math.max(2, (block.count || 2) - 1);
                     this.renderWorkspace();
                     this.onChange();
@@ -383,6 +411,7 @@
                 plusBtn.textContent = '+';
                 plusBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
+                    this._pushHistory();
                     block.count = Math.min(9, (block.count || 2) + 1);
                     this.renderWorkspace();
                     this.onChange();
@@ -427,6 +456,7 @@
             delBtn.title = 'Bloğu Sil';
             delBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                this._pushHistory();
                 this._removeBlockById(block.id);
                 if (window.RhythmMixer) window.RhythmMixer.playPop(260);
                 this.renderWorkspace();

@@ -1,6 +1,6 @@
 /**
  * RhythmCode (Püskül) - Chapter 4: Karar Kalesi (If / Else Conditions, Tasks 31-38)
- * Dynamic multi-variant grid levels that require real sensor-based If / If-Else logic.
+ * Single focused grid level per task for clear sensor-based If / If-Else learning.
  */
 (function () {
     window.BlockTaskLevels = window.BlockTaskLevels || {};
@@ -11,11 +11,6 @@
         allowedBlocks: ['forward', 'turnRight', 'repeatUntilGoal', 'if'],
         allowedSensors: ['wallAhead'],
         variants: [
-            {
-                start: [0, 1], startDir: 0, goal: [3, 4],
-                walls: [[4, 1], [0, 2], [1, 2], [2, 2], [4, 2], [4, 3], [4, 4]],
-                stars: []
-            },
             {
                 start: [0, 1], startDir: 0, goal: [4, 4],
                 walls: [[5, 1], [0, 2], [1, 2], [2, 2], [3, 2], [5, 2], [5, 3], [5, 4]],
@@ -34,11 +29,6 @@
                 start: [0, 2], startDir: 0, goal: [5, 2],
                 walls: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3]],
                 stars: [[1, 2], [3, 2], [5, 2]]
-            },
-            {
-                start: [0, 2], startDir: 0, goal: [5, 2],
-                walls: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3]],
-                stars: [[2, 2], [4, 2]]
             }
         ]
     };
@@ -53,12 +43,6 @@
                 start: [0, 1], startDir: 0, goal: [3, 4],
                 walls: [[0, 2], [1, 2], [2, 2]],
                 yellowTiles: [[3, 1]],
-                stars: []
-            },
-            {
-                start: [0, 1], startDir: 0, goal: [4, 4],
-                walls: [[0, 2], [1, 2], [2, 2], [3, 2]],
-                yellowTiles: [[4, 1]],
                 stars: []
             }
         ]
@@ -76,13 +60,6 @@
                 yellowTiles: [[2, 1]],
                 purpleTiles: [[2, 3]],
                 stars: []
-            },
-            {
-                start: [0, 1], startDir: 0, goal: [5, 4],
-                walls: [[0, 2], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]],
-                yellowTiles: [[3, 1]],
-                purpleTiles: [[3, 4]],
-                stars: []
             }
         ]
     };
@@ -96,11 +73,6 @@
             {
                 start: [0, 1], startDir: 0, goal: [1, 4],
                 walls: [[5, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 5]],
-                stars: []
-            },
-            {
-                start: [1, 1], startDir: 0, goal: [1, 4],
-                walls: [[4, 1], [1, 2], [2, 2], [3, 5]],
                 stars: []
             }
         ]
@@ -117,12 +89,6 @@
                 walls: [[0, 3], [1, 3], [2, 3]],
                 purpleTiles: [[3, 4]],
                 stars: []
-            },
-            {
-                start: [0, 4], startDir: 0, goal: [4, 1],
-                walls: [[0, 3], [1, 3], [2, 3], [3, 3]],
-                purpleTiles: [[4, 4]],
-                stars: []
             }
         ]
     };
@@ -137,11 +103,6 @@
                 start: [0, 1], startDir: 0, goal: [4, 4],
                 walls: [[5, 1], [0, 2], [1, 2], [2, 2], [3, 2]],
                 stars: [[2, 1], [4, 2], [4, 3]]
-            },
-            {
-                start: [0, 1], startDir: 0, goal: [3, 4],
-                walls: [[4, 1], [0, 2], [1, 2], [2, 2]],
-                stars: [[1, 1], [3, 2], [3, 3]]
             }
         ]
     };
@@ -158,13 +119,6 @@
                 yellowTiles: [[2, 1]],
                 purpleTiles: [[2, 3]],
                 stars: [[1, 1], [2, 2], [4, 3]]
-            },
-            {
-                start: [0, 1], startDir: 0, goal: [5, 4],
-                walls: [[0, 2], [1, 2], [2, 2], [4, 1], [4, 2], [4, 3]],
-                yellowTiles: [[3, 1]],
-                purpleTiles: [[3, 4]],
-                stars: [[2, 1], [3, 2], [4, 4]]
             }
         ]
     };

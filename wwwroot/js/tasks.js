@@ -225,6 +225,9 @@ class TaskEngine {
         if (window.ProgressManager && typeof window.ProgressManager.completeTask === 'function') {
             window.ProgressManager.completeTask(this.taskId);
         }
+        if (typeof window.syncNextTaskNavLock === 'function') {
+            window.syncNextTaskNavLock();
+        }
 
         if (window.RhythmMixer && typeof window.RhythmMixer.playSuccess === 'function') {
             window.RhythmMixer.playSuccess();
@@ -263,7 +266,7 @@ class TaskEngine {
         if (this.taskId === 10) {
             message = "Vay canına, 1. Bölümün şampiyonu oldun! 10 görevin hepsini başardın, şimdi yepyeni bir macera seni bekliyor!";
         } else if (this.taskId === 22) {
-            message = "Efsanesin! 22 görevin tamamını çözüp büyük bir başarıya imza attın! Artık gerçek bir kodlama kahramanısın!";
+            message = "Harikasın! 2. Bölüm İkili Kod Devresi'ni ustalıkla bitirdin! Şimdi 3. Bölüm Döngü Labirenti seni bekliyor!";
         }
 
         if (desc) desc.textContent = message;
@@ -337,6 +340,45 @@ if (typeof window !== 'undefined') {
         if (retryBtn) {
             retryBtn.addEventListener('click', () => window.location.reload());
         }
+
+        const nextNavBtn = document.getElementById('nextTaskNavBtn');
+        if (nextNavBtn && window.ProgressManager) {
+            const nextId = parseInt(nextNavBtn.dataset.nextId || '0', 10);
+            const syncNextNavLock = () => {
+                if (!nextId) return;
+                const unlocked = window.ProgressManager.isTaskUnlocked(nextId);
+                nextNavBtn.classList.toggle('is-nav-locked', !unlocked);
+                nextNavBtn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+                if (!unlocked) {
+                    nextNavBtn.title = 'Önce bu görevi tamamla!';
+                } else {
+                    nextNavBtn.title = 'Sonraki Göreve Geç';
+                }
+            };
+            syncNextNavLock();
+            nextNavBtn.addEventListener('click', (e) => {
+                if (nextId && !window.ProgressManager.isTaskUnlocked(nextId)) {
+                    e.preventDefault();
+                    if (window.RhythmMixer) window.RhythmMixer.playErrorSoft();
+                }
+            });
+            window.syncNextTaskNavLock = syncNextNavLock;
+        }
+
+        document.querySelectorAll('[data-engine-action]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const engine = window.currentEngine;
+                const action = btn.dataset.engineAction;
+                if (!engine || !action || typeof engine[action] !== 'function') return;
+                const rawArg = btn.dataset.engineArg;
+                if (rawArg === undefined) {
+                    engine[action]();
+                } else {
+                    const numArg = Number(rawArg);
+                    engine[action](Number.isNaN(numArg) ? rawArg : numArg);
+                }
+            });
+        });
 
         const hintBtn = document.getElementById('hintToggleBtn');
         const hintPopover = document.getElementById('taskHintPopover');
