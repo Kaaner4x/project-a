@@ -470,6 +470,43 @@ namespace project_a.Tests
                 Assert(editorContent.Contains("pointermove"), "block-dnd-editor.js implements pointer-based drag and drop");
             }
 
+            // Test 14: Python Coding Academy (3 Chapters x 10 Tasks = 30 Tasks)
+            var pythonRepo = new project_a.Repositories.InMemory.InMemoryPythonTaskRepository();
+            var allPythonTasks = pythonRepo.GetAllTasks();
+            Assert(allPythonTasks.Count == 30, "PythonTaskRepository contains exactly 30 tasks");
+            Assert(pythonRepo.GetTasksByChapter(1).Count == 10, "Python Academy Chapter 1 (if) contains 10 tasks");
+            Assert(pythonRepo.GetTasksByChapter(2).Count == 10, "Python Academy Chapter 2 (for) contains 10 tasks");
+            Assert(pythonRepo.GetTasksByChapter(3).Count == 10, "Python Academy Chapter 3 (if + for) contains 10 tasks");
+
+            var academyController = new AcademyController(pythonRepo);
+            Assert(academyController.Index() is ViewResult, "AcademyController.Index returns ViewResult");
+            Assert(academyController.Task(1) is ViewResult, "AcademyController.Task(1) returns ViewResult");
+            Assert(academyController.Task(30) is ViewResult, "AcademyController.Task(30) returns ViewResult");
+            Assert(academyController.Task(999) is RedirectToActionResult, "AcademyController.Task(999) redirects cleanly");
+
+            string pyDir = Path.Combine(wwwroot, "js", "python-academy");
+            string pyRunnerJs = Path.Combine(pyDir, "python-ast-runner.js");
+            string pyEditorJs = Path.Combine(pyDir, "python-slot-editor.js");
+            string pyControllerJs = Path.Combine(pyDir, "python-academy-controller.js");
+            string pyCss = Path.Combine(wwwroot, "css", "python-academy.css");
+
+            Assert(File.Exists(Path.Combine(pyDir, "levels-ch1.js")), "python-academy/levels-ch1.js exists");
+            Assert(File.Exists(Path.Combine(pyDir, "levels-ch2.js")), "python-academy/levels-ch2.js exists");
+            Assert(File.Exists(Path.Combine(pyDir, "levels-ch3.js")), "python-academy/levels-ch3.js exists");
+            Assert(File.Exists(pyRunnerJs), "python-ast-runner.js exists");
+            Assert(File.Exists(pyEditorJs), "python-slot-editor.js exists");
+            Assert(File.Exists(pyControllerJs), "python-academy-controller.js exists");
+            Assert(File.Exists(pyCss), "python-academy.css exists");
+            Assert(File.Exists(Path.Combine(viewsDir, "Academy", "Index.cshtml")), "Views/Academy/Index.cshtml exists");
+            Assert(File.Exists(Path.Combine(viewsDir, "Academy", "Task.cshtml")), "Views/Academy/Task.cshtml exists");
+
+            if (File.Exists(pyRunnerJs))
+            {
+                string pyRunnerContent = File.ReadAllText(pyRunnerJs);
+                Assert(!pyRunnerContent.Contains("eval("), "python-ast-runner.js does not use eval()");
+                Assert(pyRunnerContent.Contains("parsePythonLines"), "python-ast-runner.js implements safe Python parser");
+            }
+
             Console.WriteLine("========================================");
             Console.WriteLine($"TOTAL TESTS: {passed + failed} | PASSED: {passed} | FAILED: {failed}");
             Console.WriteLine("========================================");

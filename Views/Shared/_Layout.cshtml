@@ -5,6 +5,7 @@
     bool isHome = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
     bool isChapter = string.Equals(currentController, "Chapter", StringComparison.OrdinalIgnoreCase);
+    bool isAcademy = string.Equals(currentController, "Academy", StringComparison.OrdinalIgnoreCase);
     bool isWorkshop = string.Equals(currentController, "Workshop", StringComparison.OrdinalIgnoreCase);
     bool isDevMode = HostEnv.IsDevelopment();
 }
@@ -51,6 +52,9 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-pill-link @(isChapter ? "active" : "")" href="/Bolum" aria-current="@(isChapter ? "page" : null)">🗺️ Macera Haritası</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Python Akademi</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-pill-link @(isWorkshop ? "active" : "")" href="/Atolye" aria-current="@(isWorkshop ? "page" : null)">🧪 Serbest Atölye</a>

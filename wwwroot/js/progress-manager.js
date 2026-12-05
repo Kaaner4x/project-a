@@ -218,6 +218,7 @@ class ProgressManager {
         try {
             if (typeof localStorage !== 'undefined') {
                 localStorage.removeItem(ProgressManager.STORAGE_KEY);
+                localStorage.removeItem(AcademyProgress.STORAGE_KEY);
             }
             if (typeof sessionStorage !== 'undefined') {
                 sessionStorage.removeItem(ProgressManager.LEGACY_SESSION_KEY);
@@ -228,10 +229,99 @@ class ProgressManager {
     }
 }
 
+class AcademyProgress {
+    static STORAGE_KEY = 'puskul_python_academy_progress_v1';
+
+    static getProgress() {
+        try {
+            if (typeof localStorage === 'undefined') return { completed: [], celebrated: [] };
+            const raw = localStorage.getItem(AcademyProgress.STORAGE_KEY);
+            if (!raw) return { completed: [], celebrated: [] };
+            const parsed = JSON.parse(raw);
+            return {
+                completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+                celebrated: Array.isArray(parsed.celebrated) ? parsed.celebrated : []
+            };
+        } catch {
+            return { completed: [], celebrated: [] };
+        }
+    }
+
+    static _write(data) {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(AcademyProgress.STORAGE_KEY, JSON.stringify(data));
+            }
+        } catch {
+            // ignore
+        }
+    }
+
+    static completeTask(taskId) {
+        const id = parseInt(taskId, 10);
+        if (isNaN(id) || id < 1 || id > 30) return;
+        const progress = AcademyProgress.getProgress();
+        if (!progress.completed.includes(id)) {
+            progress.completed.push(id);
+            progress.completed.sort((a, b) => a - b);
+            AcademyProgress._write(progress);
+        }
+    }
+
+    static isTaskCompleted(taskId) {
+        const id = parseInt(taskId, 10);
+        return AcademyProgress.getProgress().completed.includes(id);
+    }
+
+    static isTaskUnlocked(taskId) {
+        const id = parseInt(taskId, 10);
+        if (isNaN(id) || id < 1 || id > 30) return false;
+        if (ProgressManager.isUnlockAllEnabled()) return true;
+        if (id === 1) return true;
+        return AcademyProgress.isTaskCompleted(id) || AcademyProgress.isTaskCompleted(id - 1);
+    }
+
+    static getChapterRange(chapterId) {
+        if (chapterId === 1) return { startId: 1, endId: 10 };
+        if (chapterId === 2) return { startId: 11, endId: 20 };
+        if (chapterId === 3) return { startId: 21, endId: 30 };
+        return { startId: 1, endId: 30 };
+    }
+
+    static getActiveTaskForChapter(chapterId) {
+        const { startId, endId } = AcademyProgress.getChapterRange(chapterId);
+        for (let id = startId; id <= endId; id++) {
+            if (!AcademyProgress.isTaskCompleted(id)) return id;
+        }
+        return endId;
+    }
+
+    static isChapterCompleted(chapterId) {
+        const { startId, endId } = AcademyProgress.getChapterRange(chapterId);
+        for (let id = startId; id <= endId; id++) {
+            if (!AcademyProgress.isTaskCompleted(id)) return false;
+        }
+        return true;
+    }
+
+    static hasCelebratedChapter(chapterId) {
+        return AcademyProgress.getProgress().celebrated.includes(chapterId);
+    }
+
+    static markChapterCelebrated(chapterId) {
+        const progress = AcademyProgress.getProgress();
+        if (!progress.celebrated.includes(chapterId)) {
+            progress.celebrated.push(chapterId);
+            AcademyProgress._write(progress);
+        }
+    }
+}
+
 if (typeof window !== 'undefined') {
     window.ProgressManager = ProgressManager;
+    window.AcademyProgress = AcademyProgress;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { ProgressManager };
+    module.exports = { ProgressManager, AcademyProgress };
 }

@@ -6,6 +6,8 @@
 class AdventurePathUI {
     constructor(config) {
         this.chapterId = config.chapterId || 0;
+        this.isAcademy = config.progressMode === 'academy';
+        this.progressStore = this.isAcademy ? window.AcademyProgress : window.ProgressManager;
         this.viewport = document.getElementById('adventureViewport');
         this.worldTrack = document.getElementById('adventureWorldTrack');
         this.roadSvg = document.getElementById('adventureRoadSvg');
@@ -19,19 +21,20 @@ class AdventurePathUI {
     }
 
     init() {
-        const activeTaskId = window.ProgressManager
-            ? window.ProgressManager.getActiveTaskForChapter(this.chapterId)
+        const store = this.progressStore;
+        const activeTaskId = store
+            ? store.getActiveTaskForChapter(this.chapterId)
             : 1;
 
         let activeNodeElement = null;
 
         this.nodes.forEach((node) => {
             const taskId = parseInt(node.getAttribute('data-task-id'), 10);
-            const isCompleted = window.ProgressManager
-                ? window.ProgressManager.isTaskCompleted(taskId)
+            const isCompleted = store
+                ? store.isTaskCompleted(taskId)
                 : false;
-            const isUnlocked = window.ProgressManager
-                ? window.ProgressManager.isTaskUnlocked(taskId)
+            const isUnlocked = store
+                ? store.isTaskUnlocked(taskId)
                 : (taskId === 1);
 
             const card = document.getElementById(`taskCard-${taskId}`);
@@ -264,12 +267,15 @@ class AdventurePathUI {
 
     updateChapterGates() {
         if (!this.chapterGates.length) return;
-        const firstTaskByChapter = { 1: 1, 2: 11, 3: 23, 4: 31 };
+        const firstTaskByChapter = this.isAcademy
+            ? { 1: 1, 2: 11, 3: 21 }
+            : { 1: 1, 2: 11, 3: 23, 4: 31 };
+        const store = this.progressStore;
 
         this.chapterGates.forEach((gate) => {
             const chapterNum = parseInt(gate.getAttribute('data-gate-chapter'), 10);
             const firstTask = firstTaskByChapter[chapterNum] || 1;
-            const isUnlocked = !window.ProgressManager || window.ProgressManager.isTaskUnlocked(firstTask);
+            const isUnlocked = !store || store.isTaskUnlocked(firstTask);
             gate.classList.toggle('is-gate-unlocked', isUnlocked);
 
             const pill = gate.querySelector('.panorama-gate-state');
@@ -296,30 +302,46 @@ class AdventurePathUI {
             }
         });
 
-        if (!window.ProgressManager) return;
+        const store = this.progressStore;
+        if (!store) return;
 
-        const chapterCelebrations = [
-            {
-                id: 4,
-                message: 'İnanılmazsın! 38 görevin tamamını bitirip Büyük Macera Ustası oldun! Şimdi Serbest Atölye\'de kendi kodlarını ve ritimlerini yarat! 👑🎉'
-            },
-            {
-                id: 3,
-                message: 'Müthişsin! 3. Bölüm Döngü Labirenti\'ni ustalıkla tamamladın! Şimdi Karar Kalesi\'nde Eğer / Değilse sensörlerini keşfetme zamanı! 🏰✨'
-            },
-            {
-                id: 2,
-                message: 'Harikasın! 2. Bölüm İkili Kod Devresi\'ni fethettin! Şimdi 3. Bölümde sürükle-bırak Döngü Labirenti seni bekliyor! 🔁🚀'
-            },
-            {
-                id: 1,
-                message: 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (0 ve 1) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀'
-            }
-        ];
+        const chapterCelebrations = this.isAcademy
+            ? [
+                {
+                    id: 3,
+                    message: 'Efsanesin! 30 Python görevinin tamamını çözerek Büyük Python Ustası oldun! 🐍👑'
+                },
+                {
+                    id: 2,
+                    message: 'Harikasın! 2. Bölüm for döngülerini tamamladın! Şimdi 3. Bölümde if + for ustalığı seni bekliyor! 🚀'
+                },
+                {
+                    id: 1,
+                    message: 'Süpersin! 1. Bölüm if / elif / else koşullarını bitirdin! Şimdi 2. Bölüm for döngülerine geçme zamanı! 🔁'
+                }
+            ]
+            : [
+                {
+                    id: 4,
+                    message: 'İnanılmazsın! 38 görevin tamamını bitirip Büyük Macera Ustası oldun! Şimdi Serbest Atölye\'de kendi kodlarını ve ritimlerini yarat! 👑🎉'
+                },
+                {
+                    id: 3,
+                    message: 'Müthişsin! 3. Bölüm Döngü Labirenti\'ni ustalıkla tamamladın! Şimdi Karar Kalesi\'nde Eğer / Değilse sensörlerini keşfetme zamanı! 🏰✨'
+                },
+                {
+                    id: 2,
+                    message: 'Harikasın! 2. Bölüm İkili Kod Devresi\'ni fethettin! Şimdi 3. Bölümde sürükle-bırak Döngü Labirenti seni bekliyor! 🔁🚀'
+                },
+                {
+                    id: 1,
+                    message: 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (0 ve 1) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀'
+                }
+            ];
 
         for (const item of chapterCelebrations) {
-            if (window.ProgressManager.isChapterCompleted(item.id) && !window.ProgressManager.hasCelebratedChapter(item.id)) {
-                window.ProgressManager.markChapterCelebrated(item.id);
+            if (store.isChapterCompleted(item.id) && !store.hasCelebratedChapter(item.id)) {
+                store.markChapterCelebrated(item.id);
                 if (cheerMsg) cheerMsg.textContent = item.message;
                 modal.style.display = 'flex';
                 closeBtn.focus();
@@ -346,7 +368,8 @@ if (typeof window !== 'undefined') {
         const root = document.getElementById('adventurePageRoot');
         if (root) {
             const chapterId = parseInt(root.dataset.chapterId || '0', 10) || 0;
-            const pathUI = new AdventurePathUI({ chapterId });
+            const progressMode = root.dataset.progressMode || 'adventure';
+            const pathUI = new AdventurePathUI({ chapterId, progressMode });
             pathUI.init();
         }
     });
