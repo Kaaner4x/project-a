@@ -151,11 +151,13 @@ class AdventurePathUI {
         if (this.prevBtn) {
             this.prevBtn.addEventListener('click', () => {
                 this.viewport.scrollBy({ left: -panStep(), behavior: 'smooth' });
+                setTimeout(() => this.updateEdgeArrows(), 450);
             });
         }
         if (this.nextBtn) {
             this.nextBtn.addEventListener('click', () => {
                 this.viewport.scrollBy({ left: panStep(), behavior: 'smooth' });
+                setTimeout(() => this.updateEdgeArrows(), 450);
             });
         }
 
@@ -163,25 +165,29 @@ class AdventurePathUI {
         document.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowRight') {
                 this.viewport.scrollBy({ left: 260, behavior: 'smooth' });
+                setTimeout(() => this.updateEdgeArrows(), 350);
             } else if (e.key === 'ArrowLeft') {
                 this.viewport.scrollBy({ left: -260, behavior: 'smooth' });
+                setTimeout(() => this.updateEdgeArrows(), 350);
             }
         });
 
         // 5. Kenar oklarını kaydırma konumuna göre güncelle
         this.viewport.addEventListener('scroll', () => this.updateEdgeArrows(), { passive: true });
+        this.viewport.addEventListener('scrollend', () => this.updateEdgeArrows(), { passive: true });
     }
 
     updateEdgeArrows() {
         if (!this.viewport) return;
-        const maxScroll = Math.max(0, this.viewport.scrollWidth - this.viewport.clientWidth);
         const current = this.viewport.scrollLeft;
+        const visibleRight = current + this.viewport.clientWidth;
+        const totalWidth = this.viewport.scrollWidth;
 
         if (this.prevBtn) {
-            this.prevBtn.classList.toggle('is-hidden', current <= 12);
+            this.prevBtn.classList.toggle('is-hidden', current <= 16);
         }
         if (this.nextBtn) {
-            this.nextBtn.classList.toggle('is-hidden', current >= maxScroll - 12);
+            this.nextBtn.classList.toggle('is-hidden', visibleRight >= totalWidth - 20);
         }
     }
 

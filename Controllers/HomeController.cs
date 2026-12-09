@@ -9,17 +9,17 @@ namespace project_a.Controllers;
 public class HomeController : Controller
 {
     private readonly ILogger<HomeController> _logger;
-    private readonly ITaskRepository _taskRepository;
+    private readonly IPythonTaskRepository _pythonTaskRepository;
 
-    public HomeController(ILogger<HomeController> logger, ITaskRepository? taskRepository = null)
+    public HomeController(ILogger<HomeController> logger, IPythonTaskRepository? pythonTaskRepository = null)
     {
         _logger = logger;
-        _taskRepository = taskRepository ?? new InMemoryTaskRepository();
+        _pythonTaskRepository = pythonTaskRepository ?? new InMemoryPythonTaskRepository();
     }
 
     public IActionResult Index()
     {
-        var tasks = _taskRepository.GetAll();
+        var tasks = _pythonTaskRepository.GetAllTasks();
         return View(tasks);
     }
 

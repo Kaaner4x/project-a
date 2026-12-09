@@ -25,7 +25,6 @@ builder.WebHost.ConfigureKestrel(options =>
     options.AddServerHeader = false;
 });
 
-builder.Services.AddSingleton<ITaskRepository, InMemoryTaskRepository>();
 builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
 
 builder.Services.AddControllersWithViews(options =>

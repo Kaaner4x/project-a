@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Püskül — Ritmik Kodlar",
-  "short_name": "Püskül",
-  "description": "7-14 yaş için şekil, renk ve müzikle kodlama platformu.",
+  "name": "Püskül — Python Akademi",
+  "short_name": "Püskül Python",
+  "description": "7-14 yaş için sürükle-bırak Python (if, for, if+for) kodlama platformu.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -47,17 +47,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Macera Haritası",
-      "short_name": "Harita",
-      "description": "1. ve 2. Bölüm görevlerine devam et",
-      "url": "/Bolum",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "Serbest Atölye",
-      "short_name": "Atölye",
-      "description": "Kendi blok algoritmalarını oluştur",
-      "url": "/Atolye",
+      "name": "Python Akademi",
+      "short_name": "Akademi",
+      "description": "30 görevlik Python kodlama haritasına devam et",
+      "url": "/Akademi",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

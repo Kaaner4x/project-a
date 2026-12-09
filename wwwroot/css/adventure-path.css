@@ -48,21 +48,21 @@
   transform: translateY(1px);
 }
 
-/* SAĞ / SOL YARI SAYDAM KENAR OKLARI */
+/* SAĞ / SOL YARI SAYDAM KENAR OKLARI (ALT KÖŞELERDE — DÜĞÜMLERİ ASLA KAPATMAZ) */
 .panorama-edge-arrow {
   position: fixed;
-  top: 50%;
-  transform: translateY(-50%);
+  top: auto;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 35;
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.36);
-  background: rgba(15, 23, 42, 0.42);
+  background: rgba(15, 23, 42, 0.52);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #FFFFFF;
-  font-size: 2rem;
+  font-size: 1.9rem;
   font-weight: 800;
   line-height: 1;
   display: inline-flex;
@@ -74,21 +74,21 @@
 }
 
 .panorama-arrow-left {
-  left: calc(14px + env(safe-area-inset-left, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
 }
 
 .panorama-arrow-right {
-  right: calc(14px + env(safe-area-inset-right, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
 }
 
 .panorama-edge-arrow:hover {
-  background: rgba(79, 70, 229, 0.78);
+  background: rgba(79, 70, 229, 0.82);
   border-color: rgba(255, 255, 255, 0.72);
-  transform: translateY(-50%) scale(1.07);
+  transform: scale(1.07);
 }
 
 .panorama-edge-arrow:active {
-  transform: translateY(-50%) scale(0.95);
+  transform: scale(0.95);
 }
 
 .panorama-edge-arrow.is-hidden {
@@ -235,11 +235,13 @@
 
 .scenery-hills {
   position: absolute;
-  left: -4%;
-  right: -4%;
+  left: -2%;
+  right: -2%;
   bottom: 0;
-  width: 108%;
+  width: 104%;
   height: 44%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
 }
 
 .scenery-float {

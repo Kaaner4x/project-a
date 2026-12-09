@@ -4,10 +4,10 @@
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     bool isHome = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
-    bool isChapter = string.Equals(currentController, "Chapter", StringComparison.OrdinalIgnoreCase);
     bool isAcademy = string.Equals(currentController, "Academy", StringComparison.OrdinalIgnoreCase);
-    bool isWorkshop = string.Equals(currentController, "Workshop", StringComparison.OrdinalIgnoreCase);
     bool isDevMode = HostEnv.IsDevelopment();
+    var rawTitle = ViewData["Title"]?.ToString() ?? "Püskül";
+    var pageTitle = rawTitle.Contains("Püskül", StringComparison.OrdinalIgnoreCase) ? rawTitle : $"{rawTitle} - Püskül";
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -19,7 +19,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Püskül" />
-    <title>@ViewData["Title"] - Püskül</title>
+    <title>@pageTitle</title>
     <link rel="manifest" href="~/manifest.json" asp-append-version="true" />
     <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="~/icons/icon-192.png" />
@@ -51,13 +51,7 @@
                                 <a class="nav-pill-link @(isHome ? "active" : "")" href="/" aria-current="@(isHome ? "page" : null)">🏠 Ana Sayfa</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isChapter ? "active" : "")" href="/Bolum" aria-current="@(isChapter ? "page" : null)">🗺️ Macera Haritası</a>
-                            </li>
-                            <li class="nav-item">
                                 <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Python Akademi</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-pill-link @(isWorkshop ? "active" : "")" href="/Atolye" aria-current="@(isWorkshop ? "page" : null)">🧪 Serbest Atölye</a>
                             </li>
                         </ul>
 
@@ -88,17 +82,13 @@
     {
         <footer>
             <div class="container text-center">
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-2">
-                    <a href="/" class="text-decoration-none text-muted">Ana Sayfa</a>
-                    <span>•</span>
-                    <a href="/Bolum" class="text-decoration-none text-muted">Macera Haritası</a>
-                    <span>•</span>
-                    <a href="/Atolye" class="text-decoration-none text-muted">Serbest Atölye</a>
-                    <span>•</span>
-                    <a href="/Home/Privacy" class="text-decoration-none text-muted">Gizlilik ve KVKK</a>
+                <div class="d-flex flex-wrap justify-content-center align-items-center column-gap-3 row-gap-2 mb-2">
+                    <a href="/" class="text-decoration-none text-muted fw-semibold">Ana Sayfa</a>
+                    <a href="/Akademi" class="text-decoration-none text-muted fw-semibold">Python Akademi</a>
+                    <a href="/Home/Privacy" class="text-decoration-none text-muted fw-semibold">Gizlilik ve KVKK</a>
                 </div>
                 <p class="mb-0 text-muted">
-                    🖌️ <strong>Püskül</strong> &copy; 2026 — 7-14 Yaş İçin Şekil, Renk ve Müzikle Kodlama Platformu.
+                    🐍 <strong>Püskül Python Akademi</strong> &copy; 2026 — 7-14 Yaş İçin Sürükle-Bırak Python Kodlama Platformu.
                 </p>
             </div>
         </footer>

@@ -3,28 +3,33 @@
  * Network-first for HTML navigations (with /offline.html fallback),
  * Stale-While-Revalidate for static assets.
  */
-const CACHE_VERSION = 'puskul-pwa-v1';
+const CACHE_VERSION = 'puskul-python-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
     '/',
-    '/Bolum',
-    '/Atolye',
+    '/Akademi',
     '/offline.html',
     '/manifest.json',
     '/css/site.css',
+    '/css/home.css',
     '/css/adventure-path.css',
+    '/css/python-academy.css',
     '/lib/bootstrap/dist/css/bootstrap.min.css',
     '/lib/bootstrap/dist/js/bootstrap.bundle.min.js',
     '/js/progress-manager.js',
     '/js/audio-engine.js',
     '/js/canvas-engine.js',
+    '/js/grid-world-engine.js',
     '/js/site.js',
     '/js/pwa-manager.js',
-    '/js/tasks.js',
-    '/js/tasks-section2.js',
     '/js/adventure-path.js',
-    '/js/workshop.js',
+    '/js/python-academy/levels-ch1.js',
+    '/js/python-academy/levels-ch2.js',
+    '/js/python-academy/levels-ch3.js',
+    '/js/python-academy/python-slot-editor.js',
+    '/js/python-academy/python-ast-runner.js',
+    '/js/python-academy/python-academy-controller.js',
     '/img/firca.svg',
     '/img/firca-yuz.svg',
     '/icons/icon-192.png',
