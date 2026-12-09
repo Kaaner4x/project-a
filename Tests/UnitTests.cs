@@ -36,34 +36,34 @@ namespace project_a.Tests
                 }
             }
 
-            // Test 1: PythonTaskRepository integrity (3 Chapters x 10 Tasks = 30 Tasks)
+            // Test 1: PythonTaskRepository integrity (3 Chapters: 15 + 15 + 20 = 50 Tasks)
             var repo = new InMemoryPythonTaskRepository();
             var allTasks = repo.GetAllTasks();
-            Assert(allTasks.Count == 30, "PythonTaskRepository contains exactly 30 tasks");
-            Assert(repo.GetTotalTaskCount() == 30, "GetTotalTaskCount returns 30");
-            Assert(repo.GetTasksByChapter(1).Count == 10, "Chapter 1 (if) contains 10 tasks");
-            Assert(repo.GetTasksByChapter(2).Count == 10, "Chapter 2 (for) contains 10 tasks");
-            Assert(repo.GetTasksByChapter(3).Count == 10, "Chapter 3 (if + for) contains 10 tasks");
+            Assert(allTasks.Count == 50, "PythonTaskRepository contains exactly 50 tasks");
+            Assert(repo.GetTotalTaskCount() == 50, "GetTotalTaskCount returns 50");
+            Assert(repo.GetTasksByChapter(1).Count == 15, "Chapter 1 (if) contains 15 tasks");
+            Assert(repo.GetTasksByChapter(2).Count == 15, "Chapter 2 (for) contains 15 tasks");
+            Assert(repo.GetTasksByChapter(3).Count == 20, "Chapter 3 (if + for) contains 20 tasks");
 
-            for (int id = 1; id <= 30; id++)
+            for (int id = 1; id <= 50; id++)
             {
                 var task = repo.GetTaskById(id);
                 Assert(task != null, $"Python Task {id} exists");
                 if (task != null)
                 {
-                    int expectedChapter = id <= 10 ? 1 : (id <= 20 ? 2 : 3);
+                    int expectedChapter = id <= 15 ? 1 : (id <= 30 ? 2 : 3);
                     Assert(task.ChapterId == expectedChapter, $"Task {id} belongs to Chapter {expectedChapter}");
                     Assert(!string.IsNullOrWhiteSpace(task.Title), $"Task {id} has Title");
                     Assert(!string.IsNullOrWhiteSpace(task.Concept), $"Task {id} has Concept");
                     Assert(!string.IsNullOrWhiteSpace(task.Instruction), $"Task {id} has Instruction");
                     Assert(!string.IsNullOrWhiteSpace(task.Hint), $"Task {id} has Hint");
                     Assert(task.PreviousId == (id > 1 ? id - 1 : 0), $"Task {id} PreviousId is valid");
-                    Assert(task.NextId == (id < 30 ? id + 1 : 0), $"Task {id} NextId is valid");
+                    Assert(task.NextId == (id < 50 ? id + 1 : 0), $"Task {id} NextId is valid");
                 }
             }
 
             Assert(repo.GetTaskById(0) == null, "GetTaskById(0) returns null");
-            Assert(repo.GetTaskById(31) == null, "GetTaskById(31) returns null");
+            Assert(repo.GetTaskById(51) == null, "GetTaskById(51) returns null");
 
             // Test 2: Controllers & HealthCheck
             var homeController = new HomeController(NullLogger<HomeController>.Instance, repo);
@@ -73,8 +73,8 @@ namespace project_a.Tests
             var academyController = new AcademyController(repo);
             Assert(academyController.Index() is ViewResult, "AcademyController.Index returns ViewResult");
             Assert(academyController.Task(1) is ViewResult, "AcademyController.Task(1) returns ViewResult");
-            Assert(academyController.Task(15) is ViewResult, "AcademyController.Task(15) returns ViewResult");
-            Assert(academyController.Task(30) is ViewResult, "AcademyController.Task(30) returns ViewResult");
+            Assert(academyController.Task(25) is ViewResult, "AcademyController.Task(25) returns ViewResult");
+            Assert(academyController.Task(50) is ViewResult, "AcademyController.Task(50) returns ViewResult");
             Assert(academyController.Task(999) is RedirectToActionResult, "AcademyController.Task(999) redirects cleanly");
 
             var healthCheck = new CurriculumHealthCheck(repo);
@@ -130,6 +130,9 @@ namespace project_a.Tests
                 Assert(cssContent.Contains("position: fixed") && cssContent.Contains("inset: 0") && cssContent.Contains("z-index: 1000"), "celebration-overlay is fixed full-screen layer");
                 Assert(cssContent.Contains("100dvh"), "site.css supports 100dvh");
             }
+
+            // Test 4: Multi-Layered Teacher & Classroom LMS End-to-End Tests
+            LmsTests.Run(Assert);
 
             Console.WriteLine("========================================");
             Console.WriteLine($"TOTAL TESTS: {passed + failed} | PASSED: {passed} | FAILED: {failed}");

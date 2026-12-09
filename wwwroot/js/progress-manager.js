@@ -231,6 +231,46 @@ class ProgressManager {
 
 class AcademyProgress {
     static STORAGE_KEY = 'puskul_python_academy_progress_v1';
+    static PACING_KEY = 'puskul_classroom_max_chapter_v1';
+
+    static setClassroomPacing(maxChapter) {
+        try {
+            const val = Math.max(1, Math.min(3, parseInt(maxChapter, 10) || 3));
+            if (typeof sessionStorage !== 'undefined') {
+                sessionStorage.setItem(AcademyProgress.PACING_KEY, String(val));
+            }
+        } catch {
+            // ignore
+        }
+    }
+
+    static getClassroomPacing() {
+        try {
+            if (typeof sessionStorage === 'undefined') return 3;
+            const raw = sessionStorage.getItem(AcademyProgress.PACING_KEY);
+            const parsed = parseInt(raw || '3', 10);
+            return Number.isNaN(parsed) ? 3 : Math.max(1, Math.min(3, parsed));
+        } catch {
+            return 3;
+        }
+    }
+
+    static syncCompletedFromServer(taskIds) {
+        if (!Array.isArray(taskIds)) return;
+        const progress = AcademyProgress.getProgress();
+        let changed = false;
+        taskIds.forEach((rawId) => {
+            const id = parseInt(rawId, 10);
+            if (!Number.isNaN(id) && id >= 1 && id <= 50 && !progress.completed.includes(id)) {
+                progress.completed.push(id);
+                changed = true;
+            }
+        });
+        if (changed) {
+            progress.completed.sort((a, b) => a - b);
+            AcademyProgress._write(progress);
+        }
+    }
 
     static getProgress() {
         try {
@@ -259,7 +299,7 @@ class AcademyProgress {
 
     static completeTask(taskId) {
         const id = parseInt(taskId, 10);
-        if (isNaN(id) || id < 1 || id > 30) return;
+        if (isNaN(id) || id < 1 || id > 50) return;
         const progress = AcademyProgress.getProgress();
         if (!progress.completed.includes(id)) {
             progress.completed.push(id);
@@ -275,17 +315,20 @@ class AcademyProgress {
 
     static isTaskUnlocked(taskId) {
         const id = parseInt(taskId, 10);
-        if (isNaN(id) || id < 1 || id > 30) return false;
+        if (isNaN(id) || id < 1 || id > 50) return false;
+        const maxChapter = AcademyProgress.getClassroomPacing();
+        const maxAllowedTaskId = maxChapter === 1 ? 15 : (maxChapter === 2 ? 30 : 50);
+        if (id > maxAllowedTaskId) return false;
         if (ProgressManager.isUnlockAllEnabled()) return true;
         if (id === 1) return true;
         return AcademyProgress.isTaskCompleted(id) || AcademyProgress.isTaskCompleted(id - 1);
     }
 
     static getChapterRange(chapterId) {
-        if (chapterId === 1) return { startId: 1, endId: 10 };
-        if (chapterId === 2) return { startId: 11, endId: 20 };
-        if (chapterId === 3) return { startId: 21, endId: 30 };
-        return { startId: 1, endId: 30 };
+        if (chapterId === 1) return { startId: 1, endId: 15 };
+        if (chapterId === 2) return { startId: 16, endId: 30 };
+        if (chapterId === 3) return { startId: 31, endId: 50 };
+        return { startId: 1, endId: 50 };
     }
 
     static getActiveTaskForChapter(chapterId) {

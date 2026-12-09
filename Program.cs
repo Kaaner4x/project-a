@@ -1,10 +1,16 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using project_a.Data.Repositories.Abstractions;
+using project_a.Data.Repositories.Sqlite;
+using project_a.Data.Sqlite;
 using project_a.HealthChecks;
 using project_a.Middleware;
 using project_a.Repositories.Abstractions;
 using project_a.Repositories.InMemory;
+using project_a.Services.Abstractions;
+using project_a.Services.Implementations;
 
 if (args.Contains("--test"))
 {
@@ -25,7 +31,38 @@ builder.WebHost.ConfigureKestrel(options =>
     options.AddServerHeader = false;
 });
 
+// 1. Curriculum Repository
 builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
+
+// 2. Data Layer (SQLite + Repositories)
+var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
+builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
+builder.Services.AddSingleton<ITeacherRepository, SqliteTeacherRepository>();
+builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>();
+builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
+builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
+
+// 3. Business Services Layer
+builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
+builder.Services.AddSingleton<IClassroomService, ClassroomService>();
+builder.Services.AddSingleton<IStudentSessionService, StudentSessionService>();
+builder.Services.AddSingleton<IClassroomAnalyticsService, ClassroomAnalyticsService>();
+builder.Services.AddSingleton<IReportExportService, ReportExportService>();
+
+// 4. Authentication & Security
+builder.Services.AddDataProtection();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "puskul_teacher_auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.LoginPath = "/Ogretmen/Giris";
+        options.LogoutPath = "/Ogretmen/Cikis";
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+    });
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -63,9 +100,11 @@ if (string.IsNullOrWhiteSpace(portEnv))
 {
     app.UseHttpsRedirection();
 }
+
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

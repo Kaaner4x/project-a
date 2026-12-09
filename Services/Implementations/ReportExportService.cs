@@ -1,0 +1,100 @@
+using System.Text;
+using System.Text.Json;
+using project_a.Services.Abstractions;
+using project_a.Services.DTOs;
+
+namespace project_a.Services.Implementations;
+
+public sealed class ReportExportService : IReportExportService
+{
+    public byte[] ExportClassroomCsv(ClassroomDetailDto report)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Kullanıcı Adı;Sınıf;Tamamlanan Görev;İlerleme %;1. Bölüm (if);2. Bölüm (for);3. Bölüm (if+for);Toplam Deneme;Sözdizimi Hatası;Mantık Hatası;İpucu Sayısı;Süre (dk);Durum;Sertifika;Son Aktivite (UTC)");
+
+        foreach (var s in report.Students)
+        {
+            string mins = Math.Round(s.TotalTimeSeconds / 60.0, 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string status = s.NeedsAttention ? $"Destek Gerekli ({s.AttentionReason})" : "Normal";
+            sb.AppendLine(string.Join(';', new[]
+            {
+                EscapeCsv(s.FullName),
+                EscapeCsv(s.GradeSection),
+                $"{s.CompletedCount}/{s.TotalTasks}",
+                $"%{s.ProgressPercent}",
+                $"{s.Chapter1Completed}/15",
+                $"{s.Chapter2Completed}/15",
+                $"{s.Chapter3Completed}/20",
+                s.TotalAttempts.ToString(),
+                s.TotalSyntaxErrors.ToString(),
+                s.TotalLogicErrors.ToString(),
+                s.TotalHints.ToString(),
+                mins,
+                EscapeCsv(status),
+                EscapeCsv(string.IsNullOrEmpty(s.CertificateLevel) ? "-" : s.CertificateLevel),
+                s.LastActiveAtUtc.ToString("yyyy-MM-dd HH:mm")
+            }));
+        }
+
+        // UTF-8 BOM so Microsoft Excel opens Turkish characters flawlessly
+        var preamble = Encoding.UTF8.GetPreamble();
+        var body = Encoding.UTF8.GetBytes(sb.ToString());
+        var result = new byte[preamble.Length + body.Length];
+        Buffer.BlockCopy(preamble, 0, result, 0, preamble.Length);
+        Buffer.BlockCopy(body, 0, result, preamble.Length, body.Length);
+        return result;
+    }
+
+    public byte[] ExportClassroomJson(ClassroomDetailDto report)
+    {
+        var payload = new
+        {
+            exportedAtUtc = DateTime.UtcNow,
+            classroom = new
+            {
+                report.Classroom.Id,
+                report.Classroom.Name,
+                report.Classroom.JoinCode,
+                report.Classroom.MaxUnlockedChapter,
+                report.TeacherName,
+                report.StudentCount,
+                report.AverageProgressPercent,
+                report.TotalCompletedTasks,
+                report.TotalTimeMinutes
+            },
+            topStrugglingTasks = report.TopStrugglingTasks,
+            students = report.Students.Select(s => new
+            {
+                s.StudentId,
+                s.FullName,
+                s.GradeSection,
+                s.CompletedCount,
+                s.TotalTasks,
+                s.ProgressPercent,
+                chapters = new { ch1 = s.Chapter1Completed, ch2 = s.Chapter2Completed, ch3 = s.Chapter3Completed },
+                s.TotalAttempts,
+                s.TotalSyntaxErrors,
+                s.TotalLogicErrors,
+                s.TotalHints,
+                s.TotalTimeSeconds,
+                s.NeedsAttention,
+                s.AttentionReason,
+                s.CertificateLevel,
+                s.LastActiveAtUtc
+            })
+        };
+
+        var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+        return Encoding.UTF8.GetBytes(json);
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        if (value.Contains(';') || value.Contains('"') || value.Contains('\n'))
+        {
+            return $"\"{value.Replace("\"", "\"\"")}\"";
+        }
+        return value;
+    }
+}

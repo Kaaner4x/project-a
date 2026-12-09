@@ -1,0 +1,119 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
+using project_a.Services.Abstractions;
+using project_a.Services.DTOs;
+
+namespace project_a.Controllers;
+
+public sealed class StudentJoinController : Controller
+{
+    private const string StudentCookieName = "puskul_student_session";
+    private readonly IStudentSessionService _studentService;
+    private readonly IDataProtector _protector;
+
+    public StudentJoinController(IStudentSessionService studentService, IDataProtectionProvider dataProtectionProvider)
+    {
+        _studentService = studentService;
+        _protector = dataProtectionProvider.CreateProtector("Puskul.StudentSession.v1");
+    }
+
+    private int? ReadSignedStudentId()
+    {
+        if (!Request.Cookies.TryGetValue(StudentCookieName, out var raw) || string.IsNullOrWhiteSpace(raw))
+            return null;
+        try
+        {
+            var plain = _protector.Unprotect(raw);
+            return int.TryParse(plain, out var id) ? id : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void WriteSignedStudentId(int studentId)
+    {
+        var protectedVal = _protector.Protect(studentId.ToString());
+        Response.Cookies.Append(StudentCookieName, protectedVal, new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTimeOffset.UtcNow.AddDays(30)
+        });
+    }
+
+    [HttpGet("/Katil")]
+    public IActionResult Index(string? kod = null)
+    {
+        ViewData["PrefillCode"] = (kod ?? string.Empty).Trim().ToUpperInvariant();
+        var activeId = ReadSignedStudentId();
+        ViewData["ActiveStudent"] = activeId.HasValue ? _studentService.GetStudentState(activeId.Value) : null;
+        return View();
+    }
+
+    [HttpPost("/Katil")]
+    public IActionResult Index(string joinCode, string fullName, string gradeSection)
+    {
+        var result = _studentService.JoinOrResume(joinCode, fullName, gradeSection);
+        if (!result.Success || result.Data == null)
+        {
+            ViewData["Error"] = result.ErrorMessage;
+            ViewData["PrefillCode"] = joinCode;
+            ViewData["FullName"] = fullName;
+            ViewData["GradeSection"] = gradeSection;
+            return View();
+        }
+
+        WriteSignedStudentId(result.Data.StudentId);
+        return Redirect("/Akademi");
+    }
+
+    [HttpPost("/Katil/Cikis")]
+    public IActionResult LeaveClassroom()
+    {
+        Response.Cookies.Delete(StudentCookieName);
+        return Redirect("/Katil");
+    }
+
+    [HttpGet("/api/student/state")]
+    public IActionResult GetState()
+    {
+        var studentId = ReadSignedStudentId();
+        if (!studentId.HasValue) return Ok(new { active = false });
+
+        var state = _studentService.GetStudentState(studentId.Value);
+        if (state == null) return Ok(new { active = false });
+
+        return Ok(new
+        {
+            active = true,
+            studentId = state.StudentId,
+            fullName = state.FullName,
+            gradeSection = state.GradeSection,
+            classroomName = state.ClassroomName,
+            joinCode = state.JoinCode,
+            maxUnlockedChapter = state.MaxUnlockedChapter,
+            completedTaskIds = state.CompletedTaskIds,
+            announcementText = state.AnnouncementText,
+            targetStartTask = state.TargetStartTask,
+            targetEndTask = state.TargetEndTask,
+            targetDueDateUtc = state.TargetDueDateUtc,
+            showLeaderboard = state.ShowLeaderboard
+        });
+    }
+
+    [IgnoreAntiforgeryToken]
+    [HttpPost("/api/telemetry/event")]
+    public IActionResult RecordTelemetry([FromBody] TelemetryEventDto? dto)
+    {
+        var studentId = ReadSignedStudentId();
+        if (!studentId.HasValue || dto == null)
+        {
+            return Ok(new { recorded = false });
+        }
+
+        bool ok = _studentService.RecordTelemetry(studentId.Value, dto);
+        return Ok(new { recorded = ok });
+    }
+}

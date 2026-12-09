@@ -21,6 +21,35 @@ class AdventurePathUI {
     }
 
     init() {
+        const activeNodeElement = this.applyNodeStates();
+        this.updateChapterGates();
+        this.checkChapterCheer();
+        this.setupCameraControls();
+
+        requestAnimationFrame(() => {
+            this.renderContinuousRoad();
+            this.centerOnNode(activeNodeElement, false);
+            this.updateEdgeArrows();
+        });
+
+        window.addEventListener('resize', () => {
+            clearTimeout(this.resizeTimer);
+            this.resizeTimer = setTimeout(() => {
+                this.renderContinuousRoad();
+                this.updateEdgeArrows();
+            }, 120);
+        });
+
+        if (this.isAcademy) {
+            window.addEventListener('puskul:student-state-synced', () => {
+                this.applyNodeStates();
+                this.updateChapterGates();
+                this.renderContinuousRoad();
+            });
+        }
+    }
+
+    applyNodeStates() {
         const store = this.progressStore;
         const activeTaskId = store
             ? store.getActiveTaskForChapter(this.chapterId)
@@ -42,6 +71,14 @@ class AdventurePathUI {
             const starBadge = document.getElementById(`starBadge-${taskId}`);
             const indicator = document.getElementById(`puskulIndicator-${taskId}`);
 
+            node.classList.remove('is-completed', 'is-unlocked', 'is-locked', 'is-active');
+            if (starBadge) starBadge.style.display = 'none';
+            if (indicator) indicator.style.display = 'none';
+            if (card) {
+                card.removeAttribute('tabindex');
+                card.removeAttribute('aria-disabled');
+            }
+
             if (isCompleted) {
                 node.classList.add('is-completed');
                 if (lockBadge) lockBadge.style.display = 'none';
@@ -51,13 +88,19 @@ class AdventurePathUI {
                 if (lockBadge) lockBadge.style.display = 'none';
             } else {
                 node.classList.add('is-locked');
+                if (lockBadge) lockBadge.style.display = 'flex';
                 if (card) {
                     card.setAttribute('tabindex', '-1');
                     card.setAttribute('aria-disabled', 'true');
-                    card.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        this.triggerLockedFeedback(node);
-                    });
+                    if (!card.dataset.lockListenerBound) {
+                        card.dataset.lockListenerBound = '1';
+                        card.addEventListener('click', (e) => {
+                            if (node.classList.contains('is-locked')) {
+                                e.preventDefault();
+                                this.triggerLockedFeedback(node);
+                            }
+                        });
+                    }
                 }
             }
 
@@ -68,23 +111,7 @@ class AdventurePathUI {
             }
         });
 
-        this.updateChapterGates();
-        this.checkChapterCheer();
-        this.setupCameraControls();
-
-        requestAnimationFrame(() => {
-            this.renderContinuousRoad();
-            this.centerOnNode(activeNodeElement, false);
-            this.updateEdgeArrows();
-        });
-
-        window.addEventListener('resize', () => {
-            clearTimeout(this.resizeTimer);
-            this.resizeTimer = setTimeout(() => {
-                this.renderContinuousRoad();
-                this.updateEdgeArrows();
-            }, 120);
-        });
+        return activeNodeElement;
     }
 
     setupCameraControls() {
@@ -274,7 +301,7 @@ class AdventurePathUI {
     updateChapterGates() {
         if (!this.chapterGates.length) return;
         const firstTaskByChapter = this.isAcademy
-            ? { 1: 1, 2: 11, 3: 21 }
+            ? { 1: 1, 2: 16, 3: 31 }
             : { 1: 1, 2: 11, 3: 23, 4: 31 };
         const store = this.progressStore;
 
@@ -315,7 +342,7 @@ class AdventurePathUI {
             ? [
                 {
                     id: 3,
-                    message: 'Efsanesin! 30 Python görevinin tamamını çözerek Büyük Python Ustası oldun! 🐍👑'
+                    message: 'Efsanesin! 50 Python görevinin tamamını çözerek Büyük Python Ustası oldun! 🐍👑'
                 },
                 {
                     id: 2,

@@ -1,6 +1,6 @@
 @model project_a.Models.PythonTaskModel
 @{
-    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 30;
+    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 50;
     ViewData["Title"] = $"Python Görev {Model.Id}: {Model.Title}";
     ViewData["IsTaskPage"] = true;
 }
@@ -79,6 +79,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span id="pySlotCountPill" class="py-slot-pill">0 / 2 Boşluk</span>
+                    <button type="button" id="pyGlossaryBtn" class="btn btn-sm py-glossary-btn is-active rounded-pill px-2 fw-bold" aria-pressed="true" title="Kodların Türkçe anlamını aç veya kapat">💬 Anlam</button>
                     <button type="button" id="pyUndoBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 fw-bold" disabled title="Geri Al">↩️</button>
                     <button type="button" id="pyClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-2 fw-bold" title="Temizle">🗑️</button>
                 </div>
@@ -86,9 +87,9 @@
 
             <!-- RENK REHBERİ -->
             <div class="py-color-legend" aria-label="Renk kodlu parça rehberi">
-                <span class="py-legend-dot py-kind-kw">Mor: if / for</span>
-                <span class="py-legend-dot py-kind-cond">Turuncu: koşul / sayı</span>
-                <span class="py-legend-dot py-kind-action">Mavi: komut</span>
+                <span class="py-legend-dot py-kind-kw">🟣 Mor: if / for (Kontrol)</span>
+                <span class="py-legend-dot py-kind-cond">🟠 Turuncu: Koşul / Tekrar</span>
+                <span class="py-legend-dot py-kind-action">🔵 Mavi: Hareket / Komut</span>
             </div>
 
             <!-- SALT-OKUNUR PYTHON KOD ALANI (BOŞLUK DOLDURMALI) -->
@@ -183,6 +184,7 @@
 @section Scripts {
     <script src="~/js/grid-world-engine.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/levels-ch@(Model.ChapterId).js" asp-append-version="true"></script>
+    <script src="~/js/python-academy/python-code-glossary.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-slot-editor.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-ast-runner.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-academy-controller.js" asp-append-version="true"></script>

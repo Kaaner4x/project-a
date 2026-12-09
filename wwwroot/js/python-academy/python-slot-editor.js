@@ -19,11 +19,32 @@
             this.dragData = null;
             this.ghostEl = null;
             this.activeDropSlot = null;
+            this.showGlossary = this._loadGlossaryPref();
 
             this._onPointerMove = this._onPointerMove.bind(this);
             this._onPointerUp = this._onPointerUp.bind(this);
 
             this.render();
+        }
+
+        _loadGlossaryPref() {
+            try {
+                const raw = localStorage.getItem('puskul_py_gloss');
+                return raw === null ? true : raw === '1';
+            } catch {
+                return true;
+            }
+        }
+
+        toggleGlossary() {
+            this.showGlossary = !this.showGlossary;
+            try {
+                localStorage.setItem('puskul_py_gloss', this.showGlossary ? '1' : '0');
+            } catch {
+                // Ignore storage quota errors
+            }
+            this.render();
+            return this.showGlossary;
         }
 
         _shuffleBank(bank, seed) {
@@ -256,34 +277,66 @@
             if (!this.codeEl) return;
             this.codeEl.textContent = '';
 
+            const glossary = window.PythonCodeGlossary;
+            const nextEmptySlotId = this._findFirstEmptySlot(null);
+
             (this.level.lines || []).forEach((line, idx) => {
+                const indent = line.indent || 0;
                 const row = document.createElement('div');
-                row.className = 'py-code-line';
+                row.className = `py-code-line ${indent > 0 ? `is-indented py-indent-lvl-${Math.min(indent, 3)}` : ''}`;
                 row.dataset.lineIndex = String(idx);
+
+                const mainRow = document.createElement('div');
+                mainRow.className = 'py-code-line-main';
 
                 const numEl = document.createElement('span');
                 numEl.className = 'py-line-num';
                 numEl.textContent = String(idx + 1);
-                row.appendChild(numEl);
+                mainRow.appendChild(numEl);
 
                 const contentEl = document.createElement('div');
                 contentEl.className = 'py-line-content';
-                contentEl.style.paddingLeft = `${(line.indent || 0) * 1.45}rem`;
+
+                if (indent > 0) {
+                    const rails = document.createElement('span');
+                    rails.className = 'py-indent-rails';
+                    rails.setAttribute('aria-hidden', 'true');
+                    for (let r = 0; r < indent; r++) {
+                        const rail = document.createElement('span');
+                        rail.className = `py-indent-rail py-rail-${r + 1}`;
+                        rails.appendChild(rail);
+                    }
+                    contentEl.appendChild(rails);
+                }
 
                 (line.parts || []).forEach((part) => {
                     if (part.slot) {
                         const slotEl = document.createElement('span');
                         const itemId = this.slotValues[part.slot];
                         const item = itemId ? this.bankMap.get(itemId) : null;
+                        const isNext = !item && part.slot === nextEmptySlotId;
 
-                        slotEl.className = `py-slot py-slot-kind-${part.kind || 'action'} ${item ? 'is-filled' : 'is-empty'}`;
+                        slotEl.className = `py-slot py-slot-kind-${part.kind || 'action'} ${item ? 'is-filled' : 'is-empty'} ${isNext ? 'is-next-slot' : ''}`;
                         slotEl.dataset.slotId = part.slot;
                         slotEl.setAttribute('role', 'button');
                         slotEl.setAttribute('tabindex', '0');
 
                         if (item) {
-                            slotEl.textContent = item.text;
-                            slotEl.title = 'Çıkarmak için dokun veya başka yere sürükle';
+                            const info = glossary ? glossary.describeToken(item.text) : null;
+                            if (info && info.icon) {
+                                const iconSpan = document.createElement('span');
+                                iconSpan.className = 'py-slot-icon';
+                                iconSpan.setAttribute('aria-hidden', 'true');
+                                iconSpan.textContent = info.icon;
+                                slotEl.appendChild(iconSpan);
+                            }
+                            const txtSpan = document.createElement('span');
+                            txtSpan.textContent = item.text;
+                            slotEl.appendChild(txtSpan);
+
+                            slotEl.title = info && info.label
+                                ? `${info.label} — Çıkarmak için dokun`
+                                : 'Çıkarmak için dokun veya başka yere sürükle';
                             slotEl.addEventListener('pointerdown', (e) => {
                                 if (e.button !== 0 && e.pointerType === 'mouse') return;
                                 e.preventDefault();
@@ -302,8 +355,9 @@
                                 }
                             });
                         } else {
-                            slotEl.textContent = part.placeholder || '___';
-                            slotEl.title = 'Aşağıdan uygun renkli parçayı buraya sürükle';
+                            const kindIcon = part.kind === 'kw' ? '🟣' : (part.kind === 'cond' || part.kind === 'num' ? '🟠' : '🔵');
+                            slotEl.textContent = `${kindIcon} ${part.placeholder || 'boşluk'}`;
+                            slotEl.title = 'Aşağıdan uygun renkli parçayı buraya sürükle veya dokun';
                         }
 
                         contentEl.appendChild(slotEl);
@@ -320,7 +374,20 @@
                 liveBadge.style.display = 'none';
                 contentEl.appendChild(liveBadge);
 
-                row.appendChild(contentEl);
+                mainRow.appendChild(contentEl);
+                row.appendChild(mainRow);
+
+                if (this.showGlossary && glossary) {
+                    const glossText = glossary.describeLine(line, this.slotValues, this.bankMap);
+                    if (glossText) {
+                        const glossEl = document.createElement('div');
+                        glossEl.className = 'py-line-gloss';
+                        glossEl.style.paddingLeft = `${2.2 + indent * 1.45}rem`;
+                        glossEl.textContent = `# ${glossText}`;
+                        row.appendChild(glossEl);
+                    }
+                }
+
                 this.codeEl.appendChild(row);
             });
         }
@@ -329,14 +396,40 @@
             if (!this.bankEl) return;
             this.bankEl.textContent = '';
 
+            const glossary = window.PythonCodeGlossary;
+
             this.bankItems.forEach((item) => {
                 const used = this._isBankItemUsed(item.id);
+                const info = glossary ? glossary.describeToken(item.text) : null;
+
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = `py-token-chip py-kind-${item.kind} ${used ? 'is-used' : ''}`;
-                chip.textContent = item.text;
                 chip.disabled = used;
-                chip.title = used ? 'Bu parça kodda kullanılıyor' : 'Boşluğa sürükle veya tek tıkla yerleştir';
+                chip.title = used
+                    ? 'Bu parça kodda kullanılıyor'
+                    : (info && info.label ? `${item.text} — ${info.label} (Yerleştirmek için dokun veya sürükle)` : 'Boşluğa sürükle veya tek tıkla yerleştir');
+
+                const mainLine = document.createElement('span');
+                mainLine.className = 'py-chip-main';
+                if (info && info.icon) {
+                    const ico = document.createElement('span');
+                    ico.className = 'py-chip-icon';
+                    ico.setAttribute('aria-hidden', 'true');
+                    ico.textContent = info.icon;
+                    mainLine.appendChild(ico);
+                }
+                const codeTxt = document.createElement('span');
+                codeTxt.textContent = item.text;
+                mainLine.appendChild(codeTxt);
+                chip.appendChild(mainLine);
+
+                if (info && info.label) {
+                    const subLine = document.createElement('span');
+                    subLine.className = 'py-chip-sub';
+                    subLine.textContent = info.label;
+                    chip.appendChild(subLine);
+                }
 
                 if (!used) {
                     chip.addEventListener('pointerdown', (e) => {

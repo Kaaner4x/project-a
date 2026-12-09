@@ -18,6 +18,7 @@
             this.level = window.PythonAcademyLevels ? window.PythonAcademyLevels[this.taskId] : null;
             this.isCompleted = false;
             this.toastTimer = null;
+            this.startedAt = Date.now();
 
             if (!this.level) {
                 console.warn(`PythonAcademyLevels[${this.taskId}] not found.`);
@@ -31,6 +32,7 @@
             this.stopBtn = document.getElementById('pyStopBtn');
             this.undoBtn = document.getElementById('pyUndoBtn');
             this.clearBtn = document.getElementById('pyClearBtn');
+            this.glossaryBtn = document.getElementById('pyGlossaryBtn');
             this.openDrawerBtn = document.getElementById('pyOpenDrawerBtn');
             this.closeDrawerBtn = document.getElementById('pyCloseDrawerBtn');
             this.drawerBackdrop = document.getElementById('pyDrawerBackdrop');
@@ -82,6 +84,18 @@
                 });
             }
 
+            if (this.glossaryBtn) {
+                const syncGlossaryBtn = (active) => {
+                    this.glossaryBtn.classList.toggle('is-active', active);
+                    this.glossaryBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                };
+                syncGlossaryBtn(this.editor.showGlossary);
+                this.glossaryBtn.addEventListener('click', () => {
+                    const active = this.editor.toggleGlossary();
+                    syncGlossaryBtn(active);
+                });
+            }
+
             const retryBtn = document.getElementById('celebrationRetryBtn');
             if (retryBtn) {
                 retryBtn.addEventListener('click', () => window.location.reload());
@@ -97,6 +111,9 @@
                 const shouldShow = typeof show === 'boolean' ? show : hintPopover.hidden;
                 hintPopover.hidden = !shouldShow;
                 hintBtn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
+                if (shouldShow && window.StudentTelemetry) {
+                    window.StudentTelemetry.sendEvent(this.taskId, 'hint', 0);
+                }
                 if (!shouldShow && window.speechSynthesis) window.speechSynthesis.cancel();
             };
 
@@ -225,9 +242,13 @@
 
             if (result.status === 'stopped') return;
 
+            const elapsedSec = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+
             if (result.status === 'syntax_error') {
                 this._updateStatus(result.message, 'error');
                 if (window.RhythmMixer) window.RhythmMixer.playErrorSoft();
+                if (window.StudentTelemetry) window.StudentTelemetry.sendEvent(this.taskId, 'syntax_error', elapsedSec);
+                this.startedAt = Date.now();
                 return;
             }
 
@@ -235,9 +256,12 @@
                 const msg = FAILURE_MESSAGES[result.reason] || 'Henüz olmadı, tekrar dene!';
                 this._updateStatus(msg, 'error');
                 if (window.RhythmMixer) window.RhythmMixer.playErrorSoft();
+                if (window.StudentTelemetry) window.StudentTelemetry.sendEvent(this.taskId, 'logic_error', elapsedSec);
+                this.startedAt = Date.now();
                 return;
             }
 
+            if (window.StudentTelemetry) window.StudentTelemetry.sendEvent(this.taskId, 'complete', elapsedSec);
             this._triggerComplete();
         }
 
@@ -259,12 +283,12 @@
 
             const desc = document.getElementById('celebrationDesc');
             if (desc) {
-                if (this.taskId === 10) {
-                    desc.textContent = 'Müthişsin! 1. Bölüm if / elif / else koşullarını bitirdin! Şimdi 2. Bölüm for döngüleri seni bekliyor!';
-                } else if (this.taskId === 20) {
-                    desc.textContent = 'Harikasın! 2. Bölüm for döngülerini fethettin! Şimdi 3. Bölümde if + for ustalığı zamanı!';
+                if (this.taskId === 15) {
+                    desc.textContent = 'Müthişsin! 1. Bölüm if / elif / else koşullarını (15 görevi) bitirdin! Şimdi 2. Bölüm for döngüleri seni bekliyor!';
                 } else if (this.taskId === 30) {
-                    desc.textContent = 'Efsanesin! 30 Python görevinin tamamını çözerek gerçek bir Python Ustası oldun!';
+                    desc.textContent = 'Harikasın! 2. Bölüm for döngülerini fethettin! Şimdi 3. Bölümde if + for ustalığı zamanı!';
+                } else if (this.taskId === 50) {
+                    desc.textContent = 'Efsanesin! 50 Python görevinin tamamını çözerek gerçek bir Büyük Python Ustası oldun!';
                 } else {
                     desc.textContent = 'Süpersin! Python kodun hatasız çalıştı, Püskül seninle çok gurur duyuyor!';
                 }
@@ -286,7 +310,7 @@
         const root = document.getElementById('pyAcademyWorkspace');
         if (!root) return;
         const taskId = parseInt(root.dataset.taskId || '0', 10);
-        if (Number.isInteger(taskId) && taskId >= 1 && taskId <= 30) {
+        if (Number.isInteger(taskId) && taskId >= 1 && taskId <= 50) {
             window.currentPythonController = new PythonAcademyController(taskId);
         }
     });
