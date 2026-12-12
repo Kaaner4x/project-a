@@ -1,0 +1,176 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ProjectA.Data.Repositories.Abstractions;
+using ProjectA.Data.Repositories.InMemory;
+using ProjectA.Data.Repositories.Sqlite;
+using ProjectA.Data.Sqlite;
+using ProjectA.Web.HealthChecks;
+using ProjectA.Web.Middleware;
+using ProjectA.Services.Abstractions;
+using ProjectA.Services.Implementations;
+
+if (args.Contains("--test"))
+{
+    ProjectA.Web.Tests.TestRunner.RunAllTests();
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(args);
+
+var portEnv = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(portEnv) && int.TryParse(portEnv, out var dynamicPort))
+{
+    builder.WebHost.UseUrls($"http://+:{dynamicPort}");
+}
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+});
+
+// 1. Data Layer (In-Memory Curriculum + SQLite LMS Repositories)
+builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
+var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
+builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
+builder.Services.AddSingleton<ITeacherRepository, SqliteTeacherRepository>();
+builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>();
+builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
+builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
+
+// 2. Business Services Layer
+builder.Services.AddSingleton<ICurriculumService, CurriculumService>();
+builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
+builder.Services.AddSingleton<IClassroomService, ClassroomService>();
+builder.Services.AddSingleton<IStudentSessionService, StudentSessionService>();
+builder.Services.AddSingleton<IClassroomAnalyticsService, ClassroomAnalyticsService>();
+builder.Services.AddSingleton<IReportExportService, ReportExportService>();
+
+// 4. Authentication, DataProtection & Rate Limiting
+var keysPath = Environment.GetEnvironmentVariable("PUSKUL_KEYS_PATH")
+    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
+Directory.CreateDirectory(keysPath);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+    .SetApplicationName("PuskulPythonAkademi");
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "puskul_teacher_auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/Ogretmen/Giris";
+        options.LogoutPath = "/Ogretmen/Cikis";
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("join", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("telemetry", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 90,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+    options.Preload = true;
+});
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+builder.Services.AddHealthChecks()
+    .AddCheck<CurriculumHealthCheck>("curriculum", tags: ["ready"])
+    .AddCheck<SqliteHealthCheck>("sqlite", tags: ["ready"]);
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+if (string.IsNullOrWhiteSpace(portEnv))
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready")
+});
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.Run();
+
+public partial class Program { }

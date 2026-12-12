@@ -7,6 +7,11 @@
 **/obj
 **/TestResults
 **/artifacts
+**/App_Data
+*.db
+*.db-wal
+*.db-shm
+DENETIM_RAPORU.md
 proje-raporlari/
 arayuz-prototipleri/
 notes.txt

@@ -1,0 +1,469 @@
+@model ProjectA.Services.DTOs.ClassroomDetailDto
+@{
+    ViewData["Title"] = $"{Model.Classroom.Name} - Öğretmen Paneli";
+    var joinUrl = ViewData["JoinUrl"] as string ?? $"/Katil?kod={Model.Classroom.JoinCode}";
+    bool hasTarget = Model.Classroom.TargetEndTask >= Model.Classroom.TargetStartTask && Model.Classroom.TargetEndTask > 0;
+    string dueDateInput = Model.Classroom.TargetDueDateUtc.HasValue
+        ? Model.Classroom.TargetDueDateUtc.Value.ToString("yyyy-MM-dd")
+        : string.Empty;
+    int totalErrAndHints = Math.Max(1, Model.ChapterComparison.TotalSyntaxErrors + Model.ChapterComparison.TotalLogicErrors + Model.ChapterComparison.TotalHints);
+    double synPct = Math.Round(Model.ChapterComparison.TotalSyntaxErrors * 100.0 / totalErrAndHints, 1);
+    double logPct = Math.Round(Model.ChapterComparison.TotalLogicErrors * 100.0 / totalErrAndHints, 1);
+    double hintPct = Math.Round(Model.ChapterComparison.TotalHints * 100.0 / totalErrAndHints, 1);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div id="liveRadarRoot" data-classroom-id="@Model.Classroom.Id" class="container py-4">
+    <!-- ÜST BAŞLIK & HIZLI AKSİYONLAR -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <a href="/Ogretmen/Panel" class="small fw-bold text-decoration-none">◀ Tüm Sınıflarım</a>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <h1 class="h3 fw-bold mb-0">@Model.Classroom.Name</h1>
+                @if (!Model.Classroom.IsJoinOpen)
+                {
+                    <span class="badge bg-secondary rounded-pill">🔒 Yeni Katılım Kapalı</span>
+                }
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="join-code-pill fs-6 px-3 py-2">@Model.Classroom.JoinCode</span>
+            <button type="button" id="copyJoinBtn" data-copy-url="@joinUrl" class="btn btn-outline-primary rounded-pill fw-bold btn-sm px-3">📋 Bağlantıyı Kopyala</button>
+            <button type="button" id="showQrBtn" data-qr-url="@joinUrl" class="btn btn-dark rounded-pill fw-bold btn-sm px-3">📱 Akıllı Tahta QR</button>
+            <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/KodYenile" class="d-inline" data-confirm-message="Yeni bir katılım kodu oluşturulsun mu? Eski kod artık yeni katılımlarda çalışmaz.">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary rounded-pill fw-bold btn-sm px-3" title="Sınıf kodunu yenile">🔄 Kodu Yenile</button>
+            </form>
+        </div>
+    </div>
+
+    @if (TempData["PanelSuccess"] is string ok)
+    {
+        <div class="alert alert-success rounded-4 fw-semibold py-2">@ok</div>
+    }
+    @if (TempData["PanelError"] is string err)
+    {
+        <div class="alert alert-danger rounded-4 fw-semibold py-2">@err</div>
+    }
+
+    <!-- CANLI RADAR ŞERİDİ -->
+    <div class="teacher-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="live-dot is-online"></span>
+            <span class="fw-bold small">Canlı Sınıf Radarı</span>
+            <span class="badge bg-success-subtle text-success rounded-pill"><span id="kpiOnlineCount">@Model.OnlineStudentCount</span> öğrenci şu an aktif</span>
+            <span id="liveRadarStatus" class="small text-muted ms-1">8 saniyede bir otomatik yenileniyor</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="liveRadarToggle" checked />
+                <label class="form-check-label small fw-semibold" for="liveRadarToggle">Canlı Takip</label>
+            </div>
+            <a href="/Ogretmen/Sinif/@Model.Classroom.Id/Rozetler" target="_blank" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold">🏆 Rozet Panosu</a>
+            <a href="/Ogretmen/Sinif/@Model.Classroom.Id/Sertifikalar" target="_blank" class="btn btn-sm btn-outline-indigo rounded-pill px-3 fw-bold border-primary text-primary">🎓 Toplu Sertifika</a>
+        </div>
+    </div>
+
+    <!-- ÖZET KPI KARTLARI -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="teacher-card p-3 text-center">
+                <div id="kpiStudentCount" class="fs-2 fw-bold text-primary">@Model.StudentCount</div>
+                <div class="small text-muted fw-semibold">Kayıtlı Öğrenci</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="teacher-card p-3 text-center">
+                <div id="kpiAvgProgress" class="fs-2 fw-bold text-success">%@Model.AverageProgressPercent</div>
+                <div class="small text-muted fw-semibold">Sınıf Ortalaması</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="teacher-card p-3 text-center">
+                <div id="kpiTotalCompleted" class="fs-2 fw-bold text-indigo">@Model.TotalCompletedTasks</div>
+                <div class="small text-muted fw-semibold">Tamamlanan Görev</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="teacher-card p-3 text-center">
+                <div class="fs-2 fw-bold text-warning">@Model.TotalTimeMinutes dk</div>
+                <div class="small text-muted fw-semibold">Toplam Çalışma</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DERS HIZI (PACING) & DIŞA AKTARIM ÇUBUĞU -->
+    <div class="teacher-card p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-center justify-content-between">
+            <div class="col-lg-6">
+                <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Pacing" class="d-flex flex-wrap align-items-center gap-2">
+                    @Html.AntiForgeryToken()
+                    <label for="pacingSelect" class="small fw-bold text-dark mb-0">🔒 Bölüm Kilidi:</label>
+                    <select id="pacingSelect" name="maxUnlockedChapter" class="form-select form-select-sm rounded-pill w-auto fw-semibold">
+                        <option value="1" selected="@(Model.Classroom.MaxUnlockedChapter == 1)">Yalnızca 1. Bölüm (if)</option>
+                        <option value="2" selected="@(Model.Classroom.MaxUnlockedChapter == 2)">1. &amp; 2. Bölüm (if + for)</option>
+                        <option value="3" selected="@(Model.Classroom.MaxUnlockedChapter == 3)">Tüm Bölümler Açık (50 Görev)</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Kaydet</button>
+                </form>
+            </div>
+            <div class="col-lg-6 d-flex flex-wrap justify-content-lg-end gap-2">
+                <a href="/Ogretmen/Sinif/@Model.Classroom.Id/ExportCsv" class="btn btn-sm btn-success rounded-pill px-3 fw-bold">📥 Excel (CSV)</a>
+                <a href="/Ogretmen/Sinif/@Model.Classroom.Id/ExportJson" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">🧾 JSON</a>
+                <a href="/Ogretmen/Sinif/@Model.Classroom.Id/Rapor" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">🖨️ PDF Karne</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- SINIF AYARLARI: DUYURU, ÖDEV HEDEFİ, KATILIM & LİDERLİK -->
+    <div class="teacher-card p-4 mb-4">
+        <h2 class="h6 fw-bold mb-3">⚙️ Sınıf Yönetimi — Duyuru, Ödev Hedefi ve İzinler</h2>
+        <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Ayarlar">
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <label for="announcementInput" class="form-label small fw-bold">📢 Sınıf Duyurusu / Günün İpucu</label>
+                    <input id="announcementInput" name="AnnouncementText" type="text" maxlength="280"
+                           value="@Model.Classroom.AnnouncementText"
+                           class="form-control rounded-3"
+                           placeholder="Örn. Bugün if bloklarında iki nokta (:) ve girintiye dikkat edelim!" />
+                    <div class="form-text">Öğrencilerin Python Akademi haritasının üstünde anında görünür.</div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="targetStartInput" class="form-label small fw-bold">🎯 Hedef Başlangıç</label>
+                    <input id="targetStartInput" name="TargetStartTask" type="number" min="1" max="50"
+                           value="@Model.Classroom.TargetStartTask" class="form-control rounded-3" />
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="targetEndInput" class="form-label small fw-bold">Hedef Bitiş (0=Yok)</label>
+                    <input id="targetEndInput" name="TargetEndTask" type="number" min="0" max="50"
+                           value="@Model.Classroom.TargetEndTask" class="form-control rounded-3" />
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <label for="targetDueInput" class="form-label small fw-bold">Son Tarih</label>
+                    <input id="targetDueInput" name="TargetDueDate" type="date" value="@dueDateInput" class="form-control rounded-3" />
+                </div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3 pt-3 border-top">
+                <div class="d-flex flex-wrap gap-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="isJoinOpenSwitch" name="IsJoinOpen" value="true" checked="@Model.Classroom.IsJoinOpen" />
+                        <label class="form-check-label small fw-semibold" for="isJoinOpenSwitch">Yeni Öğrenci Katılımına Açık</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="showLeaderboardSwitch" name="ShowLeaderboard" value="true" checked="@Model.Classroom.ShowLeaderboard" />
+                        <label class="form-check-label small fw-semibold" for="showLeaderboardSwitch">Rozet / Liderlik Panosunu Etkinleştir</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">💾 Ayarları Kaydet</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- BÖLÜM KARŞILAŞTIRMA & HATA DAĞILIMI GRAFİKLERİ (ZERO-CDN SVG) -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">📊 Bölüm Bazlı Başarı Ortalaması</h2>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small fw-bold mb-1">
+                        <span>1. Bölüm — Koşullar (if • 15 Görev)</span>
+                        <span class="text-primary">%@Model.ChapterComparison.Chapter1AvgPercent</span>
+                    </div>
+                    <div class="chart-bar-track">
+                        <div class="chart-bar-fill bg-primary" style="width: @(Model.ChapterComparison.Chapter1AvgPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small fw-bold mb-1">
+                        <span>2. Bölüm — Döngüler (for • 15 Görev)</span>
+                        <span class="text-success">%@Model.ChapterComparison.Chapter2AvgPercent</span>
+                    </div>
+                    <div class="chart-bar-track">
+                        <div class="chart-bar-fill bg-success" style="width: @(Model.ChapterComparison.Chapter2AvgPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between small fw-bold mb-1">
+                        <span>3. Bölüm — Birleşik (if + for • 20 Görev)</span>
+                        <span class="text-indigo">%@Model.ChapterComparison.Chapter3AvgPercent</span>
+                    </div>
+                    <div class="chart-bar-track">
+                        <div class="chart-bar-fill" style="background: #6366F1; width: @(Model.ChapterComparison.Chapter3AvgPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">🧩 Hata ve İpucu Dağılımı</h2>
+                <svg viewBox="0 0 360 32" width="100%" height="26" class="rounded-pill overflow-hidden mb-3" role="img" aria-label="Hata ve ipucu dağılım grafiği">
+                    <rect x="0" y="0" width="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#EF4444" />
+                    <rect x="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((logPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#F59E0B" />
+                    <rect x="@(((synPct + logPct) * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((hintPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#6366F1" />
+                </svg>
+                <div class="row g-2 text-center small">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-danger-subtle text-danger fw-bold">
+                            <div class="fs-5">@Model.ChapterComparison.TotalSyntaxErrors</div>
+                            Sözdizimi (%@synPct)
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-warning-subtle text-warning-emphasis fw-bold">
+                            <div class="fs-5">@Model.ChapterComparison.TotalLogicErrors</div>
+                            Mantık (%@logPct)
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-primary-subtle text-primary fw-bold">
+                            <div class="fs-5">@Model.ChapterComparison.TotalHints</div>
+                            İpucu (%@hintPct)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AKILLI UYARI KARTLARI -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">🔥 En Çok Zorlanılan 5 Görev</h2>
+                @if (!Model.TopStrugglingTasks.Any())
+                {
+                    <p class="small text-muted mb-0">Henüz hata veya ipucu kaydı oluşmadı.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var t in Model.TopStrugglingTasks)
+                        {
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light">
+                                <div>
+                                    <span class="badge bg-secondary me-1">Görev @t.TaskId</span>
+                                    <strong class="small">@t.TaskTitle</strong>
+                                </div>
+                                <div class="small text-nowrap">
+                                    <span class="text-danger fw-bold me-2">@t.TotalErrors hata</span>
+                                    <span class="text-warning-emphasis fw-bold">@t.TotalHints ipucu</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">🚨 Destek Gereken Öğrenciler</h2>
+                @if (!Model.StudentsNeedingAttention.Any())
+                {
+                    <p class="small text-success fw-semibold mb-0">Harika! Şu an yüksek hata/ipucu uyarısı veren öğrenci yok.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var st in Model.StudentsNeedingAttention)
+                        {
+                            <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-warning-subtle">
+                                <div>
+                                    <a href="/Ogretmen/Ogrenci/@st.StudentId" class="fw-bold small text-dark text-decoration-none">@st.FullName</a>
+                                    <span class="badge bg-white text-dark ms-1">@st.GradeSection</span>
+                                </div>
+                                <span class="small fw-semibold text-danger">@st.AttentionReason</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- GÖREV BAZLI ISI HARİTASI (1-50 HEATMAP) -->
+    @if (Model.Students.Any())
+    {
+        <div class="teacher-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="h5 fw-bold mb-0">🗺️ Görev Bazlı Isı Haritası (1–50)</h2>
+                <div class="small text-muted d-flex flex-wrap gap-3">
+                    <span><span class="hm-legend-dot hm-done"></span>Geçti</span>
+                    <span><span class="hm-legend-dot hm-trying"></span>Deniyor</span>
+                    <span><span class="hm-legend-dot hm-struggling"></span>3+ Hata (Takıldı)</span>
+                    <span><span class="hm-legend-dot hm-none"></span>Başlamadı</span>
+                </div>
+            </div>
+            <div class="heatmap-wrap">
+                <table class="heatmap-table">
+                    <thead>
+                        <tr>
+                            <th class="heatmap-student-col">Kullanıcı Adı</th>
+                            @for (int t = 1; t <= 50; t++)
+                            {
+                                <th title="Görev @t">@t</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Students)
+                        {
+                            <tr>
+                                <td class="heatmap-student-col">
+                                    <a href="/Ogretmen/Ogrenci/@s.StudentId" class="text-decoration-none text-dark">@s.FullName</a>
+                                </td>
+                                @for (int t = 1; t <= 50; t++)
+                                {
+                                    var state = s.TaskStatusMap.TryGetValue(t, out var stVal) ? stVal : "none";
+                                    var stateLabel = state == "done" ? "Tamamlandı" : state == "struggling" ? "Zorlanıyor (3+ hata)" : state == "trying" ? "Deniyor" : "Başlamadı";
+                                    <td>
+                                        <span class="d-block hm-cell hm-@state"
+                                              role="img"
+                                              data-hm-student="@s.StudentId"
+                                              data-hm-task="@t"
+                                              aria-label="@s.FullName — Görev @t: @stateLabel"
+                                              title="@s.FullName — Görev @t: @stateLabel"></span>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <!-- ÖĞRENCİ İSTATİSTİK TABLOSU -->
+    <div class="teacher-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0">👩‍💻 Öğrenci Detay İstatistikleri</h2>
+            <div class="small text-muted">
+                Toplam <strong>@Model.StudentCount</strong> öğrenci
+                @if (hasTarget)
+                {
+                    <span class="ms-2 badge bg-primary-subtle text-primary">🎯 Ödev Hedefi (@Model.Classroom.TargetStartTask–@Model.Classroom.TargetEndTask): @Model.TargetCompletedStudentCount/@Model.StudentCount tamamladı</span>
+                }
+            </div>
+        </div>
+
+        @if (!Model.Students.Any())
+        {
+            <div class="text-center py-4 text-muted">
+                <p class="fw-bold mb-1">Henüz bu sınıfa katılan öğrenci yok.</p>
+                <p class="small mb-0">Öğrencilere <strong>@Model.Classroom.JoinCode</strong> kodunu verin veya yukarıdan QR kodu tahtaya yansıtın.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Kullanıcı Adı</th>
+                            <th>Sınıf</th>
+                            <th>Son Görev</th>
+                            <th>İlerleme</th>
+                            @if (hasTarget)
+                            {
+                                <th>Ödev Hedefi</th>
+                            }
+                            <th>if (15)</th>
+                            <th>for (15)</th>
+                            <th>if+for (20)</th>
+                            <th>Sözdizimi / Mantık</th>
+                            <th>İpucu</th>
+                            <th>Süre</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Students)
+                        {
+                            <tr>
+                                <td class="fw-bold text-nowrap">
+                                    <span class="live-dot me-1 @(s.IsOnlineNow ? "is-online" : "")" data-live-dot="@s.StudentId" title="@(s.IsOnlineNow ? "Son 5 dakikada aktif" : "Çevrimdışı")"></span>
+                                    <a href="/Ogretmen/Ogrenci/@s.StudentId" class="text-decoration-none text-dark">@s.FullName</a>
+                                    @if (s.NeedsAttention)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger ms-1" title="@s.AttentionReason">!</span>
+                                    }
+                                </td>
+                                <td><span class="badge bg-light text-dark border">@s.GradeSection</span></td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-secondary" data-live-task="@s.StudentId">@(s.LastTaskId > 0 ? $"Görev {s.LastTaskId}" : "-")</span>
+                                </td>
+                                <td style="min-width: 120px;">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 8px;">
+                                            <div class="progress-bar bg-primary" style="width: @(s.ProgressPercent)%;"></div>
+                                        </div>
+                                        <span class="fw-bold">@s.CompletedCount/50</span>
+                                    </div>
+                                </td>
+                                @if (hasTarget)
+                                {
+                                    <td>
+                                        @if (s.TargetCompleted)
+                                        {
+                                            <span class="badge bg-success rounded-pill">✓ Tamam (@s.TargetDoneCount/@s.TargetTotalCount)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">@s.TargetDoneCount/@s.TargetTotalCount</span>
+                                        }
+                                    </td>
+                                }
+                                <td>@s.Chapter1Completed/15</td>
+                                <td>@s.Chapter2Completed/15</td>
+                                <td>@s.Chapter3Completed/20</td>
+                                <td><span class="text-danger">@s.TotalSyntaxErrors</span> / <span class="text-warning-emphasis">@s.TotalLogicErrors</span></td>
+                                <td>@s.TotalHints</td>
+                                <td>@Math.Round(s.TotalTimeSeconds / 60.0, 1) dk</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="/Ogretmen/Ogrenci/@s.StudentId" class="btn btn-sm btn-outline-dark rounded-pill px-2 py-0 fw-bold">📊 Detay</a>
+                                    <a href="/Ogretmen/Ogrenci/@s.StudentId/Sertifika" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fw-bold">🏅 Belge</a>
+                                    <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Ogrenci/@s.StudentId/Sifirla" class="d-inline" data-confirm-message="@($"{s.FullName} öğrencisinin tüm görev ilerlemesi sıfırlansın mı?")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-2 py-0 fw-bold" title="İlerlemeyi sıfırla">↺</button>
+                                    </form>
+                                    <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Ogrenci/@s.StudentId/Sil" class="d-inline" data-confirm-message="@($"{s.FullName} sınıftan çıkarılsın mı?")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 fw-bold" title="Sınıftan çıkar">✕</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- SINIFI SİL -->
+    <div class="text-end">
+        <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Sil" data-confirm-message="Bu sınıfı ve öğrenci istatistiklerini silmek istediğinize emin misiniz?">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">🗑️ Sınıfı Sil</button>
+        </form>
+    </div>
+</div>
+
+<!-- AKILLI TAHTA QR MODALI -->
+<div id="qrModalOverlay" class="qr-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="qr-modal-card">
+        <h2 id="qrModalTitle" class="h4 fw-bold mb-1">@Model.Classroom.Name</h2>
+        <p class="small text-muted mb-3">Telefon veya tabletle okutun, sınıf kodu otomatik dolsun!</p>
+        <div id="qrCodeCanvasWrap" class="qr-box mx-auto mb-3"></div>
+        <div class="join-code-pill fs-3 px-4 py-2 mb-3">@Model.Classroom.JoinCode</div>
+        <div class="small text-muted mb-3 text-break">@joinUrl</div>
+        <button type="button" id="closeQrBtn" class="btn btn-primary rounded-pill px-4 fw-bold">Kapat</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/teacher-actions.js" asp-append-version="true"></script>
+    <script src="~/js/qr-generator.js" asp-append-version="true"></script>
+    <script src="~/js/teacher-live.js" asp-append-version="true"></script>
+}

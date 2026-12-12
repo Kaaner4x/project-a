@@ -32,13 +32,13 @@ jobs:
         run: dotnet build project-a.sln -c Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Run Automated Unit Tests
-        run: dotnet run --project project-a.csproj -c Release --no-build --no-launch-profile -- --test
+        run: dotnet run --project src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build --no-launch-profile -- --test
 
       - name: Audit NuGet Packages
         run: dotnet list project-a.sln package --vulnerable --include-transitive
 
       - name: Publish Artifact Smoke Check
-        run: dotnet publish project-a.csproj -c Release --no-build -o ./artifacts/publish
+        run: dotnet publish src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build -o ./artifacts/publish
 
       - name: Upload Build Artifact
         if: github.ref == 'refs/heads/main'

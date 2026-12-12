@@ -1,0 +1,82 @@
+@model ProjectA.Services.DTOs.ClassroomBadgesDto
+@{
+    ViewData["Title"] = $"{Model.ClassroomName} - Rozet ve Liderlik Panosu";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <a href="/Ogretmen/Sinif/@Model.ClassroomId" class="small fw-bold text-decoration-none">◀ Sınıfa Dön</a>
+            <h1 class="h3 fw-bold mb-0 mt-1">🏆 @Model.ClassroomName — Pozitif Rozet Panosu</h1>
+        </div>
+        <span class="badge @(Model.ShowLeaderboard ? "bg-success" : "bg-secondary") rounded-pill px-3 py-2">
+            @(Model.ShowLeaderboard ? "✓ Pano Etkin" : "🔒 Pano Kapalı (Ayarlardan Açılabilir)")
+        </span>
+    </div>
+
+    @if (!Model.ShowLeaderboard)
+    {
+        <div class="alert alert-info rounded-4 mb-4">
+            Bu sınıf için <strong>Rozet / Liderlik Panosu</strong> şu an kapalı. Tahtaya yansıtmak isterseniz sınıf sayfasındaki <em>Sınıf Yönetimi</em> bölümünden etkinleştirebilirsiniz.
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        @if (!Model.Awards.Any())
+        {
+            <div class="col-12">
+                <div class="teacher-card p-5 text-center text-muted">
+                    Henüz rozet kazanmak için yeterli tamamlanan görev verisi oluşmadı. Öğrenciler görev çözdükçe rozetler burada otomatik belirir!
+                </div>
+            </div>
+        }
+        else
+        {
+            @foreach (var award in Model.Awards)
+            {
+                <div class="col-md-6 col-lg-3">
+                    <div class="badge-award-card text-center">
+                        <div class="badge-award-icon mb-2">@award.Icon</div>
+                        <h2 class="h6 fw-bold mb-1">@award.Title</h2>
+                        <div class="small text-muted mb-3">@award.Description</div>
+                        <div class="fs-5 fw-bold text-primary">@award.WinnerName</div>
+                        <div class="small text-muted mb-2">@award.WinnerGrade</div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1">@award.MetricText</span>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    @if (Model.ShowLeaderboard && Model.TopProgress.Any())
+    {
+        <div class="teacher-card p-4">
+            <h2 class="h5 fw-bold mb-3">🌟 En Çok İlerleyen İlk 10 Kodcu</h2>
+            <div class="d-flex flex-column gap-2">
+                @for (int i = 0; i < Model.TopProgress.Count; i++)
+                {
+                    var st = Model.TopProgress[i];
+                    string medal = i == 0 ? "🥇" : i == 1 ? "🥈" : i == 2 ? "🥉" : $"#{i + 1}";
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded-4 bg-light">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="fs-5 fw-bold" style="min-width: 34px;">@medal</span>
+                            <div>
+                                <div class="fw-bold">@st.FullName</div>
+                                <div class="small text-muted">@st.GradeSection</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3" style="min-width: 210px;">
+                            <div class="progress flex-grow-1" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: @(st.ProgressPercent)%;"></div>
+                            </div>
+                            <span class="fw-bold text-nowrap">@st.CompletedCount / 50</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

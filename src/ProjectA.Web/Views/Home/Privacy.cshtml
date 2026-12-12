@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Gizlilik Politikası ve KVKK Aydınlatma Metni";
+}
+
+<div class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="ritmik-card p-4 p-md-5">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <img src="~/img/firca-yuz.svg" alt="Püskül" style="width: 56px; height: auto;" />
+                    <div>
+                        <h1 class="h2 fw-bold text-dark mb-1">Gizlilik Politikası ve Çocuk Güvenliği</h1>
+                        <p class="text-muted mb-0 small">6698 Sayılı KVKK Aydınlatma Metni ve 7–14 Yaş Çocuklar İçin Sade Gizlilik Özeti</p>
+                    </div>
+                </div>
+
+                <section class="mb-4 p-3 p-md-4 rounded-4" style="background: #F0FDF4; border: 1px solid #BBF7D0;">
+                    <h2 class="h5 fw-bold text-success mb-2">🌟 Çocuklar İçin Kısa Özet</h2>
+                    <ul class="mb-0 text-dark">
+                        <li>Bireysel oyunda senden hiçbir bilgi istenmez; ilerlemen yalnızca kendi cihazında tutulur.</li>
+                        <li>Öğretmeninin sınıfına katılırken gerçek ad-soyad yerine <strong>takma ad (rumuz)</strong>, sınıf düzeyi ve 4 haneli bir PIN girersin; <strong>e-posta, telefon veya TCKN asla istenmez</strong>.</li>
+                        <li>Kamera, mikrofon veya konum bilgilerini <strong>asla kullanmaz</strong>; içinde reklam veya gizli takipçi yoktur.</li>
+                    </ul>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">1. Veri Sorumlusu ve Kapsam (KVKK m.10)</h2>
+                    <p class="text-secondary mb-0">
+                        <strong>Püskül Python Akademi</strong>, 7–14 yaş grubu öğrencilere algoritmik düşünme ve Python temelleri kazandırmak amacıyla
+                        veri minimizasyonu (<em>Privacy by Design</em>) ilkesiyle geliştirilmiştir. Sınıf yönetimi özelliklerini kullanan okul/öğretmenler,
+                        öğrencilerin platforma katılımı öncesinde gerekli kurum ve veli bilgilendirmelerini sağlamakla yükümlüdür.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">2. İşlenen Veriler, Amaç ve Hukuki Sebep</h2>
+                    <ul class="text-secondary mb-2">
+                        <li><strong>Bireysel (Misafir) Kullanım:</strong> Görev ilerlemesi ve ses tercihi yalnızca cihaz içi tarayıcı depolamasında (<code>localStorage</code>) tutulur; sunucuya gönderilmez.</li>
+                        <li><strong>Öğretmen Hesapları:</strong> Sınıf yönetimi ve kimlik doğrulama amacıyla yalnızca Ad Soyad, E-Posta Adresi ve tek yönlü özetlenmiş (PBKDF2-SHA256) parola bilgisi uygulama veritabanında (SQLite) saklanır.</li>
+                        <li><strong>Sınıf İçi Öğrenci Katılımı (`/Katil`):</strong> Öğretmenin ders içi ilerlemeyi takip edebilmesi amacıyla yalnızca seçilen takma ad/kullanıcı adı, sınıf düzeyi (1–12), özetlenmiş 4 haneli PIN ve 50 görevlik eğitim telemetrisi (tamamlanma, deneme/hata/ipucu sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
+                        <li><strong>Çerezler:</strong> Yalnızca oturum güvenliği için zorunlu, <code>HttpOnly</code> ve şifrelenmiş oturum çerezleri (<code>puskul_teacher_auth</code>, <code>puskul_student_session</code>) ile CSRF koruma çerezi kullanılır; reklam veya analiz çerezi yoktur.</li>
+                    </ul>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">3. Üçüncü Taraf Hizmetler, Saklama ve Silme</h2>
+                    <p class="text-secondary mb-0">
+                        Platform, çocukların verilerini yurt dışındaki üçüncü taraf sunuculara aktaran harici CDN, reklam ağı veya analitik betikleri kullanmaz.
+                        Kamera, mikrofon ve konum erişimleri tarayıcı güvenlik başlığı (<code>Permissions-Policy</code>) ile engellenmiştir.
+                        Öğretmenler kendi panelinden herhangi bir öğrenciyi, öğrencinin ilerlemesini veya sınıfın tamamını tek tıkla kalıcı olarak (<code>ON DELETE CASCADE</code>) silebilir.
+                    </p>
+                </section>
+
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold text-dark mb-2">4. Veli ve Öğretmen Hakları (KVKK m.11)</h2>
+                    <p class="text-secondary mb-0">
+                        Veliler ve öğretmenler, 6698 sayılı KVKK'nın 11. maddesi uyarınca verilerin işlenip işlenmediğini öğrenme, düzeltme ve silinmesini talep etme haklarına sahiptir.
+                        Sınıf içi öğrenci kayıtları sınıf öğretmeni tarafından anında silinebilir; cihaz içi yerel veriler ise aşağıdaki düğmeyle tek tıkla temizlenebilir.
+                    </p>
+                </section>
+
+                <div class="pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/" class="btn btn-primary rounded-pill px-4 fw-bold">🏠 Ana Sayfaya Dön</a>
+                        <a href="/Akademi" class="btn btn-outline-primary rounded-pill px-4 fw-bold">🗺️ Python Akademi Haritası</a>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" id="resetLocalProgressBtn" class="btn btn-outline-danger rounded-pill px-3 fw-bold">
+                            🗑️ Yerel İlerlemeyi Sıfırla
+                        </button>
+                        <span id="resetLocalProgressStatus" class="small text-success fw-bold" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

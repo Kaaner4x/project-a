@@ -1,0 +1,69 @@
+@model ProjectA.Services.DTOs.ClassroomDetailDto
+@{
+    ViewData["Title"] = $"{Model.Classroom.Name} Sınıf Raporu";
+    ViewData["HideFooter"] = true;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-4 printable-report-wrap">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a href="/Ogretmen/Sinif/@Model.Classroom.Id" class="btn btn-outline-secondary rounded-pill btn-sm fw-bold">◀ Sınıf Paneline Dön</a>
+        <button type="button" data-print-trigger class="btn btn-primary rounded-pill px-4 fw-bold">🖨️ Yazdır / PDF Kaydet</button>
+    </div>
+
+    <div class="teacher-card p-4">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <h1 class="h3 fw-bold mb-1">🐍 Püskül Python Akademi — Sınıf Başarı Raporu</h1>
+                <div class="text-muted small">
+                    Sınıf: <strong>@Model.Classroom.Name</strong> • Kod: <strong>@Model.Classroom.JoinCode</strong> • Eğitmen: <strong>@Model.TeacherName</strong>
+                </div>
+            </div>
+            <div class="text-end small text-muted">
+                Tarih: @DateTime.Now.ToString("dd.MM.yyyy HH:mm")<br />
+                Öğrenci Sayısı: <strong>@Model.StudentCount</strong> • Ortalama: <strong>%@Model.AverageProgressPercent</strong>
+            </div>
+        </div>
+
+        <table class="table table-bordered table-sm align-middle small">
+            <thead class="table-light">
+                <tr>
+                    <th>Kullanıcı Adı</th>
+                    <th>Sınıf</th>
+                    <th>Tamamlanan</th>
+                    <th>%</th>
+                    <th>if (15)</th>
+                    <th>for (15)</th>
+                    <th>if+for (20)</th>
+                    <th>Deneme</th>
+                    <th>Sözdizimi / Mantık</th>
+                    <th>İpucu</th>
+                    <th>Süre (dk)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Students)
+                {
+                    <tr>
+                        <td class="fw-bold">@s.FullName</td>
+                        <td>@s.GradeSection</td>
+                        <td>@s.CompletedCount / 50</td>
+                        <td>%@s.ProgressPercent</td>
+                        <td>@s.Chapter1Completed/15</td>
+                        <td>@s.Chapter2Completed/15</td>
+                        <td>@s.Chapter3Completed/20</td>
+                        <td>@s.TotalAttempts</td>
+                        <td>@s.TotalSyntaxErrors / @s.TotalLogicErrors</td>
+                        <td>@s.TotalHints</td>
+                        <td>@Math.Round(s.TotalTimeSeconds / 60.0, 1)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/teacher-actions.js" asp-append-version="true"></script>
+}

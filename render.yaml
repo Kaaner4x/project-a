@@ -4,8 +4,15 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    healthCheckPath: /health/live
+    healthCheckPath: /health/ready
     autoDeploy: true
+    # Not: Kalıcı SQLite + DataProtection anahtarları için Render ücretli planda
+    # /var/data mountPath ile disk bağlayıp PUSKUL_DB_PATH=/var/data/puskul.db
+    # ve PUSKUL_KEYS_PATH=/var/data/keys olarak ayarlayın.
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      - key: PUSKUL_DB_PATH
+        value: /app/App_Data/puskul.db
+      - key: PUSKUL_KEYS_PATH
+        value: /app/App_Data/keys
