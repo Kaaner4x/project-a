@@ -434,6 +434,25 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
         return ServiceResult<bool>.Ok(true);
     }
 
+    public Teacher EnsureVerifiedTeacher(string fullName, string email, string password, bool requireLoginCode = false)
+    {
+        email = NormalizeEmail(email);
+        var existing = _teachers.GetByEmail(email);
+        if (existing != null) return existing;
+
+        var teacher = new Teacher
+        {
+            FullName = fullName.Trim(),
+            Email = email,
+            PasswordHash = HashSecret(password, Iterations, "v1"),
+            EmailVerified = true,
+            RequireLoginCode = requireLoginCode,
+            SecurityStamp = GenerateSecurityStamp(),
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        return _teachers.Create(teacher);
+    }
+
     public Teacher? GetById(int teacherId) => _teachers.GetById(teacherId);
 
     private Teacher EnsureSecurityStamp(Teacher teacher)

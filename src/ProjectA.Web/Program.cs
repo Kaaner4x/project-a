@@ -161,6 +161,14 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+if (!string.Equals(Environment.GetEnvironmentVariable("DISABLE_TEST_TEACHER"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    var authSeed = app.Services.GetRequiredService<ITeacherAuthService>();
+    string testEmail = Environment.GetEnvironmentVariable("TEST_TEACHER_EMAIL") ?? "test@puskul.edu.tr";
+    string testPass = Environment.GetEnvironmentVariable("TEST_TEACHER_PASSWORD") ?? "PuskulTest123";
+    authSeed.EnsureVerifiedTeacher("Test Öğretmen", testEmail, testPass, requireLoginCode: false);
+}
+
 app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
