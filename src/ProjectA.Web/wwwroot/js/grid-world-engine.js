@@ -190,13 +190,13 @@
 
             ctx.clearRect(0, 0, this.width, this.height);
 
-            // Board backdrop
+            // Board backdrop (Redshift mist)
             ctx.save();
-            ctx.fillStyle = '#F8FAFC';
+            ctx.fillStyle = '#F4F2F8';
             ctx.fillRect(0, 0, this.width, this.height);
 
             ctx.fillStyle = '#FFFFFF';
-            ctx.strokeStyle = '#CBD5E1';
+            ctx.strokeStyle = '#B8B0C8';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.roundRect(pad - 6, pad - 6, boardSize + 12, boardSize + 12, 18);
@@ -215,34 +215,20 @@
 
                     ctx.save();
                     if (isWall) {
-                        ctx.fillStyle = '#334155';
-                        ctx.strokeStyle = '#1E293B';
-                        ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        ctx.roundRect(cx + 3, cy + 3, cellSize - 6, cellSize - 6, 10);
-                        ctx.fill();
-                        ctx.stroke();
-
-                        // Brick accent line
-                        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-                        ctx.lineWidth = 1.5;
-                        ctx.beginPath();
-                        ctx.moveTo(cx + 10, cy + cellSize / 2);
-                        ctx.lineTo(cx + cellSize - 10, cy + cellSize / 2);
-                        ctx.stroke();
+                        this._drawWallCell(ctx, cx, cy, cellSize);
                     } else {
                         if (tileColor === 'yellow') {
                             ctx.fillStyle = '#FEF08A';
-                            ctx.strokeStyle = '#F59E0B';
-                            ctx.lineWidth = 2;
+                            ctx.strokeStyle = '#D97706';
+                            ctx.lineWidth = 2.2;
                         } else if (tileColor === 'purple') {
                             ctx.fillStyle = '#E9D5FF';
-                            ctx.strokeStyle = '#9333EA';
-                            ctx.lineWidth = 2;
+                            ctx.strokeStyle = '#6A3A9A';
+                            ctx.lineWidth = 2.2;
                         } else {
-                            ctx.fillStyle = (x + y) % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
-                            ctx.strokeStyle = '#E2E8F0';
-                            ctx.lineWidth = 1;
+                            ctx.fillStyle = (x + y) % 2 === 0 ? '#FFFFFF' : '#F4F2F8';
+                            ctx.strokeStyle = '#DDD7EA';
+                            ctx.lineWidth = 1.2;
                         }
                         ctx.beginPath();
                         ctx.roundRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4, 8);
@@ -256,7 +242,7 @@
             // Trail line
             if (this.trail.length > 1) {
                 ctx.save();
-                ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+                ctx.strokeStyle = 'rgba(106, 58, 154, 0.32)';
                 ctx.lineWidth = Math.max(4, cellSize * 0.14);
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
@@ -312,24 +298,142 @@
 
             const dirObj = DIRS[this.player.dir];
             const scale = Math.min(1.0, (cellSize / 68) * 0.92);
-            CanvasEngine.drawBrush(ctx, pc.x + shakeX, pc.y, dirObj.angle - 90, scale, '#6366F1', this.isAtGoal());
 
-            // Direction indicator nose dot
-            const noseDist = cellSize * 0.32;
-            const nx = pc.x + shakeX + dirObj.dx * noseDist;
-            const ny = pc.y + dirObj.dy * noseDist;
-            ctx.fillStyle = '#F59E0B';
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(nx, ny, Math.max(4, cellSize * 0.085), 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            // 1. Directional sight beam (shows which tile Püskül faces)
+            this._drawDirectionCone(ctx, pc.x + shakeX, pc.y, dirObj, cellSize);
+
+            // 2. Püskül body
+            CanvasEngine.drawBrush(ctx, pc.x + shakeX, pc.y, dirObj.angle - 90, scale, '#6A3A9A', this.isAtGoal());
+
+            // 3. Bold, pulsing high-contrast directional arrow in front of Püskül
+            this._drawDirectionArrow(ctx, pc.x + shakeX, pc.y, dirObj, cellSize);
             ctx.restore();
 
             // Particles
             this.particles.update();
             this.particles.draw(ctx);
+        }
+
+        _drawWallCell(ctx, cx, cy, cellSize) {
+            const x = cx + 2;
+            const y = cy + 2;
+            const w = cellSize - 4;
+            const h = cellSize - 4;
+            const r = 9;
+
+            // Drop shadow for 3D elevation
+            ctx.fillStyle = 'rgba(36, 26, 50, 0.28)';
+            ctx.beginPath();
+            ctx.roundRect(x + 1, y + 3, w, h, r);
+            ctx.fill();
+
+            // Rich dark brick block gradient
+            const grad = ctx.createLinearGradient(x, y, x, y + h);
+            grad.addColorStop(0, '#46315E');
+            grad.addColorStop(0.55, '#2E1F42');
+            grad.addColorStop(1, '#1E132E');
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#150D22';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            ctx.fill();
+            ctx.stroke();
+
+            // Clip inner brick courses
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1);
+            ctx.clip();
+
+            // Top bevel highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+            ctx.fillRect(x, y, w, 4);
+
+            // Brick mortar lines (3 courses)
+            const row1 = y + h * 0.34;
+            const row2 = y + h * 0.67;
+            ctx.strokeStyle = 'rgba(184, 176, 200, 0.42)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            // Horizontal mortar
+            ctx.moveTo(x, row1);
+            ctx.lineTo(x + w, row1);
+            ctx.moveTo(x, row2);
+            ctx.lineTo(x + w, row2);
+            // Staggered vertical mortar
+            ctx.moveTo(x + w * 0.5, y);
+            ctx.lineTo(x + w * 0.5, row1);
+            ctx.moveTo(x + w * 0.26, row1);
+            ctx.lineTo(x + w * 0.26, row2);
+            ctx.moveTo(x + w * 0.74, row1);
+            ctx.lineTo(x + w * 0.74, row2);
+            ctx.moveTo(x + w * 0.5, row2);
+            ctx.lineTo(x + w * 0.5, y + h);
+            ctx.stroke();
+
+            // Subtle warm highlight on individual bricks
+            ctx.fillStyle = 'rgba(255, 106, 138, 0.12)';
+            ctx.fillRect(x + 2, row1 + 1, w * 0.24 - 2, row2 - row1 - 2);
+            ctx.fillRect(x + w * 0.5 + 1, y + 4, w * 0.5 - 3, row1 - y - 5);
+
+            ctx.restore();
+        }
+
+        _drawDirectionCone(ctx, px, py, dirObj, cellSize) {
+            const rad = (dirObj.angle * Math.PI) / 180;
+            const beamLen = cellSize * 0.92;
+            const spread = 0.44; // ~25 deg half-angle
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(rad);
+
+            const grad = ctx.createRadialGradient(0, 0, cellSize * 0.12, 0, 0, beamLen);
+            grad.addColorStop(0, 'rgba(255, 26, 122, 0.28)');
+            grad.addColorStop(0.6, 'rgba(255, 106, 138, 0.15)');
+            grad.addColorStop(1, 'rgba(255, 106, 138, 0.0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, beamLen, -spread, spread);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        _drawDirectionArrow(ctx, px, py, dirObj, cellSize) {
+            const rad = (dirObj.angle * Math.PI) / 180;
+            const bob = Math.sin(this.pulse * 2.2) * 2.4;
+            const dist = cellSize * 0.37 + bob;
+            const arrowLen = Math.max(12, cellSize * 0.22);
+            const arrowHalfW = Math.max(8, cellSize * 0.155);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(rad);
+            ctx.translate(dist, 0);
+
+            // Outer white halo + shadow for instant readability on any tile
+            ctx.shadowColor = 'rgba(36, 26, 50, 0.38)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+
+            ctx.fillStyle = '#FF1A7A';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.6;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(arrowLen * 0.65, 0);
+            ctx.lineTo(-arrowLen * 0.45, -arrowHalfW);
+            ctx.lineTo(-arrowLen * 0.22, 0);
+            ctx.lineTo(-arrowLen * 0.45, arrowHalfW);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
         }
 
         destroy() {

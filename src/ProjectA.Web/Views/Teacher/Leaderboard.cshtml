@@ -19,8 +19,8 @@
 
     @if (!Model.ShowLeaderboard)
     {
-        <div class="alert alert-info rounded-4 mb-4">
-            Bu sınıf için <strong>Rozet / Liderlik Panosu</strong> şu an kapalı. Tahtaya yansıtmak isterseniz sınıf sayfasındaki <em>Sınıf Yönetimi</em> bölümünden etkinleştirebilirsiniz.
+        <div class="alert alert-info rounded-4 mb-4 small">
+            Rozet panosu kapalı. Sınıf ayarlarından açabilirsiniz.
         </div>
     }
 
@@ -44,7 +44,7 @@
                         <div class="small text-muted mb-3">@award.Description</div>
                         <div class="fs-5 fw-bold text-primary">@award.WinnerName</div>
                         <div class="small text-muted mb-2">@award.WinnerGrade</div>
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1">@award.MetricText</span>
+                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-1">@award.MetricText</span>
                     </div>
                 </div>
             }

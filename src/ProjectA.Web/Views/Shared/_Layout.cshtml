@@ -54,13 +54,13 @@
                                 <a class="nav-pill-link @(isHome ? "active" : "")" href="/" aria-current="@(isHome ? "page" : null)">🏠 Ana Sayfa</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Python Akademi</a>
+                                <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Akademi</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isJoin ? "active" : "")" href="/Katil" aria-current="@(isJoin ? "page" : null)">🎒 Sınıfa Katıl</a>
+                                <a class="nav-pill-link @(isJoin ? "active" : "")" href="/Katil" aria-current="@(isJoin ? "page" : null)">🎒 Katıl</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isTeacher ? "active" : "")" href="/Ogretmen/Panel" aria-current="@(isTeacher ? "page" : null)">👩‍🏫 Öğretmen Paneli</a>
+                                <a class="nav-pill-link @(isTeacher ? "active" : "")" href="/Ogretmen/Panel" aria-current="@(isTeacher ? "page" : null)">👩‍🏫 Öğretmen</a>
                             </li>
                         </ul>
 
@@ -90,15 +90,9 @@
     @if (ViewData["IsTaskPage"] as bool? != true && ViewData["HideFooter"] as bool? != true)
     {
         <footer>
-            <div class="container text-center">
-                <div class="d-flex flex-wrap justify-content-center align-items-center column-gap-3 row-gap-2 mb-2">
-                    <a href="/" class="text-decoration-none text-muted fw-semibold">Ana Sayfa</a>
-                    <a href="/Akademi" class="text-decoration-none text-muted fw-semibold">Python Akademi</a>
-                    <a href="/Home/Privacy" class="text-decoration-none text-muted fw-semibold">Gizlilik ve KVKK</a>
-                </div>
-                <p class="mb-0 text-muted">
-                    🐍 <strong>Püskül Python Akademi</strong> &copy; 2026 — 7-14 Yaş İçin Sürükle-Bırak Python Kodlama Platformu.
-                </p>
+            <div class="container text-center small text-muted">
+                <strong>Püskül Python Akademi</strong> &copy; 2026 •
+                <a href="/Home/Privacy" class="text-decoration-none text-muted fw-semibold">Gizlilik</a>
             </div>
         </footer>
     }

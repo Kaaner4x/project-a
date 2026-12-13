@@ -56,7 +56,7 @@
 
             this._bindEvents();
             this._syncBadges();
-            this._updateStatus('Renkli boşluklara Python parçalarını sürükle veya dokunarak yerleştir!', 'neutral', false);
+            this._updateStatus('Parçaları yerleştir ve çalıştır.', 'neutral', false);
 
             if (window.PuskulGuide) {
                 this.guide = new window.PuskulGuide(this);

@@ -92,24 +92,17 @@
                 </div>
             </div>
 
-            <!-- RENK REHBERİ -->
-            <div class="py-color-legend" aria-label="Renk kodlu parça rehberi">
-                <span class="py-legend-dot py-kind-kw">🟣 Mor: if / for (Kontrol)</span>
-                <span class="py-legend-dot py-kind-cond">🟠 Turuncu: Koşul / Tekrar</span>
-                <span class="py-legend-dot py-kind-action">🔵 Mavi: Hareket / Komut</span>
-            </div>
-
             <!-- SALT-OKUNUR PYTHON KOD ALANI (BOŞLUK DOLDURMALI) -->
             <div id="pyCodeEditorArea" class="py-code-surface" aria-label="Python kod satırları"></div>
 
             <!-- SÜRÜKLE-BIRAK / TEK TIK TOKEN HAVUZU -->
             <div class="py-bank-wrap">
-                <div class="py-bank-title">🧩 Eksik Parçalar (Sürükle veya Dokun)</div>
+                <div class="py-bank-title">🧩 Parçalar</div>
                 <div id="pyTokenBankArea" class="py-token-bank" aria-label="Python kod parçaları"></div>
             </div>
 
             <div class="py-drawer-footer py-mobile-only">
-                <button type="button" id="pyDrawerRunBtn" class="btn-fun btn-primary-fun w-100 fw-bold">▶ Kodu Çalıştır ve İzle</button>
+                <button type="button" id="pyDrawerRunBtn" class="btn-fun btn-primary-fun w-100 fw-bold">▶ Çalıştır</button>
             </div>
         </section>
 
@@ -121,7 +114,7 @@
             </div>
 
             <div id="pyTaskStatus" class="py-status-bar" role="status" aria-live="polite">
-                Renkli boşluklara Python parçalarını sürükle veya dokunarak yerleştir!
+                Parçaları yerleştir ve çalıştır.
             </div>
 
             <div class="py-mobile-objective py-mobile-only" aria-label="Görev Başlığı">
@@ -156,7 +149,7 @@
         </div>
         <div class="celebration-message-box">
             <p class="celebration-desc" id="celebrationDesc">
-                Süpersin! Python kodun hatasız çalıştı, Püskül seninle çok gurur duyuyor!
+                Kodun hatasız çalıştı!
             </p>
         </div>
         <div class="celebration-actions">

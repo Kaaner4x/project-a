@@ -37,7 +37,7 @@
                     <ul class="text-secondary mb-2">
                         <li><strong>Bireysel (Misafir) Kullanım:</strong> Görev ilerlemesi ve ses tercihi yalnızca cihaz içi tarayıcı depolamasında (<code>localStorage</code>) tutulur; sunucuya gönderilmez.</li>
                         <li><strong>Öğretmen Hesapları:</strong> Sınıf yönetimi ve kimlik doğrulama amacıyla yalnızca Ad Soyad, E-Posta Adresi ve tek yönlü özetlenmiş (PBKDF2-SHA256) parola bilgisi uygulama veritabanında (SQLite) saklanır.</li>
-                        <li><strong>Sınıf İçi Öğrenci Katılımı (`/Katil`):</strong> Öğretmenin ders içi ilerlemeyi takip edebilmesi amacıyla yalnızca seçilen takma ad/kullanıcı adı, sınıf düzeyi (1–12), özetlenmiş 4 haneli PIN ve 50 görevlik eğitim telemetrisi (tamamlanma, deneme/hata/ipucu sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
+                        <li><strong>Sınıf İçi Öğrenci Katılımı (<code>/Katil</code>):</strong> Öğretmenin ders içi ilerlemeyi takip edebilmesi amacıyla yalnızca seçilen takma ad/kullanıcı adı, sınıf düzeyi (1–12), özetlenmiş 4 haneli PIN ve 50 görevlik eğitim telemetrisi (tamamlanma, deneme/hata/ipucu sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
                         <li><strong>Çerezler:</strong> Yalnızca oturum güvenliği için zorunlu, <code>HttpOnly</code> ve şifrelenmiş oturum çerezleri (<code>puskul_teacher_auth</code>, <code>puskul_student_session</code>) ile CSRF koruma çerezi kullanılır; reklam veya analiz çerezi yoktur.</li>
                     </ul>
                 </section>

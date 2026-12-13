@@ -9,8 +9,7 @@
     <div class="auth-card mx-auto">
         <div class="text-center mb-4">
             <div class="auth-icon-badge mx-auto mb-3">🎓</div>
-            <h1 class="h3 fw-bold mb-1">Eğitmen Hesabı Oluştur</h1>
-            <p class="text-muted small mb-0">Ücretsiz kayıt ol, saniyeler içinde sınıf kodu oluştur ve öğrencilerini takip et.</p>
+            <h1 class="h3 fw-bold mb-0">Eğitmen Kaydı</h1>
         </div>
 
         @if (ViewData["Error"] is string err && !string.IsNullOrWhiteSpace(err))
@@ -22,28 +21,27 @@
             @Html.AntiForgeryToken()
             <div class="mb-3">
                 <label for="fullNameInput" class="form-label fw-bold small">Ad Soyad</label>
-                <input id="fullNameInput" name="fullName" type="text" value="@(ViewData["FullName"] ?? "")" required minlength="2" maxlength="80" class="form-control form-control-lg rounded-3" placeholder="Örn. Ayşe Yılmaz" />
+                <input id="fullNameInput" name="fullName" type="text" value="@(ViewData["FullName"] ?? "")" required minlength="2" maxlength="80" autocomplete="name" class="form-control form-control-lg rounded-3" placeholder="Ayşe Yılmaz" />
             </div>
             <div class="mb-3">
-                <label for="emailInput" class="form-label fw-bold small">E-Posta Adresi</label>
-                <input id="emailInput" name="email" type="email" value="@(ViewData["Email"] ?? "")" required class="form-control form-control-lg rounded-3" placeholder="ayse@okul.edu.tr" />
+                <label for="emailInput" class="form-label fw-bold small">E-Posta</label>
+                <input id="emailInput" name="email" type="email" value="@(ViewData["Email"] ?? "")" required autocomplete="email" class="form-control form-control-lg rounded-3" placeholder="ayse@okul.edu.tr" />
             </div>
             <div class="mb-3">
-                <label for="passwordInput" class="form-label fw-bold small">Şifre (En az 6 karakter)</label>
-                <input id="passwordInput" name="password" type="password" required minlength="6" maxlength="128" class="form-control form-control-lg rounded-3" placeholder="••••••" />
+                <label for="passwordInput" class="form-label fw-bold small">Şifre</label>
+                <input id="passwordInput" name="password" type="password" required minlength="6" maxlength="128" autocomplete="new-password" class="form-control form-control-lg rounded-3" placeholder="En az 6 karakter" />
             </div>
             <div class="form-check mb-4 small">
                 <input class="form-check-input" type="checkbox" id="kvkkConsentInput" name="kvkkConsent" value="true" required />
                 <label class="form-check-label text-muted" for="kvkkConsentInput">
-                    <a href="/Home/Privacy" target="_blank" class="fw-bold text-decoration-none">KVKK Aydınlatma Metni</a>'ni okudum; öğrencilerimin sınıfa katılımı için gerekli okul/veli bilgilendirmesini sağladığımı beyan ediyorum.
+                    <a href="/Home/Privacy" target="_blank" class="fw-bold text-decoration-none">KVKK</a> ve okul/veli onayını kabul ediyorum.
                 </label>
             </div>
-            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Hesap Oluştur ve Başla</button>
+            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Kayıt Ol</button>
         </form>
 
-        <div class="text-center mt-4 pt-3 border-top small">
-            <span class="text-muted">Zaten hesabın var mı?</span>
-            <a href="/Ogretmen/Giris" class="fw-bold text-decoration-none ms-1">Giriş Yap</a>
+        <div class="text-center mt-3 pt-3 border-top small">
+            <a href="/Ogretmen/Giris" class="fw-bold text-decoration-none">Giriş Yap</a>
         </div>
     </div>
 </div>
