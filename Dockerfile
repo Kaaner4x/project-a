@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY ["project-a.sln", "nuget.config", "./"]
 COPY ["src/ProjectA.Domain/ProjectA.Domain.csproj", "src/ProjectA.Domain/"]
