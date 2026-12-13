@@ -49,15 +49,11 @@
                        autocomplete="one-time-code" class="form-control form-control-lg text-center fw-bold fs-4" placeholder="123456" />
             </div>
             <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Doğrula ve Giriş Yap</button>
+            <div class="d-flex flex-column gap-2 mt-3 pt-3 border-top">
+                <button type="submit" formaction="/Ogretmen/GirisKoduTekrarGonder" formnovalidate
+                        class="btn btn-outline-primary w-100 py-2 fw-bold">🔄 Kodu Tekrar Gönder</button>
+                <a href="/Ogretmen/Giris" class="btn btn-link btn-sm fw-bold text-decoration-none text-muted">◀ Girişe Dön</a>
+            </div>
         </form>
-
-        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top small">
-            <a href="/Ogretmen/Giris" class="fw-bold text-decoration-none text-muted">◀ Girişe Dön</a>
-            <form method="post" action="/Ogretmen/GirisKoduTekrarGonder" class="d-inline">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="email" value="@email" />
-                <button type="submit" class="btn btn-link btn-sm fw-bold text-decoration-none p-0">Kodu Tekrar Gönder</button>
-            </form>
-        </div>
     </div>
 </div>
