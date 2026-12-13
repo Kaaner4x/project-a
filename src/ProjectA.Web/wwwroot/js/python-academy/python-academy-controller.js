@@ -310,11 +310,11 @@
             const desc = document.getElementById('celebrationDesc');
             if (desc) {
                 if (this.taskId === 15) {
-                    desc.textContent = 'Müthişsin! 1. Bölüm if / elif / else koşullarını (15 görevi) bitirdin! Şimdi 2. Bölüm for döngüleri seni bekliyor!';
+                    desc.textContent = 'Müthişsin! 1. Bölüm — Karar Kavşağı görevlerini (15 görevi) bitirdin! Şimdi 2. Bölüm — Ritim Köprüsü seni bekliyor!';
                 } else if (this.taskId === 30) {
-                    desc.textContent = 'Harikasın! 2. Bölüm for döngülerini fethettin! Şimdi 3. Bölümde if + for ustalığı zamanı!';
+                    desc.textContent = 'Harikasın! 2. Bölüm — Ritim Köprüsü görevlerini fethettin! Şimdi 3. Bölüm — Ustalık Kalesi zamanı!';
                 } else if (this.taskId === 50) {
-                    desc.textContent = 'Efsanesin! 50 Python görevinin tamamını çözerek gerçek bir Büyük Python Ustası oldun!';
+                    desc.textContent = 'Efsanesin! Tüm 50 görevi tamamlayarak Ustalık Kalesi’nin büyük şampiyonu oldun!';
                 } else {
                     desc.textContent = 'Süpersin! Python kodun hatasız çalıştı, Püskül seninle çok gurur duyuyor!';
                 }

@@ -19,9 +19,9 @@
 
     var biomeSections = new[]
     {
-        new { Id = 1, Key = "crystal", Num = "1. Bölüm", ShortNum = "1. Bölüm", Name = "Python Koşulları (if)", Icon = "🔀", Tasks = ch1, IsLast = false },
-        new { Id = 2, Key = "forest", Num = "2. Bölüm", ShortNum = "2. Bölüm", Name = "Python Döngüleri (for)", Icon = "🔁", Tasks = ch2, IsLast = false },
-        new { Id = 3, Key = "castle", Num = "3. Bölüm", ShortNum = "3. Bölüm", Name = "if + for Ustası", Icon = "🐍", Tasks = ch3, IsLast = true }
+        new { Id = 1, Key = "crystal", Num = "1. Bölüm", ShortNum = "Karar Kavşağı", Name = "Karar Kavşağı", Icon = "🔀", Tasks = ch1, IsLast = false },
+        new { Id = 2, Key = "forest", Num = "2. Bölüm", ShortNum = "Ritim Köprüsü", Name = "Ritim Köprüsü", Icon = "🔁", Tasks = ch2, IsLast = false },
+        new { Id = 3, Key = "castle", Num = "3. Bölüm", ShortNum = "Ustalık Kalesi", Name = "Ustalık Kalesi", Icon = "🏰", Tasks = ch3, IsLast = true }
     }.Where(s => s.Tasks.Any()).ToList();
 }
 

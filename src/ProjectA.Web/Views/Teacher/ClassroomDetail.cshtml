@@ -102,8 +102,8 @@
                     @Html.AntiForgeryToken()
                     <label for="pacingSelect" class="small fw-bold text-dark mb-0">🔒 Bölüm Kilidi:</label>
                     <select id="pacingSelect" name="maxUnlockedChapter" class="form-select form-select-sm rounded-pill w-auto fw-semibold">
-                        <option value="1" selected="@(Model.Classroom.MaxUnlockedChapter == 1)">Yalnızca 1. Bölüm (if)</option>
-                        <option value="2" selected="@(Model.Classroom.MaxUnlockedChapter == 2)">1. &amp; 2. Bölüm (if + for)</option>
+                        <option value="1" selected="@(Model.Classroom.MaxUnlockedChapter == 1)">Yalnızca 1. Bölüm — Karar Kavşağı</option>
+                        <option value="2" selected="@(Model.Classroom.MaxUnlockedChapter == 2)">1–2. Bölüm — Karar Kavşağı + Ritim Köprüsü</option>
                         <option value="3" selected="@(Model.Classroom.MaxUnlockedChapter == 3)">Tüm Bölümler Açık (50 Görev)</option>
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Kaydet</button>
@@ -168,7 +168,7 @@
                 <h2 class="h6 fw-bold mb-3">📊 Bölüm Bazlı Başarı Ortalaması</h2>
                 <div class="mb-3">
                     <div class="d-flex justify-content-between small fw-bold mb-1">
-                        <span>1. Bölüm — Koşullar (if • 15 Görev)</span>
+                        <span>1. Bölüm — Karar Kavşağı (15 Görev)</span>
                         <span class="text-primary">%@Model.ChapterComparison.Chapter1AvgPercent</span>
                     </div>
                     <div class="chart-bar-track">
@@ -177,7 +177,7 @@
                 </div>
                 <div class="mb-3">
                     <div class="d-flex justify-content-between small fw-bold mb-1">
-                        <span>2. Bölüm — Döngüler (for • 15 Görev)</span>
+                        <span>2. Bölüm — Ritim Köprüsü (15 Görev)</span>
                         <span class="text-success">%@Model.ChapterComparison.Chapter2AvgPercent</span>
                     </div>
                     <div class="chart-bar-track">
@@ -186,7 +186,7 @@
                 </div>
                 <div>
                     <div class="d-flex justify-content-between small fw-bold mb-1">
-                        <span>3. Bölüm — Birleşik (if + for • 20 Görev)</span>
+                        <span>3. Bölüm — Ustalık Kalesi (20 Görev)</span>
                         <span class="text-indigo">%@Model.ChapterComparison.Chapter3AvgPercent</span>
                     </div>
                     <div class="chart-bar-track">
@@ -367,9 +367,9 @@
                             {
                                 <th>Ödev Hedefi</th>
                             }
-                            <th>if (15)</th>
-                            <th>for (15)</th>
-                            <th>if+for (20)</th>
+                            <th>Karar (15)</th>
+                            <th>Ritim (15)</th>
+                            <th>Ustalık (20)</th>
                             <th>Sözdizimi / Mantık</th>
                             <th>İpucu</th>
                             <th>Süre</th>

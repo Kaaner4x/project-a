@@ -435,10 +435,10 @@ public sealed class ClassroomAnalyticsService : IClassroomAnalyticsService
 
     private static string ResolveCertificateLevel(int ch1, int ch2, int ch3, int completed, int total)
     {
-        if (completed >= total) return "Büyük Python Ustası Sertifikası (50/50)";
-        if (ch3 >= 20) return "if + for Ustalık Sertifikası";
-        if (ch2 >= 15) return "Python Döngüler (for) Başarı Sertifikası";
-        if (ch1 >= 15) return "Python Koşullar (if) Başarı Sertifikası";
+        if (completed >= total) return "Büyük Kodlama Ustası Sertifikası (50/50)";
+        if (ch3 >= 20) return "Ustalık Kalesi Başarı Sertifikası";
+        if (ch2 >= 15) return "Ritim Köprüsü Başarı Sertifikası";
+        if (ch1 >= 15) return "Karar Kavşağı Başarı Sertifikası";
         return string.Empty;
     }
 }

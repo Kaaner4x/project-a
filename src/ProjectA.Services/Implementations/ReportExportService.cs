@@ -10,7 +10,7 @@ public sealed class ReportExportService : IReportExportService
     public byte[] ExportClassroomCsv(ClassroomDetailDto report)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Kullanıcı Adı;Sınıf;Tamamlanan Görev;İlerleme %;1. Bölüm (if);2. Bölüm (for);3. Bölüm (if+for);Toplam Deneme;Sözdizimi Hatası;Mantık Hatası;İpucu Sayısı;Süre (dk);Durum;Sertifika;Son Aktivite (UTC)");
+        sb.AppendLine("Kullanıcı Adı;Sınıf;Tamamlanan Görev;İlerleme %;1. Bölüm (Karar Kavşağı);2. Bölüm (Ritim Köprüsü);3. Bölüm (Ustalık Kalesi);Toplam Deneme;Sözdizimi Hatası;Mantık Hatası;İpucu Sayısı;Süre (dk);Durum;Sertifika;Son Aktivite (UTC)");
 
         foreach (var s in report.Students)
         {

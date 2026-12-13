@@ -44,7 +44,7 @@
         16: [
             {
                 mascot: '/img/firca-fikir.svg',
-                title: '2. Bölüme Hoş Geldin: Döngüler (for) 🔁',
+                title: '2. Bölüm: Ritim Köprüsü 🔁',
                 text: 'Aynı komutu 4 kez alt alta yazmak yerine Python’da "for i in range(4):" döngüsünü kullanırız. Çok daha kısa ve akıllı!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true
@@ -77,7 +77,7 @@
         31: [
             {
                 mascot: '/img/firca-fikir.svg',
-                title: '3. Bölüm: if + for Birlikte! 🐍',
+                title: '3. Bölüm: Ustalık Kalesi 🏰',
                 text: 'Artık iki süper gücü birleştiriyoruz! "for" döngüsü beni yürütürken, içindeki "if" her adımda yıldız var mı diye kontrol edecek.',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true
