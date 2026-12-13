@@ -915,8 +915,10 @@ footer {
 
 .task-page-body {
   overflow: hidden;
+  min-height: 0;
   height: 100vh;
   height: 100dvh;
+  max-height: 100dvh;
   width: 100vw;
   margin: 0;
   padding: 0;
@@ -924,8 +926,9 @@ footer {
 }
 
 .task-page-body main {
-  height: 100vh;
-  height: 100dvh;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -1053,8 +1056,6 @@ footer {
 .task-screen-container {
   flex: 1;
   width: 100%;
-  height: calc(100vh - 54px);
-  height: calc(100dvh - 54px);
   min-height: 0;
   position: relative;
   overflow: hidden;

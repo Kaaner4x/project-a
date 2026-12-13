@@ -3,7 +3,7 @@
  * Network-first for HTML navigations (with /offline.html fallback),
  * Stale-While-Revalidate for static assets.
  */
-const CACHE_VERSION = 'puskul-python-pwa-v5';
+const CACHE_VERSION = 'puskul-python-pwa-v6';
 const OFFLINE_URL = '/offline.html';
 
 const NO_CACHE_PREFIXES = ['/health', '/ogretmen', '/katil', '/api/'];
