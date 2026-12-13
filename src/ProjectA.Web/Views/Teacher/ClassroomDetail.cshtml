@@ -190,7 +190,7 @@
                         <span class="text-indigo">%@Model.ChapterComparison.Chapter3AvgPercent</span>
                     </div>
                     <div class="chart-bar-track">
-                        <div class="chart-bar-fill" style="background: #6366F1; width: @(Model.ChapterComparison.Chapter3AvgPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                        <div class="chart-bar-fill" style="background: #FF1A7A; width: @(Model.ChapterComparison.Chapter3AvgPercent.ToString(System.Globalization.CultureInfo.InvariantCulture))%;"></div>
                     </div>
                 </div>
             </div>
@@ -199,9 +199,9 @@
             <div class="teacher-card p-4 h-100">
                 <h2 class="h6 fw-bold mb-3">🧩 Hata ve İpucu Dağılımı</h2>
                 <svg viewBox="0 0 360 32" width="100%" height="26" class="rounded-pill overflow-hidden mb-3" role="img" aria-label="Hata ve ipucu dağılım grafiği">
-                    <rect x="0" y="0" width="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#EF4444" />
-                    <rect x="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((logPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#F59E0B" />
-                    <rect x="@(((synPct + logPct) * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((hintPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#6366F1" />
+                    <rect x="0" y="0" width="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#D91E5B" />
+                    <rect x="@((synPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((logPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#C25E00" />
+                    <rect x="@(((synPct + logPct) * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" y="0" width="@((hintPct * 3.6).ToString("F1", System.Globalization.CultureInfo.InvariantCulture))" height="32" fill="#6A3A9A" />
                 </svg>
                 <div class="row g-2 text-center small">
                     <div class="col-4">

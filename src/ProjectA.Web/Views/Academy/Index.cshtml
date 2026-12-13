@@ -9,22 +9,20 @@
 
     var nodeThemes = new (string Bg, string Shade)[]
     {
-        ("linear-gradient(135deg, #8B5CF6, #6D28D9)", "#4C1D95"),
-        ("linear-gradient(135deg, #06B6D4, #0891B2)", "#0E7490"),
-        ("linear-gradient(135deg, #10B981, #059669)", "#047857"),
-        ("linear-gradient(135deg, #F59E0B, #D97706)", "#B45309"),
-        ("linear-gradient(135deg, #EC4899, #DB2777)", "#9D174D"),
-        ("linear-gradient(135deg, #3B82F6, #2563EB)", "#1D4ED8")
+        ("linear-gradient(135deg, #6A3A9A, #9333EA)", "#4E2776"),
+        ("linear-gradient(135deg, #FF1A7A, #FF6A8A)", "#C9125F"),
+        ("linear-gradient(135deg, #0284C7, #06B6D4)", "#035A87"),
+        ("linear-gradient(135deg, #0F9D76, #10B981)", "#0A7A5B"),
+        ("linear-gradient(135deg, #D97706, #F59E0B)", "#92400E"),
+        ("linear-gradient(135deg, #7C3AED, #EC4899)", "#5B21B6")
     };
-
-    int[] waveOffsets = new[] { 12, -16, -24, -8, 18, 24, 6, -18, -22, 10 };
 
     var biomeSections = new[]
     {
-        new { Id = 1, Key = "crystal", Num = "1. Bölüm", Name = "Python Koşulları (if)", Icon = "🔀", Tasks = ch1, IsLast = false },
-        new { Id = 2, Key = "forest", Num = "2. Bölüm", Name = "Python Döngüleri (for)", Icon = "🔁", Tasks = ch2, IsLast = false },
-        new { Id = 3, Key = "castle", Num = "3. Bölüm", Name = "if + for Ustası", Icon = "🐍", Tasks = ch3, IsLast = true }
-    };
+        new { Id = 1, Key = "crystal", Num = "1. Bölüm", ShortNum = "1. Bölüm", Name = "Python Koşulları (if)", Icon = "🔀", Tasks = ch1, IsLast = false },
+        new { Id = 2, Key = "forest", Num = "2. Bölüm", ShortNum = "2. Bölüm", Name = "Python Döngüleri (for)", Icon = "🔁", Tasks = ch2, IsLast = false },
+        new { Id = 3, Key = "castle", Num = "3. Bölüm", ShortNum = "3. Bölüm", Name = "if + for Ustası", Icon = "🐍", Tasks = ch3, IsLast = true }
+    }.Where(s => s.Tasks.Any()).ToList();
 }
 
 @section Styles {
@@ -36,127 +34,133 @@
 
     <a href="/" class="panorama-home-btn" aria-label="Ana Sayfaya Dön" title="Ana Sayfa">
         <span aria-hidden="true">◀</span>
-        <span>Ana Sayfa</span>
+        <span class="panorama-home-text">Ana Sayfa</span>
     </a>
 
-    <div id="classroomBannerSlot" class="d-none" style="position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 40; max-width: min(92vw, 680px);"></div>
+    <div id="classroomBannerSlot" class="classroom-banner-slot d-none"></div>
 
-    <button type="button" id="panoramaPrevBtn" class="panorama-edge-arrow panorama-arrow-left" aria-label="Sola Kaydır" title="Sola Kaydır">
+    <button type="button" id="panoramaPrevBtn" class="panorama-edge-arrow panorama-arrow-left" aria-label="Önceki Bölüm" title="Önceki Bölüm">
         <span aria-hidden="true">‹</span>
     </button>
-    <button type="button" id="panoramaNextBtn" class="panorama-edge-arrow panorama-arrow-right" aria-label="Sağa Kaydır" title="Sağa Kaydır">
+    <button type="button" id="panoramaNextBtn" class="panorama-edge-arrow panorama-arrow-right" aria-label="Sonraki Bölüm" title="Sonraki Bölüm">
         <span aria-hidden="true">›</span>
     </button>
 
-    <div class="panorama-viewport" id="adventureViewport" tabindex="0" aria-label="Python Kodlama Akademisi yatay haritası">
+    <div class="panorama-viewport" id="adventureViewport" tabindex="0" aria-label="Python Kodlama Akademisi bölüm haritası">
         <div class="panorama-world-track" id="adventureWorldTrack">
-            <svg class="panorama-road-svg" id="adventureRoadSvg" aria-hidden="true"></svg>
-
             @{
                 int globalIndex = 0;
             }
 
-            @foreach (var sec in biomeSections)
+            @for (int slideIndex = 0; slideIndex < biomeSections.Count; slideIndex++)
             {
-                if (!sec.Tasks.Any()) continue;
+                var sec = biomeSections[slideIndex];
+                int taskCount = sec.Tasks.Count;
+                int desktopRows = (int)Math.Ceiling(taskCount / 5.0);
+                int mobileRows = (int)Math.Ceiling(taskCount / 3.0);
 
-                <section id="biome-section-@sec.Id" class="panorama-biome panorama-biome-@sec.Key" data-biome="@sec.Key" aria-label="@sec.Num: @sec.Name">
-                    <div class="biome-scenery" aria-hidden="true">
-                        @if (sec.Key == "crystal")
-                        {
-                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
-                                <path d="M0,220 L180,130 L340,210 L540,105 L740,200 L960,120 L1200,190 L1200,320 L0,320 Z" fill="rgba(124,58,237,0.22)" />
-                                <path d="M0,265 L240,185 L460,250 L700,170 L940,245 L1200,195 L1200,320 L0,320 Z" fill="rgba(56,189,248,0.16)" />
-                            </svg>
-                            <span class="scenery-float f-1">if:</span>
-                            <span class="scenery-float f-2">elif:</span>
-                            <span class="scenery-float f-3">else:</span>
-                            <span class="scenery-float f-4">🐍</span>
-                        }
-                        else if (sec.Key == "forest")
-                        {
-                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
-                                <path d="M0,225 C200,140 440,240 680,160 C920,80 1080,200 1200,165 L1200,320 L0,320 Z" fill="rgba(16,185,129,0.22)" />
-                                <path d="M0,265 C260,200 500,285 780,220 C980,170 1110,245 1200,230 L1200,320 L0,320 Z" fill="rgba(6,78,59,0.34)" />
-                            </svg>
-                            <span class="scenery-float f-1">for</span>
-                            <span class="scenery-float f-2">range()</span>
-                            <span class="scenery-float f-3">🔁</span>
-                            <span class="scenery-float f-4">in</span>
-                        }
-                        else
-                        {
-                            <svg class="scenery-hills" viewBox="0 0 1200 320" preserveAspectRatio="none">
-                                <path d="M0,235 L160,235 L160,145 L210,115 L260,145 L260,210 L480,210 L480,120 L540,85 L600,120 L600,220 L860,220 L860,135 L920,100 L980,135 L980,230 L1200,230 L1200,320 L0,320 Z" fill="rgba(139,92,246,0.24)" />
-                                <path d="M0,270 C300,210 620,295 920,225 C1060,195 1140,240 1200,235 L1200,320 L0,320 Z" fill="rgba(245,158,11,0.16)" />
-                            </svg>
-                            <span class="scenery-float f-1">if+for</span>
-                            <span class="scenery-float f-2">🐍</span>
-                            <span class="scenery-float f-3">✨</span>
-                            <span class="scenery-float f-4">👑</span>
-                        }
-                    </div>
+                <section id="biome-section-@sec.Id"
+                         class="panorama-biome panorama-biome-@sec.Key"
+                         data-biome="@sec.Key"
+                         data-chapter-id="@sec.Id"
+                         data-slide-index="@slideIndex"
+                         aria-label="@sec.Num: @sec.Name">
 
-                    <div class="panorama-gate" data-gate-chapter="@sec.Id">
-                        <div class="panorama-gate-arch">
+                    <header class="chapter-header panorama-gate" data-gate-chapter="@sec.Id">
+                        <div class="chapter-header-card">
                             <span class="panorama-gate-icon" aria-hidden="true">@sec.Icon</span>
-                            <span class="panorama-gate-num">@sec.Num</span>
-                            <h2 class="panorama-gate-name">@sec.Name</h2>
+                            <div class="chapter-header-text">
+                                <span class="panorama-gate-num">@sec.Num</span>
+                                <h2 class="panorama-gate-name">@sec.Name</h2>
+                            </div>
+                            <span class="chapter-progress-pill" data-chapter-progress="@sec.Id">0 / @taskCount</span>
                             @if (sec.Id > 1)
                             {
-                                <span class="panorama-gate-state" data-gate-pill="@sec.Id">🔒</span>
+                                <span class="panorama-gate-state" data-gate-pill="@sec.Id" aria-label="Bölüm durumu">🔒</span>
+                            }
+                            @if (sec.IsLast)
+                            {
+                                <div class="panorama-finale-station" id="finaleStation" title="50 Görevi Tamamla">
+                                    <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" draggable="false" />
+                                    <span class="finale-badge">🐍 Usta</span>
+                                </div>
                             }
                         </div>
-                    </div>
+                    </header>
 
-                    <div class="panorama-nodes-row">
-                        @foreach (var task in sec.Tasks)
-                        {
-                            var theme = nodeThemes[globalIndex % nodeThemes.Length];
-                            int waveY = waveOffsets[globalIndex % waveOffsets.Length];
-                            bool isFinale = task.Id == 50;
-                            globalIndex++;
+                    <div class="chapter-map-stage" data-chapter-stage="@sec.Id">
+                        <div class="chapter-map-canvas">
+                            <svg class="chapter-road-svg" data-chapter-road="@sec.Id" aria-hidden="true"></svg>
 
-                            <div class="panorama-node-wrapper @(isFinale ? "is-finale" : "")"
-                                 id="taskNode-@task.Id"
-                                 data-task-id="@task.Id"
-                                 style="--wave-y: @(waveY)%;">
+                            <div class="panorama-nodes-grid @(desktopRows >= 4 ? "is-dense-grid" : "")"
+                                 style="--desktop-rows: @desktopRows; --mobile-rows: @mobileRows;">
+                                @for (int localIndex = 0; localIndex < taskCount; localIndex++)
+                                {
+                                    var task = sec.Tasks[localIndex];
+                                    var theme = nodeThemes[globalIndex % nodeThemes.Length];
+                                    bool isFinale = task.Id == 50;
+                                    globalIndex++;
 
-                                <div class="puskul-active-marker" id="puskulIndicator-@task.Id" style="display: none;" aria-hidden="true">
-                                    <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" />
-                                </div>
+                                    int dRowIdx = localIndex / 5;
+                                    int dColInRow = localIndex % 5;
+                                    int dCol = (dRowIdx % 2 == 0 ? dColInRow : 4 - dColInRow) + 1;
+                                    int dRow = dRowIdx + 1;
 
-                                <a href="/Akademi/Gorev/@task.Id" class="panorama-node-link text-decoration-none" id="taskCard-@task.Id" aria-label="@task.Title">
-                                    <span class="panorama-node-label">@task.Title</span>
-                                    <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
-                                        <span class="node-number">@task.Id</span>
-                                        <div class="node-lock-badge" id="lockBadge-@task.Id" aria-hidden="true">🔒</div>
-                                        <div class="node-star-badge" id="starBadge-@task.Id" style="display: none;" aria-hidden="true">⭐</div>
+                                    int mRowIdx = localIndex / 3;
+                                    int mColInRow = localIndex % 3;
+                                    int mCol = (mRowIdx % 2 == 0 ? mColInRow : 2 - mColInRow) + 1;
+                                    int mRow = mRowIdx + 1;
+
+                                    <div class="panorama-node-wrapper @(isFinale ? "is-finale" : "")"
+                                         id="taskNode-@task.Id"
+                                         data-task-id="@task.Id"
+                                         data-chapter-id="@sec.Id"
+                                         data-local-index="@localIndex"
+                                         style="--d-col: @dCol; --d-row: @dRow; --m-col: @mCol; --m-row: @mRow;">
+
+                                        <div class="puskul-active-marker" id="puskulIndicator-@task.Id" style="display: none;" aria-hidden="true">
+                                            <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" draggable="false" />
+                                        </div>
+
+                                        <a href="/Akademi/Gorev/@task.Id" class="panorama-node-link text-decoration-none" id="taskCard-@task.Id" draggable="false" aria-label="Görev @task.Id: @task.Title">
+                                            <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
+                                                <span class="node-icon" aria-hidden="true">@task.Icon</span>
+                                                <span class="node-number">@task.Id</span>
+                                                <div class="node-lock-badge" id="lockBadge-@task.Id" aria-hidden="true">🔒</div>
+                                                <div class="node-star-badge" id="starBadge-@task.Id" style="display: none;" aria-hidden="true">⭐</div>
+                                            </div>
+                                            <span class="panorama-node-label">@task.Title</span>
+                                        </a>
                                     </div>
-                                </a>
-                            </div>
-                        }
-                    </div>
-
-                    @if (sec.IsLast)
-                    {
-                        <div class="panorama-finale-station" id="finaleStation">
-                            <div class="finale-station-card">
-                                <div class="finale-halo"></div>
-                                <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" />
-                                <span class="finale-badge">🐍 BÜYÜK PYTHON USTASI</span>
+                                }
                             </div>
                         </div>
-                    }
+                    </div>
                 </section>
             }
         </div>
     </div>
 
+    <nav class="chapter-switcher-bar" id="chapterSwitcherBar" aria-label="Bölüm geçiş çubuğu" role="tablist">
+        @for (int slideIndex = 0; slideIndex < biomeSections.Count; slideIndex++)
+        {
+            var sec = biomeSections[slideIndex];
+            <button type="button"
+                    class="chapter-switcher-tab @(slideIndex == 0 ? "is-active" : "")"
+                    role="tab"
+                    aria-selected="@(slideIndex == 0 ? "true" : "false")"
+                    aria-controls="biome-section-@sec.Id"
+                    data-slide-index="@slideIndex"
+                    data-chapter-id="@sec.Id">
+                <span class="chapter-switcher-dot" aria-hidden="true"></span>
+                <span class="chapter-switcher-label">@sec.ShortNum</span>
+            </button>
+        }
+    </nav>
+
     <div id="chapterCheerModal" class="puskul-cheer-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cheerMessage">
         <div class="puskul-cheer-card">
             <div class="puskul-cheer-mascot-wrapper">
-                <div class="puskul-cheer-halo"></div>
                 <img src="~/img/firca-yuz.svg" alt="Püskül" class="puskul-cheer-img" id="cheerMascotImg" />
             </div>
             <div class="puskul-cheer-body">

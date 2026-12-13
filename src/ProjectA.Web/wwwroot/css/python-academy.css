@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PYTHON KODLAMA AKADEMİSİ — KOYU IDE EDİTÖRÜ, RENK KODLU BOŞLUKLAR & MOBİL ÇEKMECE
+   PYTHON KODLAMA AKADEMİSİ — DÜZ KOYU EDİTÖR (#1E142D) & TEMİZ MODERN FLAT
    ========================================================================== */
 
 .py-academy-shell {
@@ -16,7 +16,7 @@
 }
 
 .py-panel-card {
-  border-radius: 1.35rem;
+  border-radius: 6px;
   padding: 0.9rem 1rem;
   display: flex;
   flex-direction: column;
@@ -24,18 +24,18 @@
   min-height: 0;
 }
 
-/* SOL PANEL: KOYU REDSHIFT PYTHON IDE */
+/* SOL PANEL: DÜZ KOYU REDSHIFT PYTHON EDİTÖRÜ */
 .py-editor-panel {
-  background: linear-gradient(180deg, #1E142D 0%, #27193B 100%);
+  background: #1E142D;
   border: 2px solid #4A3566;
   color: #F4F2F8;
-  box-shadow: 0 14px 34px rgba(36, 26, 50, 0.28);
+  box-shadow: 0 3px 0 #120B1C;
 }
 
 .py-stage-panel {
   background: #FFFFFF;
-  border: 2px solid #DDD7EA;
-  box-shadow: 0 10px 28px rgba(106, 58, 154, 0.08);
+  border: 2px solid #B8B0C8;
+  box-shadow: 0 3px 0 #B8B0C8;
 }
 
 .py-panel-head {
@@ -45,18 +45,18 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   padding-bottom: 0.55rem;
-  border-bottom: 1.5px solid rgba(148, 163, 184, 0.2);
+  border-bottom: 2px solid #3A2754;
 }
 
 .py-stage-panel .py-panel-head {
-  border-bottom-color: #F1F5F9;
+  border-bottom-color: #E4DFEE;
 }
 
 .py-panel-title {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 1rem;
   font-weight: 800;
-  color: #E2E8F0;
+  color: #F4F2F8;
   margin: 0;
 }
 
@@ -64,36 +64,36 @@
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 800;
-  color: #1E1B4B;
+  color: #241A32;
   margin: 0;
 }
 
 .py-concept-chip {
   font-size: 0.78rem;
   font-weight: 800;
-  padding: 0.22rem 0.7rem;
-  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 4px;
   background: #F4F2F8;
   color: #6A3A9A;
-  border: 1.5px solid #B8B0C8;
+  border: 2px solid #B8B0C8;
 }
 
 .py-slot-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.22rem 0.72rem;
-  border-radius: 9999px;
+  padding: 0.2rem 0.68rem;
+  border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 800;
-  background: rgba(255, 106, 138, 0.2);
+  background: #2C1D42;
   color: #F4F2F8;
-  border: 1.5px solid rgba(255, 106, 138, 0.55);
+  border: 2px solid #FF1A7A;
 }
 
 .py-slot-pill.is-complete {
-  background: rgba(16, 185, 129, 0.22);
+  background: #0F3D30;
   color: #6EE7B7;
-  border-color: rgba(52, 211, 153, 0.55);
+  border-color: #0F9D76;
 }
 
 /* RENK REHBERİ */
@@ -106,49 +106,90 @@
 .py-legend-dot {
   font-size: 0.72rem;
   font-weight: 800;
-  padding: 0.16rem 0.58rem;
-  border-radius: 9999px;
+  padding: 0.16rem 0.55rem;
+  border-radius: 4px;
   color: #FFFFFF;
 }
 
-/* KOD ALANI (İRİ, FERAH VE OKUNAKLI REDSHIFT PYTHON SATIRLARI) */
+/* KOD ALANI (DÜZ KOYU MOR SATIRLAR) */
 .py-code-surface {
   flex: 1;
   min-height: 210px;
   overflow-y: auto;
-  background: #2C1D42;
+  background: #150D22;
   border: 2px solid #4A3566;
-  border-radius: 1.1rem;
-  padding: 0.9rem 0.75rem;
+  border-radius: 6px;
+  padding: 0.85rem 0.7rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   display: flex;
   flex-direction: column;
-  gap: 0.58rem;
+  gap: 0.55rem;
 }
 
 .py-code-line {
   display: flex;
   flex-direction: column;
   gap: 0.22rem;
-  padding: 0.48rem 0.6rem;
-  border-radius: 0.78rem;
-  background: rgba(15, 23, 42, 0.42);
-  border-left: 3px solid transparent;
-  transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  padding: 0.46rem 0.6rem;
+  border-radius: 4px;
+  background: #231636;
+  border: 1.5px solid #392752;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.py-code-line.is-indented {
-  background: rgba(30, 41, 59, 0.72);
+/* İÇ İÇE RENKLİ KAPSAM KUTULARI (NET GİRİNTİ VE ÇIKINTI) */
+.py-scope-block {
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  border: 2px solid #593585;
+  border-left-width: 6px;
+  overflow: hidden;
+  background: #201233;
 }
 
-.py-code-line.py-indent-lvl-1 {
-  border-left-color: rgba(168, 85, 247, 0.55);
+.py-scope-for {
+  border-color: #9E1B58;
+  border-left-color: #FF1A7A;
+  background: #261229;
 }
 
-.py-code-line.py-indent-lvl-2,
-.py-code-line.py-indent-lvl-3 {
-  border-left-color: rgba(56, 189, 248, 0.65);
+.py-scope-if {
+  border-color: #6A3A9A;
+  border-left-color: #A855F7;
+  background: #211435;
+}
+
+.py-scope-header {
+  border: none;
+  border-radius: 0;
+  border-bottom: 1.5px solid rgba(184, 176, 200, 0.22);
+}
+
+.py-scope-for > .py-scope-header {
+  background: #361737;
+}
+
+.py-scope-if > .py-scope-header {
+  background: #2E1B4B;
+}
+
+.py-scope-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.5rem 0.55rem 0.55rem 1.85rem;
+}
+
+.py-scope-for > .py-scope-body > .py-code-line {
+  background: #331936;
+  border-color: #6B244B;
+}
+
+.py-scope-if > .py-scope-body > .py-code-line {
+  background: #2C1B47;
+  border-color: #533280;
 }
 
 .py-code-line-main {
@@ -157,31 +198,11 @@
   gap: 0.65rem;
 }
 
-.py-indent-rails {
-  display: inline-flex;
-  align-items: stretch;
-  align-self: stretch;
-  gap: 1.05rem;
-  margin-right: 0.25rem;
-  padding-left: 0.35rem;
-}
-
-.py-indent-rail {
-  display: inline-block;
-  width: 3px;
-  min-height: 26px;
-  border-radius: 999px;
-}
-
-.py-rail-1 { background: rgba(192, 132, 252, 0.65); }
-.py-rail-2 { background: rgba(56, 189, 248, 0.75); }
-.py-rail-3 { background: rgba(251, 191, 36, 0.75); }
-
 .py-line-gloss {
   font-family: var(--font-body, system-ui, sans-serif);
   font-size: 0.82rem;
   font-weight: 600;
-  color: #94A3B8;
+  color: #B8B0C8;
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
@@ -191,20 +212,22 @@
 }
 
 .py-glossary-btn {
-  background: rgba(148, 163, 184, 0.16);
-  color: #CBD5E1;
-  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: #2C1D42;
+  color: #F4F2F8;
+  border: 2px solid #4A3566;
+  border-radius: 4px;
   font-size: 0.78rem;
 }
 
 .py-glossary-btn.is-active {
-  background: rgba(16, 185, 129, 0.22);
+  background: #0F3D30;
   color: #6EE7B7;
-  border-color: rgba(52, 211, 153, 0.55);
+  border-color: #0F9D76;
 }
 
+/* İŞLEVSEL SATIR VURGUSU (ÇALIŞMA ANINDA) */
 .py-code-line.is-executing {
-  background: rgba(250, 204, 21, 0.22);
+  background: #423015;
   box-shadow: inset 4px 0 0 #FACC15;
 }
 
@@ -213,7 +236,7 @@
   text-align: right;
   font-size: 0.85rem;
   font-weight: 700;
-  color: #94A3B8;
+  color: #9A8EB0;
   user-select: none;
   flex-shrink: 0;
 }
@@ -228,11 +251,11 @@
 }
 
 .py-tok-kw { color: #D8B4FE; font-weight: 900; }
-.py-tok-cond, .py-tok-num { color: #FCD34D; font-weight: 800; }
+.py-tok-cond, .py-tok-num { color: #FF8FA8; font-weight: 800; }
 .py-tok-action { color: #7DD3FC; font-weight: 800; }
-.py-tok-punct { color: #CBD5E1; font-weight: 800; }
+.py-tok-punct { color: #DDD7EA; font-weight: 800; }
 
-/* RENK KODLU DROP BOŞLUKLARI (BÜYÜK & BELİRGİN) */
+/* RENK KODLU DÜZ DROP BOŞLUKLARI */
 .py-slot {
   display: inline-flex;
   align-items: center;
@@ -240,15 +263,15 @@
   gap: 0.38rem;
   min-height: 44px;
   min-width: 112px;
-  padding: 0.32rem 0.88rem;
-  border-radius: 0.78rem;
-  font-size: 0.98rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 4px;
+  font-size: 0.96rem;
   font-weight: 900;
   letter-spacing: 0.01em;
   cursor: pointer;
   user-select: none;
   touch-action: none;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .py-slot-icon {
@@ -257,38 +280,47 @@
 }
 
 .py-slot.is-next-slot {
-  animation: pyNextSlotPulse 1.8s ease-in-out infinite;
-}
-
-@keyframes pyNextSlotPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55); }
-  50% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.08); }
+  outline: 2px solid #FF1A7A;
+  outline-offset: 2px;
 }
 
 .py-slot.is-empty {
-  border: 2.5px dashed;
-  background: rgba(15, 23, 42, 0.68);
+  border: 2px dashed;
+  background: #1E142D;
 }
 
-.py-slot-kind-kw.is-empty { border-color: #C084FC; color: #E9D5FF; }
+.py-slot-kind-kw.is-empty { border-color: #A87FD6; color: #E9D5FF; }
 .py-slot-kind-cond.is-empty,
-.py-slot-kind-num.is-empty { border-color: #F59E0B; color: #FEF08A; }
+.py-slot-kind-num.is-empty { border-color: #FF6A8A; color: #FFD1DC; }
 .py-slot-kind-action.is-empty { border-color: #38BDF8; color: #E0F2FE; }
 
 .py-slot.is-filled {
   color: #FFFFFF;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.34);
+  border: 2px solid rgba(255, 255, 255, 0.35);
 }
 
-.py-slot-kind-kw.is-filled { background: linear-gradient(135deg, #9333EA, #7E22CE); }
+.py-slot-kind-kw.is-filled {
+  background: #6A3A9A;
+  border-color: #8B5BC0;
+  box-shadow: 0 3px 0 #422066;
+}
+
 .py-slot-kind-cond.is-filled,
-.py-slot-kind-num.is-filled { background: linear-gradient(135deg, #D97706, #B45309); }
-.py-slot-kind-action.is-filled { background: linear-gradient(135deg, #0284C7, #0369A1); }
+.py-slot-kind-num.is-filled {
+  background: #D91E5B;
+  border-color: #FF6A8A;
+  box-shadow: 0 3px 0 #9E1240;
+}
+
+.py-slot-kind-action.is-filled {
+  background: #0284C7;
+  border-color: #38BDF8;
+  box-shadow: 0 3px 0 #035A87;
+}
 
 .py-slot.is-drop-hover {
-  transform: scale(1.08);
-  box-shadow: 0 0 0 4px #10B981;
+  outline: 3px solid #0F9D76;
+  outline-offset: 1px;
 }
 
 /* CANLI SATIR ROZETİ (i = 0, True ✓, False ✗) */
@@ -296,37 +328,37 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  padding: 0.18rem 0.6rem;
-  border-radius: 9999px;
+  padding: 0.16rem 0.55rem;
+  border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 900;
   background: #FEF08A;
-  color: #1E1B4B;
+  color: #241A32;
 }
 
-.py-live-badge[data-tone="true"] { background: #34D399; color: #064E3B; }
-.py-live-badge[data-tone="false"] { background: #FCA5A5; color: #7F1D1D; }
-.py-live-badge[data-tone="loop"] { background: #FDE047; color: #422006; }
+.py-live-badge[data-tone="true"] { background: #0F9D76; color: #FFFFFF; }
+.py-live-badge[data-tone="false"] { background: #D91E5B; color: #FFFFFF; }
+.py-live-badge[data-tone="loop"] { background: #FACC15; color: #241A32; }
 
-/* TOKEN HAVUZU (BÜYÜK & DOKUNSAL ÇİPLER) */
+/* TOKEN HAVUZU (DÜZ RENK BLOKLARI) */
 .py-bank-wrap {
-  background: #2C1D42;
+  background: #150D22;
   border: 2px solid #4A3566;
-  border-radius: 1.1rem;
-  padding: 0.8rem 0.85rem;
+  border-radius: 6px;
+  padding: 0.78rem 0.82rem;
 }
 
 .py-bank-title {
   font-size: 0.86rem;
   font-weight: 800;
-  color: #CBD5E1;
-  margin-bottom: 0.6rem;
+  color: #DDD7EA;
+  margin-bottom: 0.58rem;
 }
 
 .py-token-bank {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .py-token-chip {
@@ -335,20 +367,19 @@
   align-items: center;
   justify-content: center;
   gap: 0.14rem;
-  min-height: 58px;
-  padding: 0.5rem 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  border-radius: 0.9rem;
+  min-height: 56px;
+  padding: 0.48rem 0.95rem;
+  border: 2px solid transparent;
+  border-radius: 4px;
   color: #FFFFFF;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 900;
   letter-spacing: 0.01em;
   cursor: grab;
   user-select: none;
   touch-action: none;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.38);
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  transition: opacity 0.12s ease, transform 0.08s ease;
 }
 
 .py-chip-main {
@@ -367,32 +398,46 @@
   font-family: var(--font-body, system-ui, sans-serif);
   font-size: 0.74rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   line-height: 1.15;
 }
 
 .py-token-chip:active {
   cursor: grabbing;
-  transform: scale(0.96);
+  transform: translateY(2px);
 }
 
 .py-token-chip.is-used {
   opacity: 0.3;
   cursor: default;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
-.py-kind-kw { background: linear-gradient(135deg, #6A3A9A, #52287A); }
+.py-kind-kw {
+  background: #6A3A9A;
+  border-color: #8B5BC0;
+  box-shadow: 0 3px 0 #422066;
+}
+
 .py-kind-cond,
-.py-kind-num { background: linear-gradient(135deg, #D91E5B, #B01453); }
-.py-kind-action { background: linear-gradient(135deg, #0284C7, #0369A1); }
+.py-kind-num {
+  background: #D91E5B;
+  border-color: #FF6A8A;
+  box-shadow: 0 3px 0 #9E1240;
+}
+
+.py-kind-action {
+  background: #0284C7;
+  border-color: #38BDF8;
+  box-shadow: 0 3px 0 #035A87;
+}
 
 .py-drag-ghost {
   position: fixed;
-  transform: translate(-50%, -50%) scale(1.06);
+  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 2000;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 3px 0 #120B1C;
   opacity: 0.96;
 }
 
@@ -413,24 +458,25 @@
   max-width: 460px;
   aspect-ratio: 1 / 1;
   height: auto;
-  border-radius: 1.15rem;
+  border-radius: 6px;
+  border: 2px solid #B8B0C8;
   display: block;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
 }
 
 .py-status-bar {
-  padding: 0.55rem 0.85rem;
-  border-radius: 0.85rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 4px;
+  border: 2px solid #B8B0C8;
   font-size: 0.88rem;
   font-weight: 700;
-  background: #F1F5F9;
-  color: #334155;
+  background: #F4F2F8;
+  color: #241A32;
   text-align: center;
 }
 
-.py-status-bar[data-tone="error"] { background: #FEE2E2; color: #991B1B; }
-.py-status-bar[data-tone="success"] { background: #DCFCE7; color: #065F46; }
-.py-status-bar[data-tone="info"] { background: #EEF2FF; color: #3730A3; }
+.py-status-bar[data-tone="error"] { background: #FFF1F5; border-color: #D91E5B; color: #9E1240; }
+.py-status-bar[data-tone="success"] { background: #ECFDF5; border-color: #0F9D76; color: #065F46; }
+.py-status-bar[data-tone="info"] { background: #F4F2F8; border-color: #6A3A9A; color: #6A3A9A; }
 
 .py-stage-actions {
   display: flex;
@@ -441,7 +487,7 @@
 
 .py-stage-actions .btn,
 .py-stage-actions .btn-fun {
-  min-height: 50px;
+  min-height: 48px;
   font-size: 1rem;
 }
 
@@ -453,9 +499,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.1rem 0.5rem;
-  border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.22);
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(36, 26, 50, 0.25);
   color: #FFFFFF;
   font-size: 0.8rem;
   font-weight: 900;
@@ -472,20 +518,18 @@
   .py-drawer-footer.py-mobile-only {
     display: flex !important;
     padding-top: 0.45rem;
-    border-top: 1.5px solid #1E293B;
+    border-top: 2px solid #3A2754;
   }
 
   .py-drawer-backdrop.py-mobile-only {
     display: block !important;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.52);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background: rgba(36, 26, 50, 0.65);
     z-index: 55;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.24s ease;
+    transition: opacity 0.18s ease;
   }
 
   .py-academy-shell.is-drawer-open .py-drawer-backdrop {
@@ -525,15 +569,15 @@
     align-items: center;
     justify-content: center;
     align-self: center;
-    padding: 0.3rem 0.9rem;
-    border-radius: 9999px;
+    padding: 0.3rem 0.85rem;
+    border-radius: 4px;
     background: #FFFFFF;
-    border: 1.5px solid #E2E8F0;
-    color: #1E1B4B;
+    border: 2px solid #B8B0C8;
+    color: #241A32;
     font-family: var(--font-display);
     font-weight: 800;
     font-size: 0.92rem;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 2px 0 #B8B0C8;
   }
 
   #pyGridCanvas {
@@ -551,12 +595,12 @@
     z-index: 90;
     width: max-content;
     max-width: calc(100vw - 24px);
-    padding: 0.5rem 1rem;
-    border-radius: 9999px;
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+    padding: 0.48rem 0.95rem;
+    border-radius: 4px;
+    box-shadow: 0 3px 0 #4E2776;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s ease, transform 0.22s ease;
+    transition: opacity 0.18s ease, transform 0.18s ease;
   }
 
   .py-status-bar.is-toast-visible {
@@ -572,13 +616,13 @@
     height: 88vh;
     height: 88dvh;
     z-index: 65;
-    border-radius: 1.5rem 1.5rem 0 0;
+    border-radius: 6px 6px 0 0;
     border: none;
-    border-top: 2px solid #334155;
+    border-top: 2px solid #6A3A9A;
     padding: 0.75rem 0.85rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -16px 42px rgba(15, 23, 42, 0.42);
+    box-shadow: none;
     transform: translateY(106%);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.22s ease;
     overflow: hidden;
   }
 
@@ -587,7 +631,7 @@
   }
 
   .py-code-surface {
-    font-size: 0.98rem;
+    font-size: 0.96rem;
   }
 
   .py-slot {
@@ -599,8 +643,8 @@
 
   .py-token-chip {
     min-height: 48px;
-    font-size: 0.94rem;
-    padding: 0.5rem 0.95rem;
+    font-size: 0.92rem;
+    padding: 0.48rem 0.9rem;
   }
 
   .py-stage-actions {
@@ -626,13 +670,13 @@
   }
 
   .py-drawer-footer .btn-fun {
-    min-height: 52px;
+    min-height: 50px;
     font-size: 1rem;
   }
 }
 
 /* ==========================================================================
-   PÜSKÜL İNTERAKTİF REHBER & CANLI ÇÖZÜM DEMOSU (REDSHIFT)
+   PÜSKÜL İNTERAKTİF REHBER & UÇAN ÇİP (İŞLEVSEL HAREKET)
    ========================================================================== */
 .py-guide-card {
   position: fixed;
@@ -642,16 +686,10 @@
   width: min(94vw, 560px);
   z-index: 1200;
   background: #FFFFFF;
-  border: 2.5px solid #6A3A9A;
-  border-radius: 1.35rem;
+  border: 2px solid #6A3A9A;
+  border-radius: 6px;
   padding: 0.95rem 1.1rem;
-  box-shadow: 0 22px 50px rgba(36, 26, 50, 0.34), 0 0 0 4px rgba(255, 106, 138, 0.2);
-  animation: pyGuideSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes pyGuideSlideUp {
-  from { opacity: 0; transform: translate(-50%, 16px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  box-shadow: 0 3px 0 #4E2776;
 }
 
 .py-guide-inner {
@@ -661,11 +699,10 @@
 }
 
 .py-guide-mascot {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 10px rgba(106, 58, 154, 0.22));
 }
 
 .py-guide-body {
@@ -691,10 +728,10 @@
   font-size: 0.72rem;
   font-weight: 800;
   padding: 0.14rem 0.55rem;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: #F4F2F8;
   color: #6A3A9A;
-  border: 1px solid #B8B0C8;
+  border: 2px solid #B8B0C8;
   white-space: nowrap;
 }
 
@@ -715,15 +752,16 @@
 .py-guide-spotlight {
   position: relative;
   z-index: 20;
-  box-shadow: 0 0 0 4px #FF1A7A, 0 0 28px rgba(255, 26, 122, 0.48) !important;
-  transition: box-shadow 0.2s ease;
+  outline: 3px solid #FF1A7A !important;
+  outline-offset: 2px;
 }
 
+/* İŞLEVSEL HAREKET: UÇAN REHBER ÇİPİ */
 .py-flying-chip {
   position: fixed;
   z-index: 2100;
   pointer-events: none;
-  transform: translate(-50%, -50%) scale(1);
-  transition: left 0.58s cubic-bezier(0.22, 1, 0.36, 1), top 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.58s ease;
-  box-shadow: 0 14px 32px rgba(255, 26, 122, 0.45);
+  transform: translate(-50%, -50%);
+  transition: left 0.58s cubic-bezier(0.22, 1, 0.36, 1), top 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 3px 0 #120B1C;
 }

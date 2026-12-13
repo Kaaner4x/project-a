@@ -277,7 +277,7 @@
 
             const skipBtn = document.createElement('button');
             skipBtn.type = 'button';
-            skipBtn.className = 'btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold';
+            skipBtn.className = 'btn btn-sm btn-outline-secondary px-3 fw-bold';
             skipBtn.textContent = 'Atla';
             skipBtn.addEventListener('click', () => this.close(true));
 

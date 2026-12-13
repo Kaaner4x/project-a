@@ -45,8 +45,8 @@
 
             slot.textContent = '';
             const bar = document.createElement('div');
-            bar.className = 'classroom-announcement-bar shadow-sm';
-            bar.style.cssText = 'background:rgba(255,255,255,0.95);border:2px solid #818CF8;border-radius:999px;padding:8px 16px;display:flex;align-items:center;gap:12px;font-size:0.85rem;color:#1E1B4B;';
+            bar.className = 'classroom-announcement-bar';
+            bar.style.cssText = 'background:#FFFFFF;border:2px solid #6A3A9A;border-radius:6px;box-shadow:0 2px 0 #4E2776;padding:8px 14px;display:flex;align-items:center;gap:12px;font-size:0.85rem;color:#241A32;';
 
             const textWrap = document.createElement('div');
             textWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
@@ -59,7 +59,7 @@
             }
             if (hasTarget) {
                 const badge = document.createElement('span');
-                badge.style.cssText = 'background:#EEF2FF;color:#4338CA;font-weight:700;padding:2px 10px;border-radius:999px;';
+                badge.style.cssText = 'background:#F4F2F8;color:#6A3A9A;border:1px solid #6A3A9A;font-weight:700;padding:2px 8px;border-radius:4px;';
                 let targetLabel = `🎯 Hedef: Görev ${data.targetStartTask}–${data.targetEndTask}`;
                 if (data.targetDueDateUtc) {
                     const d = new Date(data.targetDueDateUtc);
@@ -75,7 +75,7 @@
             closeBtn.type = 'button';
             closeBtn.textContent = '✕';
             closeBtn.setAttribute('aria-label', 'Duyuruyu gizle');
-            closeBtn.style.cssText = 'border:none;background:transparent;font-weight:800;color:#64748B;cursor:pointer;padding:0 4px;';
+            closeBtn.style.cssText = 'border:none;background:transparent;font-weight:800;color:#6A5A7A;cursor:pointer;padding:0 4px;';
             closeBtn.addEventListener('click', () => slot.classList.add('d-none'));
 
             bar.appendChild(textWrap);

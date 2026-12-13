@@ -1,7 +1,8 @@
 /**
- * RhythmCode (Püskül) - Cinematic Horizontal Panorama Adventure Map Controller (SOLID / SRP)
- * Manages full-viewport horizontal panning (wheel, drag-to-pan, touch swipe, edge arrows, keyboard),
- * continuous 38-node curved SVG road rendering, node/gate states, and chapter celebrations.
+ * RhythmCode (Püskül) - Chapter-Based Full-Screen S-Path Adventure Map Controller (SOLID / SRP)
+ * Manages full-viewport horizontal scroll-snap chapter slides (100vw x 100dvh),
+ * compact bottom chapter switcher, smooth semicircular U-turn SVG game trails,
+ * node/gate states, student progress sync, and chapter celebrations.
  */
 class AdventurePathUI {
     constructor(config) {
@@ -10,12 +11,21 @@ class AdventurePathUI {
         this.progressStore = this.isAcademy ? window.AcademyProgress : window.ProgressManager;
         this.viewport = document.getElementById('adventureViewport');
         this.worldTrack = document.getElementById('adventureWorldTrack');
-        this.roadSvg = document.getElementById('adventureRoadSvg');
         this.prevBtn = document.getElementById('panoramaPrevBtn');
         this.nextBtn = document.getElementById('panoramaNextBtn');
+        this.slides = Array.from(document.querySelectorAll('.panorama-biome'));
+        this.switcherTabs = Array.from(document.querySelectorAll('.chapter-switcher-tab'));
         this.nodes = Array.from(document.querySelectorAll('.panorama-node-wrapper'));
         this.chapterGates = Array.from(document.querySelectorAll('.panorama-gate[data-gate-chapter]'));
+        this.currentSlideIndex = 0;
+        this.dragStartSlideIndex = 0;
+        this.programmaticScrollUntil = 0;
+        this.programmaticScrollTimer = null;
+        this.userNavigated = false;
         this.resizeTimer = null;
+        this.roadRafId = null;
+        this.roadObserver = null;
+        this.wheelLockUntil = 0;
         this.isDragging = false;
         this.dragMoved = false;
     }
@@ -25,28 +35,61 @@ class AdventurePathUI {
         this.updateChapterGates();
         this.checkChapterCheer();
         this.setupCameraControls();
+        this.setupRoadResizeObserver();
 
         requestAnimationFrame(() => {
-            this.renderContinuousRoad();
-            this.centerOnNode(activeNodeElement, false);
-            this.updateEdgeArrows();
+            this.scrollToSlideForNode(activeNodeElement, false);
+            this.renderAllChapterRoads();
+            this.updateNavigationState();
         });
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                this.scheduleRoadRender();
+            });
+        }
 
         window.addEventListener('resize', () => {
             clearTimeout(this.resizeTimer);
             this.resizeTimer = setTimeout(() => {
-                this.renderContinuousRoad();
-                this.updateEdgeArrows();
+                this.goToChapter(this.currentSlideIndex, false);
+                this.renderAllChapterRoads();
+                this.updateNavigationState();
             }, 120);
         });
 
         if (this.isAcademy) {
             window.addEventListener('puskul:student-state-synced', () => {
-                this.applyNodeStates();
+                const syncedActiveNode = this.applyNodeStates();
                 this.updateChapterGates();
-                this.renderContinuousRoad();
+                if (!this.userNavigated && syncedActiveNode) {
+                    this.scrollToSlideForNode(syncedActiveNode, false);
+                }
+                this.scheduleRoadRender();
+                this.updateNavigationState();
             });
         }
+    }
+
+    setupRoadResizeObserver() {
+        if (typeof ResizeObserver === 'undefined') return;
+        this.roadObserver = new ResizeObserver(() => {
+            this.scheduleRoadRender();
+        });
+        this.slides.forEach((slide) => {
+            const canvas = slide.querySelector('.chapter-map-canvas');
+            if (canvas) {
+                this.roadObserver.observe(canvas);
+            }
+        });
+    }
+
+    scheduleRoadRender() {
+        if (this.roadRafId) return;
+        this.roadRafId = requestAnimationFrame(() => {
+            this.roadRafId = null;
+            this.renderAllChapterRoads();
+        });
     }
 
     applyNodeStates() {
@@ -56,15 +99,23 @@ class AdventurePathUI {
             : 1;
 
         let activeNodeElement = null;
+        const chapterTotals = new Map();
+        const chapterCompleted = new Map();
 
         this.nodes.forEach((node) => {
             const taskId = parseInt(node.getAttribute('data-task-id'), 10);
+            const chId = parseInt(node.getAttribute('data-chapter-id'), 10) || 0;
             const isCompleted = store
                 ? store.isTaskCompleted(taskId)
                 : false;
             const isUnlocked = store
                 ? store.isTaskUnlocked(taskId)
                 : (taskId === 1);
+
+            chapterTotals.set(chId, (chapterTotals.get(chId) || 0) + 1);
+            if (isCompleted) {
+                chapterCompleted.set(chId, (chapterCompleted.get(chId) || 0) + 1);
+            }
 
             const card = document.getElementById(`taskCard-${taskId}`);
             const lockBadge = document.getElementById(`lockBadge-${taskId}`);
@@ -111,33 +162,96 @@ class AdventurePathUI {
             }
         });
 
+        chapterTotals.forEach((total, chId) => {
+            const done = chapterCompleted.get(chId) || 0;
+            const pill = document.querySelector(`[data-chapter-progress="${chId}"]`);
+            if (pill) {
+                pill.textContent = `${done} / ${total}`;
+            }
+            const tab = document.querySelector(`.chapter-switcher-tab[data-chapter-id="${chId}"]`);
+            if (tab) {
+                tab.classList.toggle('is-completed', total > 0 && done >= total);
+            }
+        });
+
         return activeNodeElement;
     }
 
     setupCameraControls() {
         if (!this.viewport) return;
 
-        // 1. Dikey fare tekerleğini pürüzsüz yatay kaydırmaya çevir
+        // 1. Alt bölüm geçiş çubuğu sekmeleri
+        this.switcherTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const idx = parseInt(tab.getAttribute('data-slide-index'), 10);
+                if (!Number.isNaN(idx)) {
+                    this.userNavigated = true;
+                    this.goToChapter(idx, true);
+                }
+            });
+        });
+
+        // 2. Sağ / sol bölüm geçiş okları
+        if (this.prevBtn) {
+            this.prevBtn.addEventListener('click', () => {
+                this.userNavigated = true;
+                this.goToChapter(this.currentSlideIndex - 1, true);
+            });
+        }
+        if (this.nextBtn) {
+            this.nextBtn.addEventListener('click', () => {
+                this.userNavigated = true;
+                this.goToChapter(this.currentSlideIndex + 1, true);
+            });
+        }
+
+        // 3. Masaüstünde fare tekerleği ile bölüm değiştirme (dikey kaydırması olan mobil sahneyi bozmadan)
         this.viewport.addEventListener(
             'wheel',
             (e) => {
-                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                    e.preventDefault();
-                    this.viewport.scrollLeft += e.deltaY * 1.15;
+                const activeSlide = this.slides[this.currentSlideIndex];
+                const stage = activeSlide ? activeSlide.querySelector('.chapter-map-stage') : null;
+                const stageNeedsVerticalScroll = stage && stage.scrollHeight > stage.clientHeight + 4;
+
+                if (stageNeedsVerticalScroll && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+                    return;
+                }
+
+                const primaryDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                if (Math.abs(primaryDelta) < 12) return;
+
+                e.preventDefault();
+                const now = Date.now();
+                if (now < this.wheelLockUntil) return;
+                this.wheelLockUntil = now + 520;
+                this.userNavigated = true;
+
+                if (primaryDelta > 0) {
+                    this.goToChapter(this.currentSlideIndex + 1, true);
+                } else {
+                    this.goToChapter(this.currentSlideIndex - 1, true);
                 }
             },
             { passive: false }
         );
 
-        // 2. Fare ile tutup sürükleyerek kaydırma (Drag-to-Pan)
+        // 4. Fare ile tutup sürükleyerek slayt değiştirme (Drag-to-Swipe)
         let startX = 0;
         let startScrollLeft = 0;
+        let lastDx = 0;
+
+        this.viewport.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+        });
 
         this.viewport.addEventListener('pointerdown', (e) => {
             if (e.pointerType !== 'mouse' || e.button !== 0) return;
             this.isDragging = true;
             this.dragMoved = false;
+            this.dragStartSlideIndex = this.currentSlideIndex;
+            this.programmaticScrollUntil = 0;
             startX = e.clientX;
+            lastDx = 0;
             startScrollLeft = this.viewport.scrollLeft;
             this.viewport.classList.add('is-dragging');
         });
@@ -145,20 +259,37 @@ class AdventurePathUI {
         window.addEventListener('pointermove', (e) => {
             if (!this.isDragging) return;
             const dx = e.clientX - startX;
+            lastDx = dx;
             if (Math.abs(dx) > 8) this.dragMoved = true;
             this.viewport.scrollLeft = startScrollLeft - dx;
         });
 
-        window.addEventListener('pointerup', () => {
+        const finishMouseDrag = () => {
             if (!this.isDragging) return;
             this.isDragging = false;
             this.viewport.classList.remove('is-dragging');
+
             if (this.dragMoved) {
+                this.userNavigated = true;
+                const slideWidth = Math.max(1, this.viewport.clientWidth);
+                const threshold = Math.min(120, slideWidth * 0.14);
+                let targetIndex = this.dragStartSlideIndex;
+                if (lastDx <= -threshold) {
+                    targetIndex = this.dragStartSlideIndex + 1;
+                } else if (lastDx >= threshold) {
+                    targetIndex = this.dragStartSlideIndex - 1;
+                }
+                this.goToChapter(targetIndex, true);
+
                 setTimeout(() => {
                     this.dragMoved = false;
                 }, 40);
             }
-        });
+        };
+
+        window.addEventListener('pointerup', finishMouseDrag);
+        window.addEventListener('pointercancel', finishMouseDrag);
+        window.addEventListener('blur', finishMouseDrag);
 
         // Sürükleme sonrası yanlışlıkla göreve tıklamayı engelle
         this.viewport.addEventListener(
@@ -172,123 +303,227 @@ class AdventurePathUI {
             true
         );
 
-        // 3. Sağ / sol yarı saydam kenar okları
-        const panStep = () => Math.max(280, Math.round(this.viewport.clientWidth * 0.72));
-
-        if (this.prevBtn) {
-            this.prevBtn.addEventListener('click', () => {
-                this.viewport.scrollBy({ left: -panStep(), behavior: 'smooth' });
-                setTimeout(() => this.updateEdgeArrows(), 450);
-            });
-        }
-        if (this.nextBtn) {
-            this.nextBtn.addEventListener('click', () => {
-                this.viewport.scrollBy({ left: panStep(), behavior: 'smooth' });
-                setTimeout(() => this.updateEdgeArrows(), 450);
-            });
-        }
-
-        // 4. Klavye yön tuşları
+        // 5. Klavye yön tuşları ile bölüm geçişi
         document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('chapterCheerModal');
+            if (modal && modal.style.display === 'flex') return;
+
             if (e.key === 'ArrowRight') {
-                this.viewport.scrollBy({ left: 260, behavior: 'smooth' });
-                setTimeout(() => this.updateEdgeArrows(), 350);
+                e.preventDefault();
+                this.userNavigated = true;
+                this.goToChapter(this.currentSlideIndex + 1, true);
             } else if (e.key === 'ArrowLeft') {
-                this.viewport.scrollBy({ left: -260, behavior: 'smooth' });
-                setTimeout(() => this.updateEdgeArrows(), 350);
+                e.preventDefault();
+                this.userNavigated = true;
+                this.goToChapter(this.currentSlideIndex - 1, true);
             }
         });
 
-        // 5. Kenar oklarını kaydırma konumuna göre güncelle
-        this.viewport.addEventListener('scroll', () => this.updateEdgeArrows(), { passive: true });
-        this.viewport.addEventListener('scrollend', () => this.updateEdgeArrows(), { passive: true });
+        // 6. Kaydırma konumuna göre aktif bölümü ve okları güncelle
+        this.viewport.addEventListener('scroll', () => this.updateNavigationState(), { passive: true });
+        this.viewport.addEventListener(
+            'scrollend',
+            () => {
+                this.programmaticScrollUntil = 0;
+                this.updateNavigationState();
+            },
+            { passive: true }
+        );
     }
 
-    updateEdgeArrows() {
-        if (!this.viewport) return;
-        const current = this.viewport.scrollLeft;
-        const visibleRight = current + this.viewport.clientWidth;
-        const totalWidth = this.viewport.scrollWidth;
+    goToChapter(index, smooth = true) {
+        if (!this.viewport || !this.slides.length) return;
+        const clamped = Math.max(0, Math.min(this.slides.length - 1, index));
+        this.currentSlideIndex = clamped;
+
+        if (smooth) {
+            this.programmaticScrollUntil = Date.now() + 650;
+            clearTimeout(this.programmaticScrollTimer);
+            this.programmaticScrollTimer = setTimeout(() => {
+                this.programmaticScrollUntil = 0;
+            }, 680);
+        } else {
+            this.programmaticScrollUntil = 0;
+        }
+
+        const targetLeft = clamped * this.viewport.clientWidth;
+        this.viewport.scrollTo({
+            left: targetLeft,
+            behavior: smooth ? 'smooth' : 'auto'
+        });
+
+        this.syncSwitcherUI(clamped);
+    }
+
+    scrollToSlideForNode(node, smooth = false) {
+        if (!node) {
+            this.goToChapter(0, smooth);
+            return;
+        }
+        const parentSlide = node.closest('.panorama-biome');
+        const idx = parentSlide ? this.slides.indexOf(parentSlide) : 0;
+        this.goToChapter(idx >= 0 ? idx : 0, smooth);
+
+        // Mobilde dikey kaydırma varsa yalnızca sahnenin kendi dikey kaydırmasını ayarla
+        if (parentSlide) {
+            const stage = parentSlide.querySelector('.chapter-map-stage');
+            if (stage && stage.scrollHeight > stage.clientHeight + 4) {
+                const stageRect = stage.getBoundingClientRect();
+                const nodeRect = node.getBoundingClientRect();
+                const targetTop = stage.scrollTop + (nodeRect.top - stageRect.top) - (stage.clientHeight - nodeRect.height) / 2;
+                stage.scrollTo({
+                    top: Math.max(0, targetTop),
+                    behavior: smooth ? 'smooth' : 'auto'
+                });
+            }
+        }
+    }
+
+    updateNavigationState() {
+        if (!this.viewport || !this.slides.length) return;
+        if (this.isDragging || Date.now() < this.programmaticScrollUntil) return;
+        const slideWidth = Math.max(1, this.viewport.clientWidth);
+        const computedIndex = Math.max(
+            0,
+            Math.min(this.slides.length - 1, Math.round(this.viewport.scrollLeft / slideWidth))
+        );
+        this.currentSlideIndex = computedIndex;
+        this.syncSwitcherUI(computedIndex);
+    }
+
+    syncSwitcherUI(activeIndex) {
+        this.switcherTabs.forEach((tab, idx) => {
+            const isActive = idx === activeIndex;
+            tab.classList.toggle('is-active', isActive);
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
 
         if (this.prevBtn) {
-            this.prevBtn.classList.toggle('is-hidden', current <= 16);
+            this.prevBtn.classList.toggle('is-hidden', activeIndex <= 0);
         }
         if (this.nextBtn) {
-            this.nextBtn.classList.toggle('is-hidden', visibleRight >= totalWidth - 20);
+            this.nextBtn.classList.toggle('is-hidden', activeIndex >= this.slides.length - 1);
         }
     }
 
-    centerOnNode(node, smooth = true) {
-        if (!this.viewport || !node) return;
-        const vpRect = this.viewport.getBoundingClientRect();
-        const nodeRect = node.getBoundingClientRect();
-        const targetLeft =
-            this.viewport.scrollLeft + (nodeRect.left - vpRect.left) - vpRect.width / 2 + nodeRect.width / 2;
-
-        this.viewport.scrollTo({
-            left: Math.max(0, targetLeft),
-            behavior: smooth ? 'smooth' : 'auto'
+    renderAllChapterRoads() {
+        this.slides.forEach((slide) => {
+            this.renderChapterRoad(slide);
         });
     }
 
-    renderContinuousRoad() {
-        if (!this.roadSvg || !this.worldTrack || this.nodes.length < 2) return;
+    renderChapterRoad(slide) {
+        const canvas = slide.querySelector('.chapter-map-canvas');
+        const svg = slide.querySelector('.chapter-road-svg');
+        if (!canvas || !svg) return;
 
-        const trackRect = this.worldTrack.getBoundingClientRect();
-        const width = Math.max(1, Math.round(this.worldTrack.scrollWidth));
-        const height = Math.max(1, Math.round(trackRect.height));
+        const chapterNodes = Array.from(slide.querySelectorAll('.panorama-node-wrapper'))
+            .sort((a, b) => {
+                const ai = parseInt(a.getAttribute('data-local-index') || '0', 10);
+                const bi = parseInt(b.getAttribute('data-local-index') || '0', 10);
+                return ai - bi;
+            });
 
-        this.roadSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-        this.roadSvg.setAttribute('width', width);
-        this.roadSvg.setAttribute('height', height);
+        if (chapterNodes.length < 2) {
+            svg.innerHTML = '';
+            return;
+        }
 
-        const points = this.nodes.map((wrapper) => {
+        const canvasRect = canvas.getBoundingClientRect();
+        const width = Math.max(1, Math.round(canvas.scrollWidth || canvasRect.width));
+        const height = Math.max(1, Math.round(canvas.scrollHeight || canvasRect.height));
+        if (width <= 1 || height <= 1) return;
+
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('width', width);
+        svg.setAttribute('height', height);
+
+        const points = chapterNodes.map((wrapper) => {
             const target = wrapper.querySelector('.node-badge-circle') || wrapper;
             const rect = target.getBoundingClientRect();
             return {
-                x: rect.left - trackRect.left + rect.width / 2,
-                y: rect.top - trackRect.top + rect.height / 2,
+                x: rect.left - canvasRect.left + rect.width / 2,
+                y: rect.top - canvasRect.top + rect.height / 2,
                 isCompleted: wrapper.classList.contains('is-completed'),
                 isUnlocked: wrapper.classList.contains('is-unlocked') || wrapper.classList.contains('is-active')
             };
         });
 
-        const fullPath = this.buildHorizontalBezierPath(points);
+        const { fullPath, completedPath } = this.buildSnakePathData(points, width);
 
-        const completedPoints = [];
-        for (let i = 0; i < points.length; i++) {
-            if (points[i].isCompleted) {
-                completedPoints.push(points[i]);
-                if (i + 1 < points.length && points[i + 1].isUnlocked && !points[i + 1].isCompleted) {
-                    completedPoints.push(points[i + 1]);
-                }
-            }
-        }
+        svg.innerHTML = '';
+        if (!fullPath) return;
 
-        const completedPath = completedPoints.length >= 2
-            ? this.buildHorizontalBezierPath(completedPoints)
-            : '';
+        this.appendPath(svg, fullPath, 'panorama-road-shadow');
+        this.appendPath(svg, fullPath, 'panorama-road-border');
+        this.appendPath(svg, fullPath, 'panorama-road-surface');
+        this.appendPath(svg, fullPath, 'panorama-road-dashes');
 
-        this.roadSvg.innerHTML = '';
-        this.appendPath(this.roadSvg, fullPath, 'panorama-road-glow');
-        this.appendPath(this.roadSvg, fullPath, 'panorama-road-border');
-        this.appendPath(this.roadSvg, fullPath, 'panorama-road-surface');
-        this.appendPath(this.roadSvg, fullPath, 'panorama-road-dashes');
         if (completedPath) {
-            this.appendPath(this.roadSvg, completedPath, 'panorama-road-completed');
+            this.appendPath(svg, completedPath, 'panorama-road-completed');
+            this.appendPath(svg, completedPath, 'panorama-road-completed-highlight');
         }
     }
 
-    buildHorizontalBezierPath(points) {
-        if (!points.length) return '';
-        let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+    buildSnakePathData(points, canvasWidth) {
+        if (!points || points.length < 2) {
+            return { fullPath: '', completedPath: '' };
+        }
+
+        const rowThreshold = 22;
+        let fullPath = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+        let completedPath = '';
+        let lastCompletedEndIndex = -1;
+        let currentRowDirection = 1;
+
         for (let i = 0; i < points.length - 1; i++) {
             const p1 = points[i];
             const p2 = points[i + 1];
-            const midX = (p1.x + p2.x) / 2;
-            d += ` C ${midX.toFixed(1)} ${p1.y.toFixed(1)}, ${midX.toFixed(1)} ${p2.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+            const prev = i > 0 ? points[i - 1] : null;
+            const dy = p2.y - p1.y;
+
+            let segment = '';
+            if (Math.abs(dy) < rowThreshold) {
+                currentRowDirection = p2.x >= p1.x ? 1 : -1;
+                segment = ` L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+            } else {
+                const dir = (prev && Math.abs(p1.y - prev.y) < rowThreshold)
+                    ? (p1.x >= prev.x ? 1 : -1)
+                    : currentRowDirection;
+
+                const ry = Math.abs(dy) / 2;
+                const edgeMargin = 16;
+                const turnX = dir === 1 ? Math.max(p1.x, p2.x) : Math.min(p1.x, p2.x);
+                const availableSpace = dir === 1
+                    ? (canvasWidth - turnX - edgeMargin)
+                    : (turnX - edgeMargin);
+                const rx = Math.max(12, Math.min(ry, Math.max(12, availableSpace)));
+                const sweepFlag = dir === 1 ? 1 : 0;
+
+                if (Math.abs(turnX - p1.x) > 0.5) {
+                    segment += ` L ${turnX.toFixed(1)} ${p1.y.toFixed(1)}`;
+                }
+                segment += ` A ${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 ${sweepFlag} ${turnX.toFixed(1)} ${p2.y.toFixed(1)}`;
+                if (Math.abs(p2.x - turnX) > 0.5) {
+                    segment += ` L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+                }
+
+                currentRowDirection = -dir;
+            }
+
+            fullPath += segment;
+
+            const isSegmentCompleted = p1.isCompleted && (p2.isCompleted || p2.isUnlocked);
+            if (isSegmentCompleted) {
+                if (lastCompletedEndIndex !== i) {
+                    completedPath += `${completedPath ? ' ' : ''}M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+                }
+                completedPath += segment;
+                lastCompletedEndIndex = i + 1;
+            }
         }
-        return d;
+
+        return { fullPath, completedPath };
     }
 
     appendPath(svg, d, className) {

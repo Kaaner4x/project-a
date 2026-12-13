@@ -93,7 +93,7 @@ class CanvasEngine {
     /**
      * Minik Püskül / Ponpon Çizimi (Canvas üzerinde görüşü kapatmayan, sevimli, tüylü ve zarif mini obje)
      */
-    static drawPuskul(ctx, x, y, angle = 0, scale = 1, color = '#3B82F6', isHappy = false) {
+    static drawPuskul(ctx, x, y, angle = 0, scale = 1, color = '#6A3A9A', isHappy = false) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate((angle * Math.PI) / 180);
@@ -147,10 +147,10 @@ class CanvasEngine {
         ctx.restore();
 
         // Sevimli minik yüz (Ponponun ortasında)
-        ctx.fillStyle = '#0F172A';
+        ctx.fillStyle = '#241A32';
         if (isHappy) {
             // Mutlu kapalı hilal gözler ^^
-            ctx.strokeStyle = '#0F172A';
+            ctx.strokeStyle = '#241A32';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.arc(-3, -1, 1.8, Math.PI, 0);
@@ -181,7 +181,7 @@ class CanvasEngine {
         ctx.fill();
 
         // Gülümseme
-        ctx.strokeStyle = '#0F172A';
+        ctx.strokeStyle = '#241A32';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(0, 1.2, 2.2, 0.2 * Math.PI, 0.8 * Math.PI);
@@ -193,7 +193,7 @@ class CanvasEngine {
     /**
      * drawBrush: drawPuskul ile geriye uyumluluk sağlar
      */
-    static drawBrush(ctx, x, y, angle = 0, scale = 1, color = '#3B82F6', isHappy = false) {
+    static drawBrush(ctx, x, y, angle = 0, scale = 1, color = '#6A3A9A', isHappy = false) {
         CanvasEngine.drawPuskul(ctx, x, y, angle, scale, color, isHappy);
     }
 
@@ -238,15 +238,10 @@ class CanvasEngine {
     /**
      * Pofuduk Bulut Çizimi (Modern, yumuşak, çizgi/kontursuz gerçekçi bulut)
      */
-    static drawCloud(ctx, cx, cy, scale = 1, fill = '#FFFFFF', stroke = null) {
+    static drawCloud(ctx, cx, cy, scale = 1, fill = '#FFFFFF', stroke = '#B8B0C8') {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(scale, scale);
-
-        // Doğal yumuşak bulut gölgesi (Çizim çizgisi yerine yumuşak derinlik)
-        ctx.shadowColor = 'rgba(148, 163, 184, 0.28)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 6;
 
         ctx.fillStyle = fill;
         ctx.beginPath();
@@ -258,17 +253,9 @@ class CanvasEngine {
         ctx.closePath();
         ctx.fill();
 
-        // Üst yumuşak ışık kubbesi (Volumetrik derinlik için)
-        ctx.shadowColor = 'transparent';
-        const grad = ctx.createLinearGradient(0, -35, 0, 30);
-        grad.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
-        grad.addColorStop(1, 'rgba(241, 245, 249, 0.3)');
-        ctx.fillStyle = grad;
-        ctx.fill();
-
         if (stroke) {
             ctx.strokeStyle = stroke;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 2;
             ctx.stroke();
         }
 
@@ -302,16 +289,13 @@ class CanvasEngine {
         }
         ctx.restore();
 
-        // Güneş Gövdesi (Hale ve Merkez)
-        const grad = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, radius);
-        grad.addColorStop(0, '#FEF08A');
-        grad.addColorStop(1, '#FBBF24');
-        ctx.fillStyle = grad;
+        // Güneş Gövdesi (Düz renk, sıfır gradyan)
+        ctx.fillStyle = '#FBBF24';
         ctx.beginPath();
         ctx.arc(0, 0, radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#C25E00';
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
         // Güneşin Sevimli Yüzü
@@ -352,7 +336,7 @@ class ParticleSystem {
         this.particles = [];
     }
 
-    burst(x, y, count = 28, colors = ['#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6']) {
+    burst(x, y, count = 28, colors = ['#6A3A9A', '#FF1A7A', '#0284C7', '#0F9D76', '#F59E0B']) {
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2;
             const speed = 2 + Math.random() * 5.5;

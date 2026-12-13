@@ -283,146 +283,207 @@
             }
         }
 
+        _detectScopeKind(line) {
+            const raw = (line.parts || [])
+                .map((part) => {
+                    if (part.slot) {
+                        const itemId = this.slotValues[part.slot];
+                        const item = itemId ? this.bankMap.get(itemId) : null;
+                        return item ? item.text : '';
+                    }
+                    return part.text || '';
+                })
+                .join(' ');
+            if (/\bfor\b/.test(raw) || /\bin\b/.test(raw) || raw.includes('range(')) {
+                return 'for';
+            }
+            return 'if';
+        }
+
+        _buildScopeTree(lines) {
+            const indexed = lines.map((line, idx) => ({ line, idx, indent: line.indent || 0 }));
+            let cursor = 0;
+
+            const parseLevel = (minIndent) => {
+                const nodes = [];
+                while (cursor < indexed.length && indexed[cursor].indent >= minIndent) {
+                    const current = indexed[cursor];
+                    cursor++;
+
+                    if (cursor < indexed.length && indexed[cursor].indent > current.indent) {
+                        const children = parseLevel(indexed[cursor].indent);
+                        nodes.push({
+                            type: 'scope',
+                            scopeKind: this._detectScopeKind(current.line),
+                            header: current,
+                            children
+                        });
+                    } else {
+                        nodes.push({
+                            type: 'line',
+                            entry: current
+                        });
+                    }
+                }
+                return nodes;
+            };
+
+            return parseLevel(0);
+        }
+
         _renderCode() {
             if (!this.codeEl) return;
             this.codeEl.textContent = '';
 
-            const glossary = window.PythonCodeGlossary;
             const nextEmptySlotId = this._findFirstEmptySlot(null);
+            const tree = this._buildScopeTree(this.level.lines || []);
 
-            (this.level.lines || []).forEach((line, idx) => {
-                const indent = line.indent || 0;
-                const row = document.createElement('div');
-                row.className = `py-code-line ${indent > 0 ? `is-indented py-indent-lvl-${Math.min(indent, 3)}` : ''}`;
-                row.dataset.lineIndex = String(idx);
+            const appendNodes = (nodes, container) => {
+                nodes.forEach((node) => {
+                    if (node.type === 'scope') {
+                        const box = document.createElement('div');
+                        box.className = `py-scope-block py-scope-${node.scopeKind}`;
 
-                const mainRow = document.createElement('div');
-                mainRow.className = 'py-code-line-main';
+                        const headerEl = this._renderLineElement(node.header.line, node.header.idx, nextEmptySlotId, true);
+                        box.appendChild(headerEl);
 
-                const numEl = document.createElement('span');
-                numEl.className = 'py-line-num';
-                numEl.textContent = String(idx + 1);
-                mainRow.appendChild(numEl);
+                        const bodyEl = document.createElement('div');
+                        bodyEl.className = 'py-scope-body';
+                        appendNodes(node.children, bodyEl);
+                        box.appendChild(bodyEl);
 
-                const contentEl = document.createElement('div');
-                contentEl.className = 'py-line-content';
-
-                if (indent > 0) {
-                    const rails = document.createElement('span');
-                    rails.className = 'py-indent-rails';
-                    rails.setAttribute('aria-hidden', 'true');
-                    for (let r = 0; r < indent; r++) {
-                        const rail = document.createElement('span');
-                        rail.className = `py-indent-rail py-rail-${r + 1}`;
-                        rails.appendChild(rail);
-                    }
-                    contentEl.appendChild(rails);
-                }
-
-                (line.parts || []).forEach((part) => {
-                    if (part.slot) {
-                        const slotEl = document.createElement('span');
-                        const itemId = this.slotValues[part.slot];
-                        const item = itemId ? this.bankMap.get(itemId) : null;
-                        const isNext = !item && part.slot === nextEmptySlotId;
-
-                        slotEl.className = `py-slot py-slot-kind-${part.kind || 'action'} ${item ? 'is-filled' : 'is-empty'} ${isNext ? 'is-next-slot' : ''}`;
-                        slotEl.dataset.slotId = part.slot;
-                        slotEl.setAttribute('role', 'button');
-                        slotEl.setAttribute('tabindex', '0');
-
-                        if (item) {
-                            const info = glossary ? glossary.describeToken(item.text) : null;
-                            if (info && info.icon) {
-                                const iconSpan = document.createElement('span');
-                                iconSpan.className = 'py-slot-icon';
-                                iconSpan.setAttribute('aria-hidden', 'true');
-                                iconSpan.textContent = info.icon;
-                                slotEl.appendChild(iconSpan);
-                            }
-                            const txtSpan = document.createElement('span');
-                            txtSpan.textContent = item.text;
-                            slotEl.appendChild(txtSpan);
-
-                            slotEl.title = info && info.label
-                                ? `${info.label} — Çıkarmak için dokun`
-                                : 'Çıkarmak için dokun veya başka yere sürükle';
-                            slotEl.addEventListener('pointerdown', (e) => {
-                                if (e.button !== 0 && e.pointerType === 'mouse') return;
-                                e.preventDefault();
-                                this._startDrag(e, {
-                                    source: 'slot',
-                                    fromSlotId: part.slot,
-                                    itemId: item.id,
-                                    text: item.text,
-                                    kind: item.kind
-                                });
-                            });
-                            slotEl.addEventListener('keydown', (e) => {
-                                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Backspace' || e.key === 'Delete') {
-                                    e.preventDefault();
-                                    this.removeFromSlot(part.slot);
-                                }
-                            });
-                        } else {
-                            const kindIcon = part.kind === 'kw' ? '🟣' : (part.kind === 'cond' || part.kind === 'num' ? '🟠' : '🔵');
-                            const iconEl = document.createElement('span');
-                            iconEl.setAttribute('aria-hidden', 'true');
-                            iconEl.textContent = kindIcon;
-                            const lblEl = document.createElement('span');
-                            lblEl.textContent = part.placeholder || 'boşluk';
-                            slotEl.appendChild(iconEl);
-                            slotEl.appendChild(lblEl);
-
-                            const isSelected = this.selectedSlotId === part.slot;
-                            if (isSelected) slotEl.classList.add('is-drop-hover');
-                            slotEl.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                            slotEl.setAttribute('aria-label', `Boşluk ${part.placeholder || part.slot}: aşağıdan parça seçerek doldur`);
-                            slotEl.title = 'Hedef boşluk olarak seçmek için dokun veya Enter tuşuna bas';
-
-                            const selectSlot = () => {
-                                this.selectedSlotId = this.selectedSlotId === part.slot ? null : part.slot;
-                                this.render(part.slot);
-                            };
-                            slotEl.addEventListener('click', selectSlot);
-                            slotEl.addEventListener('keydown', (e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    selectSlot();
-                                }
-                            });
-                        }
-
-                        contentEl.appendChild(slotEl);
+                        container.appendChild(box);
                     } else {
-                        const span = document.createElement('span');
-                        span.className = `py-tok py-tok-${part.kind || 'punct'}`;
-                        span.textContent = part.text || '';
-                        contentEl.appendChild(span);
+                        const lineEl = this._renderLineElement(node.entry.line, node.entry.idx, nextEmptySlotId, false);
+                        container.appendChild(lineEl);
                     }
                 });
+            };
 
-                const liveBadge = document.createElement('span');
-                liveBadge.className = 'py-live-badge';
-                liveBadge.style.display = 'none';
-                contentEl.appendChild(liveBadge);
+            appendNodes(tree, this.codeEl);
+        }
 
-                mainRow.appendChild(contentEl);
-                row.appendChild(mainRow);
+        _renderLineElement(line, idx, nextEmptySlotId, isScopeHeader) {
+            const glossary = window.PythonCodeGlossary;
+            const indent = line.indent || 0;
+            const row = document.createElement('div');
+            row.className = `py-code-line ${isScopeHeader ? 'py-scope-header' : ''} ${indent > 0 ? 'is-indented' : ''}`.trim();
+            row.dataset.lineIndex = String(idx);
 
-                if (this.showGlossary && glossary) {
-                    const glossText = glossary.describeLine(line, this.slotValues, this.bankMap);
-                    if (glossText) {
-                        const glossEl = document.createElement('div');
-                        glossEl.className = 'py-line-gloss';
-                        glossEl.style.paddingLeft = `${2.2 + indent * 1.45}rem`;
-                        glossEl.textContent = `# ${glossText}`;
-                        row.appendChild(glossEl);
+            const mainRow = document.createElement('div');
+            mainRow.className = 'py-code-line-main';
+
+            const numEl = document.createElement('span');
+            numEl.className = 'py-line-num';
+            numEl.textContent = String(idx + 1);
+            mainRow.appendChild(numEl);
+
+            const contentEl = document.createElement('div');
+            contentEl.className = 'py-line-content';
+
+            (line.parts || []).forEach((part) => {
+                if (part.slot) {
+                    const slotEl = document.createElement('span');
+                    const itemId = this.slotValues[part.slot];
+                    const item = itemId ? this.bankMap.get(itemId) : null;
+                    const isNext = !item && part.slot === nextEmptySlotId;
+
+                    slotEl.className = `py-slot py-slot-kind-${part.kind || 'action'} ${item ? 'is-filled' : 'is-empty'} ${isNext ? 'is-next-slot' : ''}`;
+                    slotEl.dataset.slotId = part.slot;
+                    slotEl.setAttribute('role', 'button');
+                    slotEl.setAttribute('tabindex', '0');
+
+                    if (item) {
+                        const info = glossary ? glossary.describeToken(item.text) : null;
+                        if (info && info.icon) {
+                            const iconSpan = document.createElement('span');
+                            iconSpan.className = 'py-slot-icon';
+                            iconSpan.setAttribute('aria-hidden', 'true');
+                            iconSpan.textContent = info.icon;
+                            slotEl.appendChild(iconSpan);
+                        }
+                        const txtSpan = document.createElement('span');
+                        txtSpan.textContent = item.text;
+                        slotEl.appendChild(txtSpan);
+
+                        slotEl.title = info && info.label
+                            ? `${info.label} — Çıkarmak için dokun`
+                            : 'Çıkarmak için dokun veya başka yere sürükle';
+                        slotEl.addEventListener('pointerdown', (e) => {
+                            if (e.button !== 0 && e.pointerType === 'mouse') return;
+                            e.preventDefault();
+                            this._startDrag(e, {
+                                source: 'slot',
+                                fromSlotId: part.slot,
+                                itemId: item.id,
+                                text: item.text,
+                                kind: item.kind
+                            });
+                        });
+                        slotEl.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Backspace' || e.key === 'Delete') {
+                                e.preventDefault();
+                                this.removeFromSlot(part.slot);
+                            }
+                        });
+                    } else {
+                        const kindIcon = part.kind === 'kw' ? '🟣' : (part.kind === 'cond' || part.kind === 'num' ? '🟠' : '🔵');
+                        const iconEl = document.createElement('span');
+                        iconEl.setAttribute('aria-hidden', 'true');
+                        iconEl.textContent = kindIcon;
+                        const lblEl = document.createElement('span');
+                        lblEl.textContent = part.placeholder || 'boşluk';
+                        slotEl.appendChild(iconEl);
+                        slotEl.appendChild(lblEl);
+
+                        const isSelected = this.selectedSlotId === part.slot;
+                        if (isSelected) slotEl.classList.add('is-drop-hover');
+                        slotEl.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                        slotEl.setAttribute('aria-label', `Boşluk ${part.placeholder || part.slot}: aşağıdan parça seçerek doldur`);
+                        slotEl.title = 'Hedef boşluk olarak seçmek için dokun veya Enter tuşuna bas';
+
+                        const selectSlot = () => {
+                            this.selectedSlotId = this.selectedSlotId === part.slot ? null : part.slot;
+                            this.render(part.slot);
+                        };
+                        slotEl.addEventListener('click', selectSlot);
+                        slotEl.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                selectSlot();
+                            }
+                        });
                     }
-                }
 
-                this.codeEl.appendChild(row);
+                    contentEl.appendChild(slotEl);
+                } else {
+                    const span = document.createElement('span');
+                    span.className = `py-tok py-tok-${part.kind || 'punct'}`;
+                    span.textContent = part.text || '';
+                    contentEl.appendChild(span);
+                }
             });
+
+            const liveBadge = document.createElement('span');
+            liveBadge.className = 'py-live-badge';
+            liveBadge.style.display = 'none';
+            contentEl.appendChild(liveBadge);
+
+            mainRow.appendChild(contentEl);
+            row.appendChild(mainRow);
+
+            if (this.showGlossary && glossary) {
+                const glossText = glossary.describeLine(line, this.slotValues, this.bankMap);
+                if (glossText) {
+                    const glossEl = document.createElement('div');
+                    glossEl.className = 'py-line-gloss';
+                    glossEl.style.paddingLeft = '2.05rem';
+                    glossEl.textContent = `# ${glossText}`;
+                    row.appendChild(glossEl);
+                }
+            }
+
+            return row;
         }
 
         _renderBank() {
