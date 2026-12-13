@@ -38,43 +38,55 @@
 
             const hasAnnouncement = data.announcementText && data.announcementText.trim().length > 0;
             const hasTarget = data.targetEndTask && data.targetEndTask >= (data.targetStartTask || 1);
-            if (!hasAnnouncement && !hasTarget) {
-                slot.classList.add('d-none');
-                return;
-            }
+            const completedCount = Array.isArray(data.completedTaskIds) ? data.completedTaskIds.length : 0;
 
             slot.textContent = '';
             const bar = document.createElement('div');
             bar.className = 'classroom-announcement-bar';
-            bar.style.cssText = 'background:#FFFFFF;border:2px solid #6A3A9A;border-radius:6px;box-shadow:0 2px 0 #4E2776;padding:8px 14px;display:flex;align-items:center;gap:12px;font-size:0.85rem;color:#241A32;';
+            bar.style.cssText = 'background:#FFFFFF;border:2px solid #6A3A9A;border-radius:6px;box-shadow:0 2px 0 #4E2776;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:0.84rem;color:#241A32;';
 
             const textWrap = document.createElement('div');
             textWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
 
-            if (hasAnnouncement) {
-                const ann = document.createElement('span');
-                ann.innerHTML = '<strong>📢 Öğretmen Notu:</strong> ';
-                ann.appendChild(document.createTextNode(data.announcementText));
-                textWrap.appendChild(ann);
-            }
+            const classPill = document.createElement('a');
+            classPill.href = '/Katil';
+            classPill.title = 'Sınıf bilgileri';
+            classPill.style.cssText = 'text-decoration:none;background:#6A3A9A;color:#FFFFFF;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+            classPill.textContent = `🎒 ${data.classroomName || 'Sınıfım'}`;
+            textWrap.appendChild(classPill);
+
+            const progressPill = document.createElement('span');
+            progressPill.style.cssText = 'background:#F4F2F8;color:#241A32;border:1px solid #B8B0C8;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+            progressPill.textContent = `⭐ ${completedCount} / 50`;
+            textWrap.appendChild(progressPill);
+
             if (hasTarget) {
                 const badge = document.createElement('span');
-                badge.style.cssText = 'background:#F4F2F8;color:#6A3A9A;border:1px solid #6A3A9A;font-weight:700;padding:2px 8px;border-radius:4px;';
-                let targetLabel = `🎯 Hedef: Görev ${data.targetStartTask}–${data.targetEndTask}`;
+                badge.style.cssText = 'background:#F4F2F8;color:#6A3A9A;border:1px solid #6A3A9A;font-weight:700;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+                let targetLabel = `🎯 Görev ${data.targetStartTask}–${data.targetEndTask}`;
                 if (data.targetDueDateUtc) {
                     const d = new Date(data.targetDueDateUtc);
                     if (!isNaN(d.getTime())) {
-                        targetLabel += ` (Son: ${d.toLocaleDateString('tr-TR')})`;
+                        targetLabel += ` (${d.toLocaleDateString('tr-TR')})`;
                     }
                 }
                 badge.textContent = targetLabel;
                 textWrap.appendChild(badge);
             }
 
+            if (hasAnnouncement) {
+                const ann = document.createElement('span');
+                const strong = document.createElement('strong');
+                strong.textContent = '📢 ';
+                ann.appendChild(strong);
+                ann.appendChild(document.createTextNode(data.announcementText));
+                textWrap.appendChild(ann);
+            }
+
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
             closeBtn.textContent = '✕';
-            closeBtn.setAttribute('aria-label', 'Duyuruyu gizle');
+            closeBtn.setAttribute('aria-label', 'Ders özetini gizle');
             closeBtn.style.cssText = 'border:none;background:transparent;font-weight:800;color:#6A5A7A;cursor:pointer;padding:0 4px;';
             closeBtn.addEventListener('click', () => slot.classList.add('d-none'));
 

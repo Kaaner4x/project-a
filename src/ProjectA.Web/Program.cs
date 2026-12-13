@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -9,6 +11,7 @@ using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Data.Repositories.InMemory;
 using ProjectA.Data.Repositories.Sqlite;
 using ProjectA.Data.Sqlite;
+using ProjectA.Web.Configuration;
 using ProjectA.Web.HealthChecks;
 using ProjectA.Web.Middleware;
 using ProjectA.Services.Abstractions;
@@ -19,6 +22,8 @@ if (args.Contains("--test"))
     ProjectA.Web.Tests.TestRunner.RunAllTests();
     return;
 }
+
+DotEnvLoader.LoadIfPresent();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,6 +49,7 @@ builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
 builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
 
 // 2. Business Services Layer
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ICurriculumService, CurriculumService>();
 builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
 builder.Services.AddSingleton<IClassroomService, ClassroomService>();
@@ -70,6 +76,31 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LogoutPath = "/Ogretmen/Cikis";
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                var idClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(idClaim, out int teacherId))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                var authService = context.HttpContext.RequestServices.GetRequiredService<ITeacherAuthService>();
+                var teacher = authService.GetById(teacherId);
+                var cookieStamp = context.Principal?.FindFirstValue("SecurityStamp") ?? string.Empty;
+
+                if (teacher == null ||
+                    (!string.IsNullOrEmpty(teacher.SecurityStamp) &&
+                     !string.Equals(cookieStamp, teacher.SecurityStamp, StringComparison.Ordinal)))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            }
+        };
     });
 
 builder.Services.AddRateLimiter(options =>

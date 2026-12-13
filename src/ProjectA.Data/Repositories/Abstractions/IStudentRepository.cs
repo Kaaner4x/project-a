@@ -10,5 +10,6 @@ public interface IStudentRepository
     Student Create(Student student);
     void TouchLastActive(int studentId, DateTime utcNow);
     void UpdatePinHash(int studentId, string pinHash);
+    bool UpdateFullName(int studentId, int classroomId, string newFullName);
     bool Delete(int studentId, int classroomId);
 }

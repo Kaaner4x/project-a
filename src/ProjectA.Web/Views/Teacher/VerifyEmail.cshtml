@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "E-Posta Doğrulama - Püskül";
+    var email = ViewData["Email"] as string ?? string.Empty;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-5">
+    <div class="auth-card mx-auto">
+        <div class="text-center mb-4">
+            <div class="auth-icon-badge mx-auto mb-3">✉️</div>
+            <h1 class="h3 fw-bold mb-1">E-Posta Doğrulama</h1>
+            @if (!string.IsNullOrWhiteSpace(email))
+            {
+                <p class="text-muted small mb-0"><strong>@email</strong></p>
+            }
+        </div>
+
+        @if (TempData["VerifyInfo"] is string info && !string.IsNullOrWhiteSpace(info))
+        {
+            <div class="alert alert-info py-2 small fw-semibold" role="status">@info</div>
+        }
+        @if (TempData["DevVerificationCode"] is string devCode && !string.IsNullOrWhiteSpace(devCode))
+        {
+            <div class="alert alert-warning py-2 small fw-semibold" role="status">
+                Lokal test kodu (SMTP kapalı): <strong class="fs-6">@devCode</strong>
+            </div>
+        }
+        @if (TempData["VerifyError"] is string tempErr && !string.IsNullOrWhiteSpace(tempErr))
+        {
+            <div class="alert alert-danger py-2 small fw-semibold" role="alert">@tempErr</div>
+        }
+        @if (ViewData["Error"] is string err && !string.IsNullOrWhiteSpace(err))
+        {
+            <div class="alert alert-danger py-2 small fw-semibold" role="alert">@err</div>
+        }
+
+        <form method="post" action="/Ogretmen/Dogrula">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label for="verifyEmailInput" class="form-label fw-bold small">E-Posta</label>
+                <input id="verifyEmailInput" name="email" type="email" value="@email" required autocomplete="email"
+                       class="form-control form-control-lg" placeholder="ayse@okul.edu.tr" />
+            </div>
+            <div class="mb-4">
+                <label for="verifyCodeInput" class="form-label fw-bold small">6 Haneli Doğrulama Kodu</label>
+                <input id="verifyCodeInput" name="code" type="text" inputmode="numeric" pattern="\d{6}" required minlength="6" maxlength="6"
+                       autocomplete="one-time-code" class="form-control form-control-lg text-center fw-bold fs-4" placeholder="123456" />
+            </div>
+            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Doğrula ve Giriş Yap</button>
+        </form>
+
+        <form method="post" action="/Ogretmen/KodTekrarGonder" class="text-center mt-3 pt-3 border-top">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="email" value="@email" />
+            <button type="submit" class="btn btn-link btn-sm fw-bold text-decoration-none p-0">Kodu Tekrar Gönder</button>
+        </form>
+    </div>
+</div>

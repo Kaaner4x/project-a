@@ -16,3 +16,13 @@ services:
         value: /app/App_Data/puskul.db
       - key: PUSKUL_KEYS_PATH
         value: /app/App_Data/keys
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

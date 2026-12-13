@@ -51,6 +51,19 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                     FullName TEXT NOT NULL,
                     Email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     PasswordHash TEXT NOT NULL,
+                    EmailVerified INTEGER NOT NULL DEFAULT 0,
+                    VerificationCodeHash TEXT NOT NULL DEFAULT '',
+                    VerificationExpiresAtUtc TEXT NULL,
+                    RequireLoginCode INTEGER NOT NULL DEFAULT 1,
+                    SecurityStamp TEXT NOT NULL DEFAULT '',
+                    LastLoginAtUtc TEXT NULL,
+                    LoginCodeHash TEXT NOT NULL DEFAULT '',
+                    LoginCodeExpiresAtUtc TEXT NULL,
+                    PendingEmail TEXT NOT NULL DEFAULT '',
+                    PendingEmailCodeHash TEXT NOT NULL DEFAULT '',
+                    PendingEmailExpiresAtUtc TEXT NULL,
+                    ResetCodeHash TEXT NOT NULL DEFAULT '',
+                    ResetCodeExpiresAtUtc TEXT NULL,
                     CreatedAtUtc TEXT NOT NULL
                 );
 
@@ -105,9 +118,47 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                 );
                 """;
             cmd.ExecuteNonQuery();
+            EnsureTeacherColumns(conn);
             EnsureClassroomColumns(conn);
             EnsureStudentColumns(conn);
             _initialized = true;
+        }
+    }
+
+    private static void EnsureTeacherColumns(SqliteConnection conn)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = conn.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(Teachers);";
+            using var r = info.ExecuteReader();
+            while (r.Read()) existing.Add(r.GetString(1));
+        }
+
+        // Legacy teachers created before email verification stay verified (DEFAULT 1)
+        var migrations = new (string Column, string Sql)[]
+        {
+            ("EmailVerified", "ALTER TABLE Teachers ADD COLUMN EmailVerified INTEGER NOT NULL DEFAULT 1;"),
+            ("VerificationCodeHash", "ALTER TABLE Teachers ADD COLUMN VerificationCodeHash TEXT NOT NULL DEFAULT '';"),
+            ("VerificationExpiresAtUtc", "ALTER TABLE Teachers ADD COLUMN VerificationExpiresAtUtc TEXT NULL;"),
+            ("RequireLoginCode", "ALTER TABLE Teachers ADD COLUMN RequireLoginCode INTEGER NOT NULL DEFAULT 1;"),
+            ("SecurityStamp", "ALTER TABLE Teachers ADD COLUMN SecurityStamp TEXT NOT NULL DEFAULT '';"),
+            ("LastLoginAtUtc", "ALTER TABLE Teachers ADD COLUMN LastLoginAtUtc TEXT NULL;"),
+            ("LoginCodeHash", "ALTER TABLE Teachers ADD COLUMN LoginCodeHash TEXT NOT NULL DEFAULT '';"),
+            ("LoginCodeExpiresAtUtc", "ALTER TABLE Teachers ADD COLUMN LoginCodeExpiresAtUtc TEXT NULL;"),
+            ("PendingEmail", "ALTER TABLE Teachers ADD COLUMN PendingEmail TEXT NOT NULL DEFAULT '';"),
+            ("PendingEmailCodeHash", "ALTER TABLE Teachers ADD COLUMN PendingEmailCodeHash TEXT NOT NULL DEFAULT '';"),
+            ("PendingEmailExpiresAtUtc", "ALTER TABLE Teachers ADD COLUMN PendingEmailExpiresAtUtc TEXT NULL;"),
+            ("ResetCodeHash", "ALTER TABLE Teachers ADD COLUMN ResetCodeHash TEXT NOT NULL DEFAULT '';"),
+            ("ResetCodeExpiresAtUtc", "ALTER TABLE Teachers ADD COLUMN ResetCodeExpiresAtUtc TEXT NULL;")
+        };
+
+        foreach (var (col, sql) in migrations)
+        {
+            if (existing.Contains(col)) continue;
+            using var alter = conn.CreateCommand();
+            alter.CommandText = sql;
+            alter.ExecuteNonQuery();
         }
     }
 

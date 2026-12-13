@@ -1,0 +1,192 @@
+@model ProjectA.Domain.Entities.Teacher
+@{
+    ViewData["Title"] = "Hesap ve Güvenlik Ayarları - Püskül";
+    var trZone = TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "Türkiye Saati", "TRT");
+    string lastLoginText = Model.LastLoginAtUtc.HasValue
+        ? TimeZoneInfo.ConvertTimeFromUtc(Model.LastLoginAtUtc.Value, trZone).ToString("dd.MM.yyyy HH:mm")
+        : "İlk oturum";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <a href="/Ogretmen/Panel" class="small fw-bold text-decoration-none">◀ Öğretmen Paneline Dön</a>
+            <h1 class="h3 fw-bold mb-0 mt-1">⚙️ Hesap &amp; Güvenlik Ayarları</h1>
+        </div>
+        <div class="small text-muted fw-semibold">
+            Son giriş: <strong>@lastLoginText</strong>
+        </div>
+    </div>
+
+    @if (TempData["SettingsError"] is string err && !string.IsNullOrWhiteSpace(err))
+    {
+        <div class="alert alert-danger fw-semibold" role="alert">@err</div>
+    }
+    @if (TempData["SettingsSuccess"] is string ok && !string.IsNullOrWhiteSpace(ok))
+    {
+        <div class="alert alert-success fw-semibold" role="status">@ok</div>
+    }
+    @if (TempData["DevEmailChangeCode"] is string devCode && !string.IsNullOrWhiteSpace(devCode))
+    {
+        <div class="alert alert-warning fw-semibold" role="status">
+            Lokal test e-posta onay kodu (SMTP kapalı): <strong class="fs-5">@devCode</strong>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- 1. Profil Bilgileri -->
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-3">👤 Profil Bilgileri</h2>
+                <form method="post" action="/Ogretmen/Ayarlar/Profil">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="profileFullName" class="form-label small fw-bold">Ad Soyad</label>
+                        <input id="profileFullName" name="fullName" type="text" value="@Model.FullName" required minlength="2" maxlength="80" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Kayıtlı E-Posta</label>
+                        <input type="email" value="@Model.Email" disabled class="form-control bg-light" />
+                    </div>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Profili Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. Giriş 2FA Ayarı -->
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 fw-bold mb-0">🔐 Girişte E-Posta Kodu (2FA)</h2>
+                    @if (Model.RequireLoginCode)
+                    {
+                        <span class="badge bg-success">Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Kapalı</span>
+                    }
+                </div>
+                <p class="small text-muted mb-3">
+                    Aktifken her girişte kayıtlı e-posta adresinize 6 haneli tek kullanımlık doğrulama kodu gönderilir.
+                </p>
+                <form method="post" action="/Ogretmen/Ayarlar/GirisDogrulama">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requireLoginCode" value="@(Model.RequireLoginCode ? "false" : "true")" />
+                    <div class="mb-3">
+                        <label for="twoFaCurrentPwd" class="form-label small fw-bold">Onay için Mevcut Şifre</label>
+                        <input id="twoFaCurrentPwd" name="currentPassword" type="password" required minlength="6" autocomplete="current-password" class="form-control" placeholder="••••••" />
+                    </div>
+                    @if (Model.RequireLoginCode)
+                    {
+                        <button type="submit" class="btn btn-outline-secondary fw-bold px-4">Giriş Kodunu Kapat</button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary fw-bold px-4">Giriş Kodunu Etkinleştir</button>
+                    }
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Şifre Değiştir -->
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-2">🔑 Şifre Değiştir</h2>
+                <p class="small text-muted mb-3">Şifre değiştirildiğinde diğer cihazlardaki tüm aktif oturumlar otomatik kapatılır.</p>
+                <form method="post" action="/Ogretmen/Ayarlar/Sifre">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label for="pwdCurrent" class="form-label small fw-bold">Mevcut Şifre</label>
+                        <input id="pwdCurrent" name="currentPassword" type="password" required minlength="6" autocomplete="current-password" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="pwdNew" class="form-label small fw-bold">Yeni Şifre</label>
+                        <input id="pwdNew" name="newPassword" type="password" required minlength="6" maxlength="128" autocomplete="new-password" class="form-control" placeholder="En az 6 karakter" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="pwdConfirm" class="form-label small fw-bold">Yeni Şifre (Tekrar)</label>
+                        <input id="pwdConfirm" name="confirmPassword" type="password" required minlength="6" maxlength="128" autocomplete="new-password" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Şifreyi Güncelle</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. E-Posta Değiştir (2 Adımlı) -->
+        <div class="col-lg-6">
+            <div class="teacher-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-2">✉️ E-Posta Değiştir</h2>
+                <p class="small text-muted mb-3">Yeni e-posta adresiniz 6 haneli kodla doğrulanana kadar mevcut adresiniz geçerli kalır.</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.PendingEmail))
+                {
+                    <div class="alert alert-info py-2 small mb-3">
+                        Onay bekleyen yeni adres: <strong>@Model.PendingEmail</strong>
+                    </div>
+                    <form method="post" action="/Ogretmen/Ayarlar/EpostaOnayla" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label for="pendingEmailCode" class="form-label small fw-bold">Yeni E-Postaya Gelen 6 Haneli Kod</label>
+                            <input id="pendingEmailCode" name="code" type="text" inputmode="numeric" pattern="\d{6}" required minlength="6" maxlength="6"
+                                   autocomplete="one-time-code" class="form-control text-center fw-bold fs-5" placeholder="123456" />
+                        </div>
+                        <button type="submit" class="btn btn-success fw-bold px-4">Yeni E-Postayı Onayla</button>
+                    </form>
+                    <form method="post" action="/Ogretmen/Ayarlar/EpostaIptal">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-link btn-sm text-danger fw-bold p-0 text-decoration-none">Değişikliği İptal Et</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" action="/Ogretmen/Ayarlar/EpostaIstegi">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label for="newEmailInput" class="form-label small fw-bold">Yeni E-Posta Adresi</label>
+                            <input id="newEmailInput" name="newEmail" type="email" required maxlength="120" class="form-control" placeholder="yeni@okul.edu.tr" />
+                        </div>
+                        <div class="mb-3">
+                            <label for="emailCurrentPwd" class="form-label small fw-bold">Onay için Mevcut Şifre</label>
+                            <input id="emailCurrentPwd" name="currentPassword" type="password" required minlength="6" autocomplete="current-password" class="form-control" />
+                        </div>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">Onay Kodu Gönder</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <!-- 5. Oturum Güvenliği & KVKK Hesap Silme -->
+        <div class="col-12">
+            <div class="teacher-card p-4 border-danger">
+                <h2 class="h5 fw-bold mb-3">🛡️ Oturum Güvenliği ve Hesap Yönetimi</h2>
+                <div class="row g-4 align-items-start">
+                    <div class="col-md-6">
+                        <div class="fw-bold small mb-1">Tüm Cihazlardan Çıkış</div>
+                        <p class="small text-muted mb-3">Açık unuttuğunuz okul bilgisayarları dahil tüm cihazlardaki oturumları anında geçersiz kılar.</p>
+                        <form method="post" action="/Ogretmen/TumCihazlardanCikis" data-confirm-message="Tüm cihazlardaki oturumlarınız sonlandırılacak. Devam edilsin mi?">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger fw-bold px-4">Tüm Cihazlardan Çıkış Yap</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="fw-bold small text-danger mb-1">KVKK — Hesabı Kalıcı Olarak Sil</div>
+                        <p class="small text-muted mb-2">Hesabınız, tüm sınıflarınız ve öğrencilerin ilerleme kayıtları geri alınamaz şekilde silinir.</p>
+                        <form method="post" action="/Ogretmen/HesapSil" data-confirm-message="Eğitmen hesabınız ve tüm sınıflarınız kalıcı olarak silinecek. Emin misiniz?" class="d-flex flex-wrap gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input name="currentPassword" type="password" required minlength="6" autocomplete="current-password"
+                                   class="form-control form-control-sm" style="max-width: 220px;" placeholder="Onay için mevcut şifre" aria-label="Onay için mevcut şifre" />
+                            <button type="submit" class="btn btn-danger btn-sm fw-bold px-3">Hesabı Kalıcı Sil</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/teacher-actions.js" asp-append-version="true"></script>
+}

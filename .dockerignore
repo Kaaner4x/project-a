@@ -18,3 +18,5 @@ notes.txt
 *.user
 *.suo
 *.env
+.env
+.env.*

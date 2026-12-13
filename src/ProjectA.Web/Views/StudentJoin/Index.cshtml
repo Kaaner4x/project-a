@@ -50,7 +50,7 @@
                        pattern="[A-Za-z0-9çğıöşüÇĞİÖŞÜ _.\-]{2,40}"
                        class="form-control form-control-lg rounded-3" placeholder="Örn. zeynep_kodcu" autocomplete="username" />
             </div>
-            <div class="mb-3">
+            <div class="mb-4">
                 <label for="gradeInput" class="form-label fw-bold small">Sınıf</label>
                 @{
                     var selectedGrade = ViewData["GradeSection"] as string ?? string.Empty;
@@ -63,11 +63,6 @@
                         <option value="@label" selected="@(selectedGrade == label)">@label</option>
                     }
                 </select>
-            </div>
-            <div class="mb-4">
-                <label for="pinInput" class="form-label fw-bold small">4 Haneli PIN</label>
-                <input id="pinInput" name="pin" type="password" inputmode="numeric" pattern="\d{4}" required minlength="4" maxlength="4"
-                       class="form-control form-control-lg rounded-3 text-center fw-bold" placeholder="••••" autocomplete="off" />
             </div>
             <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">🚀 Katıl</button>
         </form>

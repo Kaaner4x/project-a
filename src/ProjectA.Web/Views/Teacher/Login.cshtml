@@ -12,6 +12,10 @@
             <h1 class="h3 fw-bold mb-0">Öğretmen Girişi</h1>
         </div>
 
+        @if (TempData["LoginInfo"] is string info && !string.IsNullOrWhiteSpace(info))
+        {
+            <div class="alert alert-success py-2 small fw-semibold" role="status">@info</div>
+        }
         @if (ViewData["Error"] is string err && !string.IsNullOrWhiteSpace(err))
         {
             <div class="alert alert-danger py-2 small fw-semibold" role="alert">@err</div>
@@ -30,7 +34,8 @@
             <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Giriş Yap</button>
         </form>
 
-        <div class="text-center mt-3 pt-3 border-top small">
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top small">
+            <a href="/Ogretmen/SifremiUnuttum" class="fw-bold text-decoration-none text-muted">Şifremi Unuttum</a>
             <a href="/Ogretmen/Kayit" class="fw-bold text-decoration-none">Hesap Oluştur</a>
         </div>
     </div>

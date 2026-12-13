@@ -10,6 +10,7 @@ public interface IClassroomService
     bool UpdatePacing(int classroomId, int teacherId, int maxUnlockedChapter);
     ServiceResult<bool> UpdateSettings(int classroomId, int teacherId, ClassroomSettingsInputDto settings);
     ServiceResult<string> RegenerateJoinCode(int classroomId, int teacherId);
+    ServiceResult<string> RenameStudent(int classroomId, int studentId, int teacherId, string newFullName);
     bool RemoveStudent(int classroomId, int studentId, int teacherId);
     bool ResetStudentProgress(int classroomId, int studentId, int teacherId);
     bool DeleteClassroom(int classroomId, int teacherId);

@@ -33,24 +33,81 @@ public static class LmsTests
             var analyticsService = new ClassroomAnalyticsService(classroomRepo, teacherRepo, studentRepo, progressRepo, taskRepo);
             var exportService = new ReportExportService();
 
-            // 1. Teacher Registration & Authentication
-            var reg1 = authService.Register("Ayşe Yılmaz", "ayse@okul.edu.tr", "GucluSifre123");
-            assert(reg1.Success && reg1.Data != null && reg1.Data.Id > 0, "LMS: Teacher registration succeeds");
+            // 1. Teacher Registration, 6-Digit Email Verification, Login 2FA & Account Security
+            var reg1 = authService.RegisterAsync("Ayşe Yılmaz", "ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
+            assert(reg1.Success && reg1.Data != null && reg1.Data.Teacher.Id > 0 && !string.IsNullOrEmpty(reg1.Data.DevVerificationCode), "LMS: Teacher registration succeeds and generates 6-digit verification code");
 
-            var regDup = authService.Register("Başka Öğretmen", "AYSE@okul.edu.tr", "Sifre456");
-            assert(!regDup.Success, "LMS: Duplicate teacher email is rejected (case-insensitive)");
+            var authBeforeVerify = authService.Authenticate("ayse@okul.edu.tr", "GucluSifre123", out bool needsVerify);
+            assert(!authBeforeVerify.Success && needsVerify, "LMS: Unverified teacher is blocked from login until email is verified");
 
-            var authOk = authService.Authenticate("ayse@okul.edu.tr", "GucluSifre123");
-            assert(authOk.Success && authOk.Data?.Id == reg1.Data!.Id, "LMS: Teacher authentication succeeds with valid password");
+            var verifyWrong = authService.VerifyEmail("ayse@okul.edu.tr", "000000");
+            assert(!verifyWrong.Success, "LMS: Wrong 6-digit verification code is rejected");
 
-            var authFail = authService.Authenticate("ayse@okul.edu.tr", "YanlisSifre");
+            var verifyOk = authService.VerifyEmail("ayse@okul.edu.tr", reg1.Data!.DevVerificationCode!);
+            assert(verifyOk.Success && verifyOk.Data != null && verifyOk.Data.EmailVerified, "LMS: Valid 6-digit verification code marks teacher email verified");
+
+            var regDup = authService.RegisterAsync("Başka Öğretmen", "AYSE@okul.edu.tr", "Sifre456").GetAwaiter().GetResult();
+            assert(!regDup.Success, "LMS: Duplicate verified teacher email is rejected (case-insensitive)");
+
+            // Login 2FA default enabled
+            var login2Fa = authService.BeginLoginAsync("ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
+            assert(login2Fa.Success && login2Fa.Data != null && login2Fa.Data.RequiresLoginCode && !string.IsNullOrEmpty(login2Fa.Data.DevCode), "Security: Verified teacher login requires 6-digit 2FA code by default");
+            assert(!authService.VerifyLoginCode("ayse@okul.edu.tr", "000000").Success, "Security: Wrong 2FA login code is rejected");
+            var login2FaOk = authService.VerifyLoginCode("ayse@okul.edu.tr", login2Fa.Data!.DevCode!);
+            assert(login2FaOk.Success && login2FaOk.Data != null && login2FaOk.Data.LastLoginAtUtc.HasValue, "Security: Valid 2FA login code completes login and updates LastLoginAtUtc");
+
+            // Toggle Login 2FA requires current password
+            assert(!authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "YanlisSifre", false).Success, "Security: Disabling 2FA requires valid current password");
+            assert(authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "GucluSifre123", false).Success, "Security: Teacher can disable 2FA with valid current password");
+            var loginDirect = authService.BeginLoginAsync("ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
+            assert(loginDirect.Success && loginDirect.Data != null && !loginDirect.Data.RequiresLoginCode, "Security: Login skips 2FA when teacher opted out");
+
+            // Profile update
+            var profRes = authService.UpdateProfile(reg1.Data.Teacher.Id, "Ayşe Yılmaz Öğretmen");
+            assert(profRes.Success && profRes.Data?.FullName == "Ayşe Yılmaz Öğretmen", "LMS: Teacher can update FullName");
+
+            // Password change rotates SecurityStamp
+            string stampBeforePwd = authService.GetById(reg1.Data.Teacher.Id)!.SecurityStamp;
+            assert(!authService.ChangePassword(reg1.Data.Teacher.Id, "YanlisSifre", "YeniSifre456").Success, "Security: ChangePassword rejects wrong current password");
+            var pwdRes = authService.ChangePassword(reg1.Data.Teacher.Id, "GucluSifre123", "YeniSifre456");
+            assert(pwdRes.Success && pwdRes.Data != null && pwdRes.Data.SecurityStamp != stampBeforePwd, "Security: ChangePassword rotates SecurityStamp");
+
+            // 2-step email change keeps old email until verified
+            assert(!authService.RequestEmailChangeAsync(reg1.Data.Teacher.Id, "YanlisSifre", "yeni@okul.edu.tr").GetAwaiter().GetResult().Success, "Security: RequestEmailChange rejects wrong current password");
+            var emailReq = authService.RequestEmailChangeAsync(reg1.Data.Teacher.Id, "YeniSifre456", "ayse.yeni@okul.edu.tr").GetAwaiter().GetResult();
+            assert(emailReq.Success && emailReq.Data != null && !string.IsNullOrEmpty(emailReq.Data.DevVerificationCode), "Security: 2-step email change sends code to new email");
+            assert(authService.GetById(reg1.Data.Teacher.Id)!.Email == "ayse@okul.edu.tr", "Security: Email remains unchanged until 6-digit code is confirmed");
+            assert(!authService.ConfirmEmailChange(reg1.Data.Teacher.Id, "000000").Success, "Security: Wrong email-change code is rejected");
+            var emailConf = authService.ConfirmEmailChange(reg1.Data.Teacher.Id, emailReq.Data!.DevVerificationCode!);
+            assert(emailConf.Success && emailConf.Data?.Email == "ayse.yeni@okul.edu.tr", "Security: ConfirmEmailChange updates email and rotates stamp");
+
+            // Password reset flow
+            var resetUnknown = authService.RequestPasswordResetAsync("yok@okul.edu.tr").GetAwaiter().GetResult();
+            assert(resetUnknown.Success && resetUnknown.Data == null, "Security: Password reset does not leak unknown email");
+            var resetReq = authService.RequestPasswordResetAsync("ayse.yeni@okul.edu.tr").GetAwaiter().GetResult();
+            assert(resetReq.Success && resetReq.Data != null && !string.IsNullOrEmpty(resetReq.Data.DevVerificationCode), "Security: Password reset generates 6-digit code");
+            string stampBeforeReset = authService.GetById(reg1.Data.Teacher.Id)!.SecurityStamp;
+            assert(!authService.CompletePasswordReset("ayse.yeni@okul.edu.tr", "000000", "SifirSifre99").Success, "Security: Wrong password reset code rejected");
+            assert(authService.CompletePasswordReset("ayse.yeni@okul.edu.tr", resetReq.Data!.DevVerificationCode!, "SifirSifre99").Success, "Security: Valid password reset updates password");
+            assert(authService.GetById(reg1.Data.Teacher.Id)!.SecurityStamp != stampBeforeReset, "Security: Password reset rotates SecurityStamp");
+
+            // Sign out all devices rotates SecurityStamp
+            string stampBeforeSignOut = authService.GetById(reg1.Data.Teacher.Id)!.SecurityStamp;
+            var signOutAll = authService.SignOutAllDevices(reg1.Data.Teacher.Id);
+            assert(signOutAll.Success && signOutAll.Data != stampBeforeSignOut, "Security: SignOutAllDevices rotates SecurityStamp");
+
+            var authOk = authService.Authenticate("ayse.yeni@okul.edu.tr", "SifirSifre99", out bool needsVerifyAfter);
+            assert(authOk.Success && !needsVerifyAfter && authOk.Data?.Id == reg1.Data.Teacher.Id, "LMS: Verified teacher authentication succeeds with reset password");
+
+            var authFail = authService.Authenticate("ayse.yeni@okul.edu.tr", "YanlisSifre", out _);
             assert(!authFail.Success, "LMS: Teacher authentication rejects invalid password");
 
-            var reg2 = authService.Register("Mehmet Demir", "mehmet@okul.edu.tr", "Sifre789");
+            var reg2 = authService.RegisterAsync("Mehmet Demir", "mehmet@okul.edu.tr", "Sifre789").GetAwaiter().GetResult();
             assert(reg2.Success && reg2.Data != null, "LMS: Second teacher registration succeeds");
+            assert(authService.VerifyEmail("mehmet@okul.edu.tr", reg2.Data!.DevVerificationCode!).Success, "LMS: Second teacher email verified");
 
-            int teacher1Id = reg1.Data!.Id;
-            int teacher2Id = reg2.Data!.Id;
+            int teacher1Id = reg1.Data.Teacher.Id;
+            int teacher2Id = reg2.Data.Teacher.Id;
 
             // 2. Classroom Creation, Pacing & Ownership Isolation
             var clsRes = classroomService.CreateClassroom(teacher1Id, "5-A Python Kodlama", maxUnlockedChapter: 2);
@@ -64,29 +121,23 @@ public static class LmsTests
             assert(classroomService.UpdatePacing(classroom.Id, teacher1Id, 1), "LMS: Owner can update pacing to Chapter 1");
             assert(classroomService.GetOwnedClassroom(classroom.Id, teacher1Id)?.MaxUnlockedChapter == 1, "LMS: Updated pacing persisted");
 
-            // 3. Student Join & Resume (KVKK-friendly username whitelist + 1..12 grade + 4-digit PIN)
-            var joinBad = studentService.JoinOrResume("PSK-0000", "ali_kodcu", "5. Sınıf", "1453");
+            // 3. Student Join & Resume (Minimum-info: JoinCode + Username whitelist + 1..12 grade, no PIN)
+            var joinBad = studentService.JoinOrResume("PSK-0000", "ali_kodcu", "5. Sınıf");
             assert(!joinBad.Success, "LMS: Invalid classroom code rejected");
 
-            var joinXss = studentService.JoinOrResume(classroom.JoinCode, "');alert(1);//", "5. Sınıf", "1453");
+            var joinXss = studentService.JoinOrResume(classroom.JoinCode, "');alert(1);//", "5. Sınıf");
             assert(!joinXss.Success, "Security P0: XSS single-quote username rejected by whitelist");
 
-            var joinBadPin = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf", "12");
-            assert(!joinBadPin.Success, "Security P1: Non-4-digit PIN rejected");
-
-            var joinBadGrade = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "13. Sınıf", "1453");
+            var joinBadGrade = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "13. Sınıf");
             assert(!joinBadGrade.Success, "LMS: Out-of-range grade level (13. Sınıf) rejected");
 
-            var join1 = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf", "1453");
-            assert(join1.Success && join1.Data != null && !join1.Data.IsReturningStudent, "LMS: First student joins cleanly with PIN");
+            var join1 = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf");
+            assert(join1.Success && join1.Data != null && !join1.Data.IsReturningStudent, "LMS: First student joins cleanly with minimum info");
 
-            var joinWrongPin = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf", "9999");
-            assert(!joinWrongPin.Success, "Security P1: Wrong PIN blocks student account takeover");
+            var joinResume = studentService.JoinOrResume(classroom.JoinCode.ToLowerInvariant(), "ALI_KODCU", "5");
+            assert(joinResume.Success && joinResume.Data != null && joinResume.Data.IsReturningStudent && joinResume.Data.StudentId == join1.Data!.StudentId, "LMS: Returning student resumes same record");
 
-            var joinResume = studentService.JoinOrResume(classroom.JoinCode.ToLowerInvariant(), "ALI_KODCU", "5", "1453");
-            assert(joinResume.Success && joinResume.Data != null && joinResume.Data.IsReturningStudent && joinResume.Data.StudentId == join1.Data!.StudentId, "LMS: Returning student resumes same record with valid PIN");
-
-            var join2 = studentService.JoinOrResume(classroom.JoinCode, "zeynep_py", "5. Sınıf", "2026");
+            var join2 = studentService.JoinOrResume(classroom.JoinCode, "zeynep_py", "5. Sınıf");
             assert(join2.Success && join2.Data != null && join2.Data.StudentId != join1.Data!.StudentId, "LMS: Second student gets separate record");
 
             int aliId = join1.Data!.StudentId;
@@ -166,9 +217,9 @@ public static class LmsTests
             });
             assert(setRes.Success, "LMS: Classroom settings (announcement, target, join lock, leaderboard) saved");
 
-            var joinWhileClosed = studentService.JoinOrResume(classroom.JoinCode, "yeni_ogrenci", "5. Sınıf", "1111");
+            var joinWhileClosed = studentService.JoinOrResume(classroom.JoinCode, "yeni_ogrenci", "5. Sınıf");
             assert(!joinWhileClosed.Success, "LMS: New student blocked when IsJoinOpen is false");
-            var existingWhileClosed = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf", "1453");
+            var existingWhileClosed = studentService.JoinOrResume(classroom.JoinCode, "ali_kodcu", "5. Sınıf");
             assert(existingWhileClosed.Success && existingWhileClosed.Data!.AnnouncementText == "Bugün if girintisine dikkat!", "LMS: Existing student can resume when join is closed and receives announcement");
 
             var updatedReport = analyticsService.BuildClassroomReport(classroom.Id, teacher1Id)!;
@@ -188,21 +239,37 @@ public static class LmsTests
             var regen = classroomService.RegenerateJoinCode(classroom.Id, teacher1Id);
             assert(regen.Success && !string.IsNullOrEmpty(regen.Data) && regen.Data != oldCode, "LMS: JoinCode regenerates cleanly");
 
+            // Teacher Rename Student (ownership + whitelist + collision check)
+            assert(!classroomService.RenameStudent(classroom.Id, aliId, teacher2Id, "hacker_ali").Success, "Security: Non-owner teacher cannot rename student");
+            assert(!classroomService.RenameStudent(classroom.Id, aliId, teacher1Id, "');alert(1)").Success, "Security: RenameStudent rejects XSS username");
+            assert(!classroomService.RenameStudent(classroom.Id, aliId, teacher1Id, "zeynep_py").Success, "LMS: RenameStudent rejects colliding username in same grade");
+            var renameOk = classroomService.RenameStudent(classroom.Id, aliId, teacher1Id, "ali_python");
+            assert(renameOk.Success && studentService.GetStudentState(aliId)!.FullName == "ali_python", "LMS: Owner teacher can rename student cleanly");
+
             assert(classroomService.ResetStudentProgress(classroom.Id, aliId, teacher1Id), "LMS: ResetStudentProgress clears student progress");
             assert(studentService.GetStudentState(aliId)!.CompletedTaskIds.Count == 0, "LMS: Student has 0 completed tasks after reset");
             assert(classroomService.RemoveStudent(classroom.Id, zeynepId, teacher1Id), "LMS: RemoveStudent removes student from classroom");
             assert(analyticsService.BuildClassroomReport(classroom.Id, teacher1Id)!.StudentCount == 1, "LMS: Student count drops after removal");
 
-            // 8. Classroom Deletion & Static Assets Check
+            // 8. Classroom Deletion, KVKK Teacher Account Deletion & Static Assets Check
             assert(classroomService.DeleteClassroom(classroom.Id, teacher1Id), "LMS: Owner can delete classroom");
             assert(classroomService.GetOwnedClassroom(classroom.Id, teacher1Id) == null, "LMS: Deleted classroom is gone");
+
+            assert(!authService.DeleteAccount(teacher2Id, "YanlisSifre").Success, "Security: DeleteAccount rejects wrong current password");
+            assert(authService.DeleteAccount(teacher2Id, "Sifre789").Success, "KVKK: DeleteAccount permanently removes teacher account");
+            assert(authService.GetById(teacher2Id) == null, "KVKK: Deleted teacher no longer exists");
 
             string cwd = Directory.GetCurrentDirectory();
             string root = Directory.Exists(Path.Combine(cwd, "Views"))
                 ? cwd
                 : Path.Combine(cwd, "src", "ProjectA.Web");
             assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Login.cshtml")), "LMS: Views/Teacher/Login.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "VerifyLogin.cshtml")), "LMS: Views/Teacher/VerifyLogin.cshtml exists");
             assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Register.cshtml")), "LMS: Views/Teacher/Register.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "VerifyEmail.cshtml")), "LMS: Views/Teacher/VerifyEmail.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Settings.cshtml")), "LMS: Views/Teacher/Settings.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ForgotPassword.cshtml")), "LMS: Views/Teacher/ForgotPassword.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ResetPassword.cshtml")), "LMS: Views/Teacher/ResetPassword.cshtml exists");
             assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Dashboard.cshtml")), "LMS: Views/Teacher/Dashboard.cshtml exists");
             assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ClassroomDetail.cshtml")), "LMS: Views/Teacher/ClassroomDetail.cshtml exists");
             assert(File.Exists(Path.Combine(root, "Views", "Teacher", "StudentDetail.cshtml")), "LMS: Views/Teacher/StudentDetail.cshtml exists");

@@ -15,17 +15,20 @@ public sealed class TeacherController : Controller
     private readonly IClassroomService _classroomService;
     private readonly IClassroomAnalyticsService _analyticsService;
     private readonly IReportExportService _exportService;
+    private readonly IWebHostEnvironment _env;
 
     public TeacherController(
         ITeacherAuthService authService,
         IClassroomService classroomService,
         IClassroomAnalyticsService analyticsService,
-        IReportExportService exportService)
+        IReportExportService exportService,
+        IWebHostEnvironment env)
     {
         _authService = authService;
         _classroomService = classroomService;
         _analyticsService = analyticsService;
         _exportService = exportService;
+        _env = env;
     }
 
     private int GetTeacherId()
@@ -47,7 +50,7 @@ public sealed class TeacherController : Controller
     [HttpPost("/Ogretmen/Giris")]
     public async Task<IActionResult> Login(string email, string password)
     {
-        var result = _authService.Authenticate(email, password);
+        var result = await _authService.BeginLoginAsync(email, password);
         if (!result.Success || result.Data == null)
         {
             ViewData["Error"] = result.ErrorMessage;
@@ -55,8 +58,75 @@ public sealed class TeacherController : Controller
             return View();
         }
 
-        await SignInTeacherAsync(result.Data.Id, result.Data.FullName, result.Data.Email);
+        if (result.Data.RequiresEmailVerification)
+        {
+            TempData["VerifyInfo"] = "E-posta adresiniz henüz doğrulanmamış. Lütfen 6 haneli doğrulama kodunu girin.";
+            return RedirectToAction(nameof(VerifyEmail), new { email = result.Data.Teacher.Email });
+        }
+
+        if (result.Data.RequiresLoginCode)
+        {
+            TempData["LoginCodeInfo"] = result.Data.SentViaSmtp
+                ? "E-posta adresinize 6 haneli giriş doğrulama kodu gönderildi."
+                : "6 haneli giriş doğrulama kodu oluşturuldu.";
+            if (_env.IsDevelopment() && !string.IsNullOrEmpty(result.Data.DevCode))
+            {
+                TempData["DevLoginCode"] = result.Data.DevCode;
+            }
+            return RedirectToAction(nameof(VerifyLogin), new { email = result.Data.Teacher.Email });
+        }
+
+        await SignInTeacherAsync(result.Data.Teacher);
         return RedirectToAction(nameof(Dashboard));
+    }
+
+    [HttpGet("/Ogretmen/GirisDogrula")]
+    public IActionResult VerifyLogin(string? email = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction(nameof(Dashboard));
+
+        ViewData["Email"] = (email ?? string.Empty).Trim().ToLowerInvariant();
+        return View();
+    }
+
+    [EnableRateLimiting("auth")]
+    [HttpPost("/Ogretmen/GirisDogrula")]
+    public async Task<IActionResult> VerifyLogin(string email, string code)
+    {
+        var result = _authService.VerifyLoginCode(email, code);
+        if (!result.Success || result.Data == null)
+        {
+            ViewData["Error"] = result.ErrorMessage;
+            ViewData["Email"] = (email ?? string.Empty).Trim().ToLowerInvariant();
+            return View();
+        }
+
+        await SignInTeacherAsync(result.Data);
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    [EnableRateLimiting("auth")]
+    [HttpPost("/Ogretmen/GirisKoduTekrarGonder")]
+    public async Task<IActionResult> ResendLoginCode(string email)
+    {
+        var res = await _authService.ResendLoginCodeAsync(email);
+        if (!res.Success || res.Data == null)
+        {
+            TempData["LoginCodeError"] = res.ErrorMessage;
+        }
+        else
+        {
+            TempData["LoginCodeInfo"] = res.Data.SentViaSmtp
+                ? "Yeni 6 haneli giriş kodu e-postanıza gönderildi."
+                : "Yeni 6 haneli giriş kodu oluşturuldu.";
+            if (_env.IsDevelopment() && !string.IsNullOrEmpty(res.Data.DevVerificationCode))
+            {
+                TempData["DevLoginCode"] = res.Data.DevVerificationCode;
+            }
+        }
+
+        return RedirectToAction(nameof(VerifyLogin), new { email = (email ?? string.Empty).Trim().ToLowerInvariant() });
     }
 
     [HttpGet("/Ogretmen/Kayit")]
@@ -79,7 +149,7 @@ public sealed class TeacherController : Controller
             return View();
         }
 
-        var result = _authService.Register(fullName, email, password);
+        var result = await _authService.RegisterAsync(fullName, email, password);
         if (!result.Success || result.Data == null)
         {
             ViewData["Error"] = result.ErrorMessage;
@@ -88,8 +158,65 @@ public sealed class TeacherController : Controller
             return View();
         }
 
-        await SignInTeacherAsync(result.Data.Id, result.Data.FullName, result.Data.Email);
+        TempData["VerifyInfo"] = result.Data.SentViaSmtp
+            ? "E-posta adresinize 6 haneli doğrulama kodu gönderildi."
+            : "6 haneli doğrulama kodu oluşturuldu.";
+        if (_env.IsDevelopment() && !string.IsNullOrEmpty(result.Data.DevVerificationCode))
+        {
+            TempData["DevVerificationCode"] = result.Data.DevVerificationCode;
+        }
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = result.Data.Teacher.Email });
+    }
+
+    [HttpGet("/Ogretmen/Dogrula")]
+    public IActionResult VerifyEmail(string? email = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction(nameof(Dashboard));
+
+        ViewData["Email"] = (email ?? string.Empty).Trim().ToLowerInvariant();
+        return View();
+    }
+
+    [EnableRateLimiting("auth")]
+    [HttpPost("/Ogretmen/Dogrula")]
+    public async Task<IActionResult> VerifyEmail(string email, string code)
+    {
+        var result = _authService.VerifyEmail(email, code);
+        if (!result.Success || result.Data == null)
+        {
+            ViewData["Error"] = result.ErrorMessage;
+            ViewData["Email"] = (email ?? string.Empty).Trim().ToLowerInvariant();
+            return View();
+        }
+
+        await SignInTeacherAsync(result.Data);
+        TempData["PanelSuccess"] = "E-posta adresiniz doğrulandı, hoş geldiniz!";
         return RedirectToAction(nameof(Dashboard));
+    }
+
+    [EnableRateLimiting("auth")]
+    [HttpPost("/Ogretmen/KodTekrarGonder")]
+    public async Task<IActionResult> ResendVerificationCode(string email)
+    {
+        var res = await _authService.ResendVerificationCodeAsync(email);
+        if (!res.Success || res.Data == null)
+        {
+            TempData["VerifyError"] = res.ErrorMessage;
+        }
+        else
+        {
+            TempData["VerifyInfo"] = res.Data.SentViaSmtp
+                ? "Yeni 6 haneli doğrulama kodu e-postanıza gönderildi."
+                : "Yeni 6 haneli doğrulama kodu oluşturuldu.";
+            if (_env.IsDevelopment() && !string.IsNullOrEmpty(res.Data.DevVerificationCode))
+            {
+                TempData["DevVerificationCode"] = res.Data.DevVerificationCode;
+            }
+        }
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = (email ?? string.Empty).Trim().ToLowerInvariant() });
     }
 
     [Authorize]
@@ -183,6 +310,17 @@ public sealed class TeacherController : Controller
             TempData["PanelError"] = result.ErrorMessage;
 
         return RedirectToAction(nameof(ClassroomDetail), new { id });
+    }
+
+    [Authorize]
+    [HttpPost("/Ogretmen/Sinif/{id:int}/Ogrenci/{studentId:int}/AdDuzenle")]
+    public IActionResult RenameStudent(int id, int studentId, string newFullName)
+    {
+        var res = _classroomService.RenameStudent(id, studentId, GetTeacherId(), newFullName);
+        TempData[res.Success ? "PanelSuccess" : "PanelError"] = res.Success
+            ? $"Öğrenci adı '{res.Data}' olarak güncellendi."
+            : res.ErrorMessage;
+        return RedirectToAction(nameof(StudentDetail), new { studentId });
     }
 
     [Authorize]
@@ -325,13 +463,14 @@ public sealed class TeacherController : Controller
         return View(cert);
     }
 
-    private async Task SignInTeacherAsync(int teacherId, string fullName, string email)
+    private async Task SignInTeacherAsync(ProjectA.Domain.Entities.Teacher teacher)
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, teacherId.ToString()),
-            new(ClaimTypes.Name, fullName),
-            new(ClaimTypes.Email, email)
+            new(ClaimTypes.NameIdentifier, teacher.Id.ToString()),
+            new(ClaimTypes.Name, teacher.FullName),
+            new(ClaimTypes.Email, teacher.Email),
+            new("SecurityStamp", teacher.SecurityStamp ?? string.Empty)
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(

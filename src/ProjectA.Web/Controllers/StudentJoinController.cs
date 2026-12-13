@@ -56,9 +56,9 @@ public sealed class StudentJoinController : Controller
 
     [EnableRateLimiting("join")]
     [HttpPost("/Katil")]
-    public IActionResult Index(string joinCode, string fullName, string gradeSection, string pin)
+    public IActionResult Index(string joinCode, string fullName, string gradeSection)
     {
-        var result = _studentService.JoinOrResume(joinCode, fullName, gradeSection, pin);
+        var result = _studentService.JoinOrResume(joinCode, fullName, gradeSection);
         if (!result.Success || result.Data == null)
         {
             ViewData["Error"] = result.ErrorMessage;

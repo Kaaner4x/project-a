@@ -13,10 +13,13 @@
             <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-1 fw-bold mb-1">👩‍🏫 Öğretmen</span>
             <h1 class="h3 fw-bold mb-0">@teacherName</h1>
         </div>
-        <form method="post" action="/Ogretmen/Cikis">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-danger rounded-pill px-4 fw-bold">Çıkış Yap</button>
-        </form>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="/Ogretmen/Ayarlar" class="btn btn-outline-primary rounded-pill px-3 fw-bold">⚙️ Hesap &amp; Güvenlik</a>
+            <form method="post" action="/Ogretmen/Cikis" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger rounded-pill px-4 fw-bold">Çıkış Yap</button>
+            </form>
+        </div>
     </div>
 
     @if (TempData["PanelError"] is string err)

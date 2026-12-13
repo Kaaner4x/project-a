@@ -101,6 +101,17 @@ public sealed class SqliteStudentRepository : IStudentRepository
         cmd.ExecuteNonQuery();
     }
 
+    public bool UpdateFullName(int studentId, int classroomId, string newFullName)
+    {
+        using var conn = _factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Students SET FullName = $name WHERE Id = $id AND ClassroomId = $cid;";
+        cmd.Parameters.AddWithValue("$name", newFullName.Trim());
+        cmd.Parameters.AddWithValue("$id", studentId);
+        cmd.Parameters.AddWithValue("$cid", classroomId);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
     public bool Delete(int studentId, int classroomId)
     {
         using var conn = _factory.CreateConnection();

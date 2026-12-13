@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Domain.Entities;
 using ProjectA.Services.Abstractions;
@@ -6,7 +7,7 @@ using ProjectA.Services.DTOs;
 
 namespace ProjectA.Services.Implementations;
 
-public sealed class ClassroomService : IClassroomService
+public sealed partial class ClassroomService : IClassroomService
 {
     private const string CodeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private readonly IClassroomRepository _classrooms;
@@ -95,6 +96,27 @@ public sealed class ClassroomService : IClassroomService
         return ok ? ServiceResult<string>.Ok(newCode) : ServiceResult<string>.Fail("Sınıf kodu yenilenemedi.");
     }
 
+    public ServiceResult<string> RenameStudent(int classroomId, int studentId, int teacherId, string newFullName)
+    {
+        if (GetOwnedClassroom(classroomId, teacherId) == null)
+            return ServiceResult<string>.Fail("Bu sınıf üzerinde yetkiniz yok.");
+
+        newFullName = (newFullName ?? string.Empty).Trim();
+        if (!StudentUsernameRegex().IsMatch(newFullName))
+            return ServiceResult<string>.Fail("Kullanıcı adı 2–40 karakter olmalı ve yalnızca harf, rakam, boşluk, alt çizgi (_), tire (-) veya nokta (.) içermelidir.");
+
+        var student = _students.GetById(studentId);
+        if (student == null || student.ClassroomId != classroomId)
+            return ServiceResult<string>.Fail("Öğrenci bu sınıfta bulunamadı.");
+
+        var conflict = _students.FindInClassroom(classroomId, newFullName, student.GradeSection);
+        if (conflict != null && conflict.Id != studentId)
+            return ServiceResult<string>.Fail("Aynı sınıf seviyesinde bu kullanıcı adına sahip başka bir öğrenci zaten var.");
+
+        bool ok = _students.UpdateFullName(studentId, classroomId, newFullName);
+        return ok ? ServiceResult<string>.Ok(newFullName) : ServiceResult<string>.Fail("Öğrenci adı güncellenemedi.");
+    }
+
     public bool RemoveStudent(int classroomId, int studentId, int teacherId)
     {
         if (GetOwnedClassroom(classroomId, teacherId) == null) return false;
@@ -136,4 +158,7 @@ public sealed class ClassroomService : IClassroomService
         }
         return $"PSK-{RandomNumberGenerator.GetInt32(1000, 9999)}";
     }
+
+    [GeneratedRegex(@"^[a-zA-Z0-9çğıöşüÇĞİÖŞÜ _.\-]{2,40}$", RegexOptions.CultureInvariant)]
+    private static partial Regex StudentUsernameRegex();
 }

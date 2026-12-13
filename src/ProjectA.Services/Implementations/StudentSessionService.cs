@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Domain.Entities;
@@ -9,10 +8,6 @@ namespace ProjectA.Services.Implementations;
 
 public sealed partial class StudentSessionService : IStudentSessionService
 {
-    private const int PinSaltSize = 16;
-    private const int PinKeySize = 32;
-    private const int PinIterations = 50_000;
-
     private readonly IClassroomRepository _classrooms;
     private readonly IStudentRepository _students;
     private readonly IStudentProgressRepository _progress;
@@ -27,21 +22,17 @@ public sealed partial class StudentSessionService : IStudentSessionService
         _progress = progress;
     }
 
-    public ServiceResult<StudentJoinResultDto> JoinOrResume(string joinCode, string fullName, string gradeSection, string pin = "")
+    public ServiceResult<StudentJoinResultDto> JoinOrResume(string joinCode, string fullName, string gradeSection)
     {
         joinCode = (joinCode ?? string.Empty).Trim().ToUpperInvariant();
         fullName = (fullName ?? string.Empty).Trim();
         gradeSection = (gradeSection ?? string.Empty).Trim();
-        pin = (pin ?? string.Empty).Trim();
 
         if (string.IsNullOrWhiteSpace(joinCode))
             return ServiceResult<StudentJoinResultDto>.Fail("Lütfen öğretmeninin verdiği sınıf kodunu gir.");
 
         if (!UsernameRegex().IsMatch(fullName))
             return ServiceResult<StudentJoinResultDto>.Fail("Kullanıcı adı 2–40 karakter olmalı ve yalnızca harf, rakam, boşluk, alt çizgi (_), tire (-) veya nokta (.) içermelidir.");
-
-        if (!PinRegex().IsMatch(pin))
-            return ServiceResult<StudentJoinResultDto>.Fail("Lütfen hesabını korumak için 4 haneli bir sayısal PIN belirle (ör. 1453).");
 
         string? normalizedGrade = NormalizeGradeLevel(gradeSection);
         if (normalizedGrade == null)
@@ -59,18 +50,6 @@ public sealed partial class StudentSessionService : IStudentSessionService
 
         if (existing != null)
         {
-            if (string.IsNullOrWhiteSpace(existing.PinHash))
-            {
-                // Legacy student record without PIN: bind PIN on first protected login
-                string boundHash = HashPin(pin);
-                _students.UpdatePinHash(existing.Id, boundHash);
-                existing.PinHash = boundHash;
-            }
-            else if (!VerifyPin(pin, existing.PinHash))
-            {
-                return ServiceResult<StudentJoinResultDto>.Fail("Bu kullanıcı adı farklı bir 4 haneli PIN ile kayıtlı. Doğru PIN'ini gir veya farklı bir takma ad seç!");
-            }
-
             _students.TouchLastActive(existing.Id, now);
             student = existing;
         }
@@ -84,7 +63,7 @@ public sealed partial class StudentSessionService : IStudentSessionService
                 ClassroomId = classroom.Id,
                 FullName = fullName,
                 GradeSection = gradeSection,
-                PinHash = HashPin(pin),
+                PinHash = string.Empty,
                 CreatedAtUtc = now,
                 LastActiveAtUtc = now
             });
@@ -221,34 +200,6 @@ public sealed partial class StudentSessionService : IStudentSessionService
         return null;
     }
 
-    private static string HashPin(string pin)
-    {
-        byte[] salt = RandomNumberGenerator.GetBytes(PinSaltSize);
-        byte[] key = Rfc2898DeriveBytes.Pbkdf2(pin, salt, PinIterations, HashAlgorithmName.SHA256, PinKeySize);
-        return $"p1.{PinIterations}.{Convert.ToBase64String(salt)}.{Convert.ToBase64String(key)}";
-    }
-
-    private static bool VerifyPin(string pin, string storedHash)
-    {
-        var parts = storedHash.Split('.');
-        if (parts.Length != 4 || parts[0] != "p1") return false;
-        if (!int.TryParse(parts[1], out int iterations) || iterations < 10_000) return false;
-        try
-        {
-            byte[] salt = Convert.FromBase64String(parts[2]);
-            byte[] expected = Convert.FromBase64String(parts[3]);
-            byte[] actual = Rfc2898DeriveBytes.Pbkdf2(pin, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
-            return CryptographicOperations.FixedTimeEquals(actual, expected);
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     [GeneratedRegex(@"^[a-zA-Z0-9çğıöşüÇĞİÖŞÜ _.\-]{2,40}$", RegexOptions.CultureInvariant)]
     private static partial Regex UsernameRegex();
-
-    [GeneratedRegex(@"^\d{4}$", RegexOptions.CultureInvariant)]
-    private static partial Regex PinRegex();
 }
