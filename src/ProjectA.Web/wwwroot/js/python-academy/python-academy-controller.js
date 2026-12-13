@@ -26,6 +26,7 @@
             }
 
             this.workspaceRoot = document.getElementById('pyAcademyWorkspace');
+            this.editorDrawer = document.getElementById('pyEditorDrawer');
             this.statusEl = document.getElementById('pyTaskStatus');
             this.runBtn = document.getElementById('pyRunBtn');
             this.drawerRunBtn = document.getElementById('pyDrawerRunBtn');
@@ -174,6 +175,9 @@
         _setDrawerOpen(open) {
             if (!this.workspaceRoot) return;
             this.workspaceRoot.classList.toggle('is-drawer-open', open);
+            if (this.editorDrawer) {
+                this.editorDrawer.classList.toggle('is-open', open);
+            }
             if (this.openDrawerBtn) {
                 this.openDrawerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             }
