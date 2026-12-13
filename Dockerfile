@@ -9,7 +9,7 @@ RUN dotnet restore "project-a.sln"
 COPY . .
 RUN dotnet publish "src/ProjectA.Web/ProjectA.Web.csproj" -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 EXPOSE 8080
 ENV PORT=8080 \
