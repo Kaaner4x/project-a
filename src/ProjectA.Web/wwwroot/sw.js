@@ -3,7 +3,7 @@
  * Network-first for HTML navigations (with /offline.html fallback),
  * Stale-While-Revalidate for static assets.
  */
-const CACHE_VERSION = 'puskul-python-pwa-v6';
+const CACHE_VERSION = 'puskul-python-pwa-v7';
 const OFFLINE_URL = '/offline.html';
 
 const NO_CACHE_PREFIXES = ['/health', '/ogretmen', '/katil', '/api/'];
@@ -96,7 +96,23 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Statik Dosyalar: Stale-While-Revalidate
+    // CSS ve JS Dosyaları: Network-First -> Cache Fallback (canlı güncellemeler mobilde/PWA'da anında yansır)
+    if (lowerPath.endsWith('.css') || lowerPath.endsWith('.js')) {
+        event.respondWith(
+            fetch(request)
+                .then((networkResponse) => {
+                    if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+                        const copy = networkResponse.clone();
+                        caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+                    }
+                    return networkResponse;
+                })
+                .catch(() => caches.match(request))
+        );
+        return;
+    }
+
+    // Diğer Statik Dosyalar (görsel/ikon): Stale-While-Revalidate
     event.respondWith(
         caches.match(request).then((cachedResponse) => {
             const fetchPromise = fetch(request)
