@@ -38,7 +38,6 @@ builder.WebHost.ConfigureKestrel(options =>
     options.AddServerHeader = false;
 });
 
-// 1. Data Layer (In-Memory Curriculum + SQLite LMS Repositories)
 builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
 var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
@@ -48,7 +47,6 @@ builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>()
 builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
 builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
 
-// 2. Business Services Layer
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ICurriculumService, CurriculumService>();
 builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
@@ -57,7 +55,6 @@ builder.Services.AddSingleton<IStudentSessionService, StudentSessionService>();
 builder.Services.AddSingleton<IClassroomAnalyticsService, ClassroomAnalyticsService>();
 builder.Services.AddSingleton<IReportExportService, ReportExportService>();
 
-// 4. Authentication, DataProtection & Rate Limiting
 var keysPath = Environment.GetEnvironmentVariable("PUSKUL_KEYS_PATH")
     ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
 Directory.CreateDirectory(keysPath);

@@ -1,9 +1,5 @@
 namespace ProjectA.Web.Configuration;
 
-/// <summary>
-/// Loads key=value pairs from a local .env file into process environment variables
-/// without overwriting variables already provided by the host (e.g. Render / Docker).
-/// </summary>
 public static class DotEnvLoader
 {
     public static void LoadIfPresent()

@@ -4,10 +4,6 @@ using ProjectA.Services.Abstractions;
 
 namespace ProjectA.Services.Implementations;
 
-/// <summary>
-/// Sends 6-digit teacher security/verification codes via SMTP (configured via SMTP_* env vars).
-/// When SMTP_HOST is not set (e.g., local development), logs the code to console so testing works offline.
-/// </summary>
 public sealed class SmtpEmailSender : IEmailSender
 {
     private readonly string _host;

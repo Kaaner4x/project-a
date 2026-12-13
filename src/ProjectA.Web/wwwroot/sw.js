@@ -1,8 +1,3 @@
-/**
- * RhythmCode (Püskül) - Progressive Web App Service Worker
- * Network-first for HTML navigations (with /offline.html fallback),
- * Stale-While-Revalidate for static assets.
- */
 const CACHE_VERSION = 'puskul-python-pwa-v7';
 const OFFLINE_URL = '/offline.html';
 
@@ -76,7 +71,6 @@ self.addEventListener('fetch', (event) => {
     const lowerPath = url.pathname.toLowerCase();
     if (NO_CACHE_PREFIXES.some((prefix) => lowerPath.startsWith(prefix))) return;
 
-    // HTML Sayfa Gezinmeleri: Network-First -> Cache -> Offline Fallback
     if (request.mode === 'navigate') {
         event.respondWith(
             fetch(request)
@@ -96,7 +90,6 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // CSS ve JS Dosyaları: Network-First -> Cache Fallback (canlı güncellemeler mobilde/PWA'da anında yansır)
     if (lowerPath.endsWith('.css') || lowerPath.endsWith('.js')) {
         event.respondWith(
             fetch(request)
@@ -112,7 +105,6 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Diğer Statik Dosyalar (görsel/ikon): Stale-While-Revalidate
     event.respondWith(
         caches.match(request).then((cachedResponse) => {
             const fetchPromise = fetch(request)

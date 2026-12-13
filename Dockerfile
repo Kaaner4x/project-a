@@ -1,4 +1,3 @@
-# Build stage
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY ["project-a.sln", "nuget.config", "./"]
@@ -10,7 +9,6 @@ RUN dotnet restore "project-a.sln"
 COPY . .
 RUN dotnet publish "src/ProjectA.Web/ProjectA.Web.csproj" -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-# Runtime stage (minimal, non-root)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 8080
