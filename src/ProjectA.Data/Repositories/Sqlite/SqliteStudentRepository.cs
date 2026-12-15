@@ -16,7 +16,8 @@ public sealed class SqliteStudentRepository : IStudentRepository
         _factory.EnsureDatabaseInitialized();
     }
 
-    private const string SelectColumns = "Id, ClassroomId, FullName, GradeSection, PinHash, CreatedAtUtc, LastActiveAtUtc";
+    private const string SelectColumns =
+        "Id, ClassroomId, FullName, GradeSection, FieldArea, PinHash, CreatedAtUtc, LastActiveAtUtc";
 
     public Student? GetById(int id)
     {
@@ -62,18 +63,30 @@ public sealed class SqliteStudentRepository : IStudentRepository
         return list;
     }
 
+    public IReadOnlyList<Student> GetAll()
+    {
+        var list = new List<Student>();
+        using var conn = _factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT {SelectColumns} FROM Students ORDER BY LastActiveAtUtc DESC, FullName ASC;";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) list.Add(Map(reader));
+        return list;
+    }
+
     public Student Create(Student student)
     {
         using var conn = _factory.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO Students (ClassroomId, FullName, GradeSection, PinHash, CreatedAtUtc, LastActiveAtUtc)
-            VALUES ($cid, $name, $grade, $pinHash, $created, $active);
+            INSERT INTO Students (ClassroomId, FullName, GradeSection, FieldArea, PinHash, CreatedAtUtc, LastActiveAtUtc)
+            VALUES ($cid, $name, $grade, $field, $pinHash, $created, $active);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$cid", student.ClassroomId);
         cmd.Parameters.AddWithValue("$name", student.FullName.Trim());
         cmd.Parameters.AddWithValue("$grade", student.GradeSection.Trim());
+        cmd.Parameters.AddWithValue("$field", string.IsNullOrWhiteSpace(student.FieldArea) ? "Diğer" : student.FieldArea.Trim());
         cmd.Parameters.AddWithValue("$pinHash", student.PinHash ?? string.Empty);
         cmd.Parameters.AddWithValue("$created", student.CreatedAtUtc.ToString("O", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$active", student.LastActiveAtUtc.ToString("O", CultureInfo.InvariantCulture));
@@ -128,8 +141,9 @@ public sealed class SqliteStudentRepository : IStudentRepository
         ClassroomId = r.GetInt32(1),
         FullName = r.GetString(2),
         GradeSection = r.GetString(3),
-        PinHash = r.IsDBNull(4) ? string.Empty : r.GetString(4),
-        CreatedAtUtc = DateTime.Parse(r.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-        LastActiveAtUtc = DateTime.Parse(r.GetString(6), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        FieldArea = r.IsDBNull(4) ? "Diğer" : r.GetString(4),
+        PinHash = r.IsDBNull(5) ? string.Empty : r.GetString(5),
+        CreatedAtUtc = DateTime.Parse(r.GetString(6), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+        LastActiveAtUtc = DateTime.Parse(r.GetString(7), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 }

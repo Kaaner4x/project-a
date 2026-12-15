@@ -53,6 +53,8 @@ builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
 builder.Services.AddSingleton<IClassroomService, ClassroomService>();
 builder.Services.AddSingleton<IStudentSessionService, StudentSessionService>();
 builder.Services.AddSingleton<IClassroomAnalyticsService, ClassroomAnalyticsService>();
+builder.Services.AddSingleton<IResearchAnalyticsService, ResearchAnalyticsService>();
+builder.Services.AddSingleton<IExcelExportService, ExcelExportService>();
 builder.Services.AddSingleton<IReportExportService, ReportExportService>();
 
 var keysPath = Environment.GetEnvironmentVariable("PUSKUL_KEYS_PATH")
@@ -69,8 +71,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.LoginPath = "/Ogretmen/Giris";
-        options.LogoutPath = "/Ogretmen/Cikis";
+        options.LoginPath = "/Admin/Giris";
+        options.LogoutPath = "/Admin/Cikis";
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
         options.Events = new CookieAuthenticationEvents
@@ -161,12 +163,12 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-if (!string.Equals(Environment.GetEnvironmentVariable("DISABLE_TEST_TEACHER"), "true", StringComparison.OrdinalIgnoreCase))
 {
     var authSeed = app.Services.GetRequiredService<ITeacherAuthService>();
-    string testEmail = Environment.GetEnvironmentVariable("TEST_TEACHER_EMAIL") ?? "test@puskul.edu.tr";
-    string testPass = Environment.GetEnvironmentVariable("TEST_TEACHER_PASSWORD") ?? "PuskulTest123";
-    authSeed.EnsureVerifiedTeacher("Test Öğretmen", testEmail, testPass, requireLoginCode: false);
+    string adminUser = Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin";
+    string adminEmail = adminUser.Contains('@') ? adminUser : $"{adminUser}@puskul.local";
+    string adminPass = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? "PuskulAdmin123";
+    authSeed.EnsureVerifiedTeacher("Admin", adminEmail, adminPass, requireLoginCode: false);
 }
 
 app.UseForwardedHeaders();

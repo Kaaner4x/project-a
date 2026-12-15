@@ -53,6 +53,22 @@ public sealed class SqliteStudentProgressRepository : IStudentProgressRepository
         return list;
     }
 
+    public IReadOnlyList<StudentTaskStat> GetAll()
+    {
+        var list = new List<StudentTaskStat>();
+        using var conn = _factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Id, StudentId, TaskId, IsCompleted, AttemptCount, SyntaxErrorCount, LogicErrorCount,
+                   HintCount, TimeSpentSeconds, CompletedAtUtc, UpdatedAtUtc
+            FROM StudentTaskStats
+            ORDER BY StudentId ASC, TaskId ASC;
+            """;
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) list.Add(Map(reader));
+        return list;
+    }
+
     public void RecordEvent(
         int studentId,
         int taskId,

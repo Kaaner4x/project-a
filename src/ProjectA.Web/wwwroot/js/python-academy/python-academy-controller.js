@@ -309,14 +309,10 @@
 
             const desc = document.getElementById('celebrationDesc');
             if (desc) {
-                if (this.taskId === 15) {
-                    desc.textContent = 'Müthişsin! 1. Bölüm — Karar Kavşağı görevlerini (15 görevi) bitirdin! Şimdi 2. Bölüm — Ritim Köprüsü seni bekliyor!';
-                } else if (this.taskId === 30) {
-                    desc.textContent = 'Harikasın! 2. Bölüm — Ritim Köprüsü görevlerini fethettin! Şimdi 3. Bölüm — Ustalık Kalesi zamanı!';
-                } else if (this.taskId === 50) {
-                    desc.textContent = 'Efsanesin! Tüm 50 görevi tamamlayarak Ustalık Kalesi’nin büyük şampiyonu oldun!';
+                if (this.taskId === 10) {
+                    desc.textContent = 'Tebrikler! 10 zorlu görevin tamamını başarıyla bitirdin! Püskül seninle gurur duyuyor!';
                 } else {
-                    desc.textContent = 'Süpersin! Python kodun hatasız çalıştı, Püskül seninle çok gurur duyuyor!';
+                    desc.textContent = 'Süpersin! Kodun hatasız çalıştı, bir sonraki göreve geçebilirsin!';
                 }
             }
 
@@ -336,7 +332,7 @@
         const root = document.getElementById('pyAcademyWorkspace');
         if (!root) return;
         const taskId = parseInt(root.dataset.taskId || '0', 10);
-        if (Number.isInteger(taskId) && taskId >= 1 && taskId <= 50) {
+        if (Number.isInteger(taskId) && taskId >= 1 && taskId <= 10) {
             window.currentPythonController = new PythonAcademyController(taskId);
         }
     });

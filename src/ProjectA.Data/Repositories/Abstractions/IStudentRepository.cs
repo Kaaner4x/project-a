@@ -7,6 +7,7 @@ public interface IStudentRepository
     Student? GetById(int id);
     Student? FindInClassroom(int classroomId, string fullName, string gradeSection);
     IReadOnlyList<Student> GetByClassroomId(int classroomId);
+    IReadOnlyList<Student> GetAll();
     Student Create(Student student);
     void TouchLastActive(int studentId, DateTime utcNow);
     void UpdatePinHash(int studentId, string pinHash);

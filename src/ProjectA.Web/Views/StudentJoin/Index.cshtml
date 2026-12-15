@@ -1,8 +1,21 @@
 @using ProjectA.Services.DTOs
 @{
-    ViewData["Title"] = "Sınıfa Katıl - Püskül Python Akademi";
-    var prefill = ViewData["PrefillCode"] as string ?? string.Empty;
+    ViewData["Title"] = "Teste Başla - Püskül";
     var activeStudent = ViewData["ActiveStudent"] as StudentJoinResultDto;
+    var selectedGrade = ViewData["GradeSection"] as string ?? string.Empty;
+    var selectedField = ViewData["FieldArea"] as string ?? string.Empty;
+    var customGrade = ViewData["CustomGrade"] as string ?? string.Empty;
+    var customField = ViewData["CustomFieldArea"] as string ?? string.Empty;
+    string[] fieldOptions =
+    [
+        "Genel Yetenek",
+        "Resim",
+        "Müzik",
+        "Genel Yetenek + Müzik",
+        "Genel Yetenek + Resim"
+    ];
+    bool showCustomGrade = selectedGrade == "__other__";
+    bool showCustomField = selectedField == "__other__";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
@@ -11,22 +24,25 @@
 <div class="container py-5">
     <div class="auth-card mx-auto">
         <div class="text-center mb-4">
-            <div class="auth-icon-badge mx-auto mb-3">🎒</div>
-            <h1 class="h3 fw-bold mb-0">Sınıfa Katıl</h1>
+            <div class="auth-icon-badge mx-auto mb-3">🚀</div>
+            <h1 class="h3 fw-bold mb-2">Teste Başla</h1>
+            <p class="small fw-semibold text-indigo mb-0">
+                Püskül'ü bayrağa ulaştır!
+            </p>
         </div>
 
         @if (activeStudent != null)
         {
-            <div class="alert alert-info rounded-4 mb-4">
-                <div class="fw-bold mb-1">👋 Hoş geldin, @activeStudent.FullName (@activeStudent.GradeSection)!</div>
+            <div class="alert alert-info mb-4">
+                <div class="fw-bold mb-1">👋 Hoş geldin, @activeStudent.FullName!</div>
                 <div class="small mb-2">
-                    Aktif sınıfın: <strong>@activeStudent.ClassroomName</strong> (<code>@activeStudent.JoinCode</code>) — <strong>@activeStudent.CompletedTaskIds.Count / 50</strong> görev tamamlandı.
+                    <strong>@activeStudent.GradeSection</strong> • <strong>@activeStudent.FieldArea</strong> — <strong>@activeStudent.CompletedTaskIds.Count / 10</strong> görev tamamlandı.
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="/Akademi" class="btn btn-sm btn-primary rounded-pill fw-bold px-3">🐍 Kaldığım Yerden Devam Et</a>
+                    <a href="/Akademi" class="btn btn-sm btn-primary fw-bold px-3">🐍 Kaldığım Yerden Devam Et</a>
                     <form method="post" action="/Katil/Cikis" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill fw-bold px-3">Sınıftan Ayrıl</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary fw-bold px-3">Yeni Katılımcı</button>
                     </form>
                 </div>
             </div>
@@ -40,35 +56,48 @@
         <form method="post" action="/Katil">
             @Html.AntiForgeryToken()
             <div class="mb-3">
-                <label for="joinCodeInput" class="form-label fw-bold small">Sınıf Kodu</label>
-                <input id="joinCodeInput" name="joinCode" type="text" value="@prefill" required maxlength="16"
-                       class="form-control form-control-lg rounded-3 text-uppercase fw-bold" placeholder="Örn. PSK-4821" />
+                <label for="studentNameInput" class="form-label fw-bold small">Ad Soyad <span class="text-muted fw-normal">(İsteğe bağlı)</span></label>
+                <input id="studentNameInput" name="fullName" type="text" value="@(ViewData["FullName"] ?? "")" maxlength="40"
+                       class="form-control form-control-lg" placeholder="Örn. Zeynep Kaya (boş bırakabilirsin)" autocomplete="name" />
             </div>
+
             <div class="mb-3">
-                <label for="studentNameInput" class="form-label fw-bold small">Kullanıcı Adı</label>
-                <input id="studentNameInput" name="fullName" type="text" value="@(ViewData["FullName"] ?? "")" required minlength="2" maxlength="40"
-                       pattern="[A-Za-z0-9çğıöşüÇĞİÖŞÜ _.\-]{2,40}"
-                       class="form-control form-control-lg rounded-3" placeholder="Örn. zeynep_kodcu" autocomplete="username" />
-            </div>
-            <div class="mb-4">
-                <label for="gradeInput" class="form-label fw-bold small">Sınıf</label>
-                @{
-                    var selectedGrade = ViewData["GradeSection"] as string ?? string.Empty;
-                }
-                <select id="gradeInput" name="gradeSection" required class="form-select form-select-lg rounded-3">
+                <label for="gradeInput" class="form-label fw-bold small">Sınıfın</label>
+                <select id="gradeInput" name="gradeSection" required class="form-select form-select-lg" data-custom-target="customGradeWrap">
                     <option value="" disabled selected="@(string.IsNullOrEmpty(selectedGrade))">Sınıf seç...</option>
-                    @for (int g = 1; g <= 12; g++)
+                    @for (int g = 5; g <= 8; g++)
                     {
                         var label = $"{g}. Sınıf";
                         <option value="@label" selected="@(selectedGrade == label)">@label</option>
                     }
+                    <option value="__other__" selected="@showCustomGrade">Farklı bir sınıf (Kendim yazacağım)</option>
                 </select>
+                <div id="customGradeWrap" class="mt-2 @(showCustomGrade ? "" : "d-none")">
+                    <input id="customGradeInput" name="customGrade" type="text" value="@customGrade" maxlength="30"
+                           class="form-control" placeholder="Örn. 4. Sınıf veya 9. Sınıf" @(showCustomGrade ? "required" : "") />
+                </div>
             </div>
-            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">🚀 Katıl</button>
-        </form>
 
-        <div class="text-center mt-3 pt-3 border-top small">
-            <a href="/Akademi" class="fw-bold text-decoration-none">Kodsuz devam et →</a>
-        </div>
+            <div class="mb-4">
+                <label for="fieldInput" class="form-label fw-bold small">Alan</label>
+                <select id="fieldInput" name="fieldArea" required class="form-select form-select-lg" data-custom-target="customFieldWrap">
+                    <option value="" disabled selected="@(string.IsNullOrEmpty(selectedField))">Alan seç...</option>
+                    @foreach (var field in fieldOptions)
+                    {
+                        <option value="@field" selected="@(selectedField == field)">@field</option>
+                    }
+                    <option value="__other__" selected="@showCustomField">Farklı bir alan (Kendim yazacağım)</option>
+                </select>
+                <div id="customFieldWrap" class="mt-2 @(showCustomField ? "" : "d-none")">
+                    <input id="customFieldInput" name="customFieldArea" type="text" value="@customField" maxlength="40"
+                           class="form-control" placeholder="Alanını yaz..." @(showCustomField ? "required" : "") />
+                </div>
+            </div>
+
+            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">🚀 Başla</button>
+        </form>
     </div>
 </div>
+@section Scripts {
+    <script src="~/js/student-join.js" asp-append-version="true"></script>
+}

@@ -92,6 +92,7 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                     ClassroomId INTEGER NOT NULL,
                     FullName TEXT NOT NULL,
                     GradeSection TEXT NOT NULL,
+                    FieldArea TEXT NOT NULL DEFAULT 'Diğer',
                     PinHash TEXT NOT NULL DEFAULT '',
                     CreatedAtUtc TEXT NOT NULL,
                     LastActiveAtUtc TEXT NOT NULL,
@@ -176,6 +177,12 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         {
             using var alter = conn.CreateCommand();
             alter.CommandText = "ALTER TABLE Students ADD COLUMN PinHash TEXT NOT NULL DEFAULT '';";
+            alter.ExecuteNonQuery();
+        }
+        if (!existing.Contains("FieldArea"))
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE Students ADD COLUMN FieldArea TEXT NOT NULL DEFAULT 'Diğer';";
             alter.ExecuteNonQuery();
         }
     }

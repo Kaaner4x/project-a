@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Admin Girişi - Püskül";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-5">
+    <div class="auth-card mx-auto">
+        <div class="text-center mb-4">
+            <div class="auth-icon-badge mx-auto mb-3">🔐</div>
+            <h1 class="h3 fw-bold mb-1">Admin Girişi</h1>
+            <p class="text-muted small mb-0">5–8. Sınıf İstatistik ve Kıyaslama Paneli</p>
+        </div>
+
+        @if (ViewData["Error"] is string err && !string.IsNullOrWhiteSpace(err))
+        {
+            <div class="alert alert-danger py-2 small fw-semibold" role="alert">@err</div>
+        }
+
+        <form method="post" action="/Admin/Giris">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label for="adminUsernameInput" class="form-label fw-bold small">Kullanıcı Adı</label>
+                <input id="adminUsernameInput" name="username" type="text" value="@(ViewData["Username"] ?? "")" required autocomplete="username"
+                       class="form-control form-control-lg" placeholder="admin" />
+            </div>
+            <div class="mb-4">
+                <label for="adminPasswordInput" class="form-label fw-bold small">Şifre</label>
+                <input id="adminPasswordInput" name="password" type="password" required minlength="6" autocomplete="current-password"
+                       class="form-control form-control-lg" placeholder="••••••" />
+            </div>
+            <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Giriş Yap</button>
+        </form>
+    </div>
+</div>

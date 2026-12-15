@@ -261,7 +261,7 @@ class AcademyProgress {
             new Set(
                 taskIds
                     .map((rawId) => parseInt(rawId, 10))
-                    .filter((id) => !Number.isNaN(id) && id >= 1 && id <= 50)
+                    .filter((id) => !Number.isNaN(id) && id >= 1 && id <= 10)
             )
         ).sort((a, b) => a - b);
 
@@ -303,7 +303,7 @@ class AcademyProgress {
 
     static completeTask(taskId) {
         const id = parseInt(taskId, 10);
-        if (isNaN(id) || id < 1 || id > 50) return;
+        if (isNaN(id) || id < 1 || id > 10) return;
         const progress = AcademyProgress.getProgress();
         if (!progress.completed.includes(id)) {
             progress.completed.push(id);
@@ -319,20 +319,14 @@ class AcademyProgress {
 
     static isTaskUnlocked(taskId) {
         const id = parseInt(taskId, 10);
-        if (isNaN(id) || id < 1 || id > 50) return false;
-        const maxChapter = AcademyProgress.getClassroomPacing();
-        const maxAllowedTaskId = maxChapter === 1 ? 15 : (maxChapter === 2 ? 30 : 50);
-        if (id > maxAllowedTaskId) return false;
+        if (isNaN(id) || id < 1 || id > 10) return false;
         if (ProgressManager.isUnlockAllEnabled()) return true;
         if (id === 1) return true;
         return AcademyProgress.isTaskCompleted(id) || AcademyProgress.isTaskCompleted(id - 1);
     }
 
     static getChapterRange(chapterId) {
-        if (chapterId === 1) return { startId: 1, endId: 15 };
-        if (chapterId === 2) return { startId: 16, endId: 30 };
-        if (chapterId === 3) return { startId: 31, endId: 50 };
-        return { startId: 1, endId: 50 };
+        return { startId: 1, endId: 10 };
     }
 
     static getActiveTaskForChapter(chapterId) {

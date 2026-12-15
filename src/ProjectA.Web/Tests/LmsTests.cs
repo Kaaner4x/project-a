@@ -29,8 +29,10 @@ public static class LmsTests
 
             var authService = new TeacherAuthService(teacherRepo);
             var classroomService = new ClassroomService(classroomRepo, studentRepo, progressRepo);
-            var studentService = new StudentSessionService(classroomRepo, studentRepo, progressRepo);
+            var studentService = new StudentSessionService(classroomRepo, studentRepo, progressRepo, teacherRepo);
             var analyticsService = new ClassroomAnalyticsService(classroomRepo, teacherRepo, studentRepo, progressRepo, taskRepo);
+            var researchService = new ResearchAnalyticsService(studentRepo, progressRepo, taskRepo);
+            var excelService = new ExcelExportService();
             var exportService = new ReportExportService();
 
             // 1. Teacher Registration, 6-Digit Email Verification, Login 2FA & Account Security
@@ -143,17 +145,12 @@ public static class LmsTests
             int aliId = join1.Data!.StudentId;
             int zeynepId = join2.Data!.StudentId;
 
-            // 4. Telemetry Recording & Server-Side Pacing Lock Enforcement
+            // 4. Telemetry Recording (10-task flow)
             assert(studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 1, EventType = "syntax_error", ElapsedSeconds = 12 }), "LMS: Records syntax_error telemetry");
             assert(studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 1, EventType = "hint", ElapsedSeconds = 5 }), "LMS: Records hint telemetry");
             assert(studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 1, EventType = "complete", ElapsedSeconds = 20 }), "LMS: Records complete telemetry");
-            assert(!studentService.IsTaskUnlockedForStudent(aliId, 16), "Security P1: Server pacing lock blocks Task 16 when MaxUnlockedChapter=1");
-            assert(!studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 16, EventType = "complete", ElapsedSeconds = 30 }), "Security P1: Telemetry rejects Task 16 when MaxUnlockedChapter=1");
-            assert(classroomService.UpdatePacing(classroom.Id, teacher1Id, 2), "LMS: Owner unlocks Chapter 2");
-            assert(studentService.IsTaskUnlockedForStudent(aliId, 16), "Security P1: Server pacing allows Task 16 after Chapter 2 unlocked");
-            assert(studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 16, EventType = "complete", ElapsedSeconds = 30 }), "LMS: Records Ch2 complete telemetry once unlocked");
-            assert(classroomService.UpdatePacing(classroom.Id, teacher1Id, 1), "LMS: Owner restores pacing back to Chapter 1");
-            assert(!studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 999, EventType = "complete", ElapsedSeconds = 5 }), "LMS: Rejects out-of-range TaskId");
+            assert(studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 10, EventType = "complete", ElapsedSeconds = 30 }), "LMS: Records Task 10 complete telemetry");
+            assert(!studentService.RecordTelemetry(aliId, new TelemetryEventDto { TaskId = 11, EventType = "complete", ElapsedSeconds = 5 }), "LMS: Rejects out-of-range TaskId > 10");
 
             // Zeynep struggles on Task 2 (triggers struggling task + needs attention: >= 8 errors)
             for (int i = 0; i < 8; i++)
@@ -162,8 +159,7 @@ public static class LmsTests
             }
 
             var aliState = studentService.GetStudentState(aliId);
-            assert(aliState != null && aliState.CompletedTaskIds.Contains(1) && aliState.CompletedTaskIds.Contains(16), "LMS: Student state returns synced completed task IDs");
-            assert(aliState != null && aliState.MaxUnlockedChapter == 1, "LMS: Student state reflects teacher pacing lock");
+            assert(aliState != null && aliState.CompletedTaskIds.Contains(1) && aliState.CompletedTaskIds.Contains(10), "LMS: Student state returns synced completed task IDs");
 
             // 5. Analytics, Smart Alerts & Certificate
             var report = analyticsService.BuildClassroomReport(classroom.Id, teacher1Id);
@@ -173,13 +169,13 @@ public static class LmsTests
 
             var aliRow = report.Students.FirstOrDefault(s => s.StudentId == aliId);
             var zeynepRow = report.Students.FirstOrDefault(s => s.StudentId == zeynepId);
-            assert(aliRow != null && aliRow.CompletedCount == 2 && aliRow.TotalTasks == 50 && aliRow.Chapter1Completed == 1 && aliRow.Chapter2Completed == 1, "LMS: Ali's chapter progress breakdown is accurate");
+            assert(aliRow != null && aliRow.CompletedCount == 2 && aliRow.TotalTasks == 10 && aliRow.Chapter1Completed == 2, "LMS: Ali's 10-task progress breakdown is accurate");
             assert(aliRow != null && aliRow.TotalSyntaxErrors == 1 && aliRow.TotalHints == 1 && aliRow.TotalTimeSeconds == 67, "LMS: Ali's error/hint/time stats are accurate");
             assert(zeynepRow != null && zeynepRow.NeedsAttention, "LMS: Zeynep flagged as NeedsAttention after repeated errors");
             assert(report.TopStrugglingTasks.Any(t => t.TaskId == 2), "LMS: Task 2 appears in TopStrugglingTasks");
 
             var cert = analyticsService.BuildStudentCertificate(aliId, teacher1Id);
-            assert(cert != null && cert.StudentName == "ali_kodcu" && cert.CompletedCount == 2 && cert.TotalTasks == 50, "LMS: Certificate builds for owned student");
+            assert(cert != null && cert.StudentName == "ali_kodcu" && cert.CompletedCount == 2 && cert.TotalTasks == 10, "LMS: Certificate builds for owned student");
             assert(analyticsService.BuildStudentCertificate(aliId, teacher2Id) == null, "LMS: Certificate denied for non-owner teacher");
 
             // 6. CSV (UTF-8 BOM + Formula Injection Protection) & JSON Exports
@@ -230,7 +226,7 @@ public static class LmsTests
             assert(updatedReport.Students.First(s => s.StudentId == zeynepId).TaskStatusMap[2] == "struggling", "LMS: Heatmap marks 3+ error task as struggling");
 
             var studentDetail = analyticsService.BuildStudentDetail(aliId, teacher1Id);
-            assert(studentDetail != null && studentDetail.Tasks.Count == 50 && studentDetail.Tasks[0].IsCompleted, "LMS: StudentDetail returns all 50 tasks with progress");
+            assert(studentDetail != null && studentDetail.Tasks.Count == 10 && studentDetail.Tasks[0].IsCompleted, "LMS: StudentDetail returns all 10 tasks with progress");
 
             var bulkCerts = analyticsService.BuildBulkCertificates(classroom.Id, teacher1Id);
             assert(bulkCerts != null && bulkCerts.Count == 2, "LMS: BulkCertificates returns certificates for all students");
@@ -258,6 +254,33 @@ public static class LmsTests
             assert(!authService.DeleteAccount(teacher2Id, "YanlisSifre").Success, "Security: DeleteAccount rejects wrong current password");
             assert(authService.DeleteAccount(teacher2Id, "Sifre789").Success, "KVKK: DeleteAccount permanently removes teacher account");
             assert(authService.GetById(teacher2Id) == null, "KVKK: Deleted teacher no longer exists");
+
+            // 9. Code-Free Research Session (Optional Name, 5-8 + Custom Grade, BİLSEM Areas + Custom Field), 3-Way Comparative Analytics & Multi-Sheet .xlsx Excel Export
+            assert(!studentService.StartResearchSession("Ali", "__other__", "Genel Yetenek", "", null).Success, "Research: Rejects empty custom grade");
+            assert(!studentService.StartResearchSession("Ali", "6. Sınıf", "__other__", null, "');alert(1)").Success, "Research: Rejects unsafe custom FieldArea");
+
+            var anonJoin = studentService.StartResearchSession("", "6. Sınıf", "Genel Yetenek");
+            assert(anonJoin.Success && anonJoin.Data != null && anonJoin.Data.FullName.StartsWith("Katılımcı-") && anonJoin.Data.FieldArea == "Genel Yetenek", "Research: Anonymous student joins without name or join code");
+
+            var namedJoin = studentService.StartResearchSession("Ece Kaya", "6. Sınıf", "Genel Yetenek + Müzik");
+            assert(namedJoin.Success && namedJoin.Data != null && namedJoin.Data.FullName == "Ece Kaya" && namedJoin.Data.FieldArea == "Genel Yetenek + Müzik", "Research: Named student joins with BİLSEM area");
+
+            var customJoin = studentService.StartResearchSession("Mert Demir", "__other__", "__other__", "9", "Robotik");
+            assert(customJoin.Success && customJoin.Data != null && customJoin.Data.GradeSection == "9. Sınıf" && customJoin.Data.FieldArea == "Robotik", "Research: Student can enter custom grade and custom field cleanly");
+
+            studentService.RecordTelemetry(namedJoin.Data!.StudentId, new TelemetryEventDto { TaskId = 1, EventType = "complete", ElapsedSeconds = 25 });
+            studentService.RecordTelemetry(namedJoin.Data.StudentId, new TelemetryEventDto { TaskId = 2, EventType = "complete", ElapsedSeconds = 40 });
+            studentService.RecordTelemetry(customJoin.Data!.StudentId, new TelemetryEventDto { TaskId = 1, EventType = "complete", ElapsedSeconds = 18 });
+
+            var dash = researchService.BuildResearchDashboard();
+            assert(dash.TotalTasks == 10 && dash.Overall.StudentCount == 3, "Research: Dashboard aggregates all students across grades");
+            assert(dash.GradeGroups.Count == 5 && dash.FieldGroups.Count == 6 && dash.TaskMetrics.Count == 10, "Research: Standard + custom grade/field groups and 10-task comparisons computed");
+
+            var eceDetail = researchService.BuildStudentComparativeDetail(namedJoin.Data.StudentId);
+            assert(eceDetail != null && eceDetail.Summary.CompletedCount == 2 && eceDetail.GradeGroup.StudentCount == 2 && eceDetail.OverallGroup.StudentCount == 3 && eceDetail.Tasks.Count == 10, "Research: 3-way student comparative detail (self vs grade vs overall) is accurate");
+
+            byte[] xlsxBytes = excelService.ExportResearchWorkbook(dash);
+            assert(xlsxBytes.Length > 500 && xlsxBytes[0] == (byte)'P' && xlsxBytes[1] == (byte)'K', "Research: Excel export produces valid OpenXML .xlsx ZIP workbook");
 
             string cwd = Directory.GetCurrentDirectory();
             string root = Directory.Exists(Path.Combine(cwd, "Views"))

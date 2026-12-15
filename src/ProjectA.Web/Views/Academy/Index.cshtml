@@ -19,9 +19,7 @@
 
     var biomeSections = new[]
     {
-        new { Id = 1, Key = "crystal", Num = "1. Bölüm", ShortNum = "Karar Kavşağı", Name = "Karar Kavşağı", Icon = "🔀", Tasks = ch1, IsLast = false },
-        new { Id = 2, Key = "forest", Num = "2. Bölüm", ShortNum = "Ritim Köprüsü", Name = "Ritim Köprüsü", Icon = "🔁", Tasks = ch2, IsLast = false },
-        new { Id = 3, Key = "castle", Num = "3. Bölüm", ShortNum = "Ustalık Kalesi", Name = "Ustalık Kalesi", Icon = "🏰", Tasks = ch3, IsLast = true }
+        new { Id = 1, Key = "crystal", Num = "5–8. Sınıf", ShortNum = "Kodlama Testi", Name = "10 Görevlik Kodlama Sınavı", Icon = "🐍", Tasks = ch1, IsLast = true }
     }.Where(s => s.Tasks.Any()).ToList();
 }
 
@@ -80,9 +78,9 @@
                             }
                             @if (sec.IsLast)
                             {
-                                <div class="panorama-finale-station" id="finaleStation" title="50 Görevi Tamamla">
+                                <div class="panorama-finale-station" id="finaleStation" title="10 Görevi Tamamla">
                                     <img src="~/img/firca-yuz.svg" alt="Püskül" class="finale-puskul-img" draggable="false" />
-                                    <span class="finale-badge">🐍 Usta</span>
+                                    <span class="finale-badge">🏆 Final</span>
                                 </div>
                             }
                         </div>
@@ -98,7 +96,7 @@
                                 {
                                     var task = sec.Tasks[localIndex];
                                     var theme = nodeThemes[globalIndex % nodeThemes.Length];
-                                    bool isFinale = task.Id == 50;
+                                    bool isFinale = task.Id == 10;
                                     globalIndex++;
 
                                     int dRowIdx = localIndex / 5;

@@ -37,38 +37,35 @@ namespace ProjectA.Web.Tests
                 }
             }
 
-            // Test 1: PythonTaskRepository integrity (3 Chapters: 15 + 15 + 20 = 50 Tasks)
+            // Test 1: PythonTaskRepository integrity (10 challenging 5-8th grade tasks)
             var repo = new InMemoryPythonTaskRepository();
             var allTasks = repo.GetAllTasks();
-            Assert(allTasks.Count == 50, "PythonTaskRepository contains exactly 50 tasks");
-            Assert(repo.GetTotalTaskCount() == 50, "GetTotalTaskCount returns 50");
-            Assert(repo.GetTasksByChapter(1).Count == 15, "Chapter 1 (if) contains 15 tasks");
-            Assert(repo.GetTasksByChapter(2).Count == 15, "Chapter 2 (for) contains 15 tasks");
-            Assert(repo.GetTasksByChapter(3).Count == 20, "Chapter 3 (if + for) contains 20 tasks");
+            Assert(allTasks.Count == 10, "PythonTaskRepository contains exactly 10 tasks");
+            Assert(repo.GetTotalTaskCount() == 10, "GetTotalTaskCount returns 10");
+            Assert(repo.GetTasksByChapter(1).Count == 10, "Chapter 1 contains all 10 tasks");
 
-            for (int id = 1; id <= 50; id++)
+            for (int id = 1; id <= 10; id++)
             {
                 var task = repo.GetTaskById(id);
                 Assert(task != null, $"Python Task {id} exists");
                 if (task != null)
                 {
-                    int expectedChapter = id <= 15 ? 1 : (id <= 30 ? 2 : 3);
-                    Assert(task.ChapterId == expectedChapter, $"Task {id} belongs to Chapter {expectedChapter}");
+                    Assert(task.ChapterId == 1, $"Task {id} belongs to Chapter 1");
                     Assert(!string.IsNullOrWhiteSpace(task.Title), $"Task {id} has Title");
                     Assert(!string.IsNullOrWhiteSpace(task.Concept), $"Task {id} has Concept");
                     Assert(!string.IsNullOrWhiteSpace(task.Instruction), $"Task {id} has Instruction");
                     Assert(!string.IsNullOrWhiteSpace(task.Hint), $"Task {id} has Hint");
                     Assert(task.PreviousId == (id > 1 ? id - 1 : 0), $"Task {id} PreviousId is valid");
-                    Assert(task.NextId == (id < 50 ? id + 1 : 0), $"Task {id} NextId is valid");
+                    Assert(task.NextId == (id < 10 ? id + 1 : 0), $"Task {id} NextId is valid");
                 }
             }
 
             Assert(repo.GetTaskById(0) == null, "GetTaskById(0) returns null");
-            Assert(repo.GetTaskById(51) == null, "GetTaskById(51) returns null");
+            Assert(repo.GetTaskById(11) == null, "GetTaskById(11) returns null");
 
             // Test 2: CurriculumService, Controllers & HealthCheck (Strict N-Tier: Presentation -> Services -> Data -> Domain)
             var curriculumService = new CurriculumService(repo);
-            Assert(curriculumService.GetTotalTaskCount() == 50, "CurriculumService.GetTotalTaskCount returns 50");
+            Assert(curriculumService.GetTotalTaskCount() == 10, "CurriculumService.GetTotalTaskCount returns 10");
             Assert(curriculumService.GetTasksByChapter(99).Count == 0, "CurriculumService rejects invalid chapter id");
 
             var homeController = new HomeController(NullLogger<HomeController>.Instance, curriculumService);
@@ -78,8 +75,8 @@ namespace ProjectA.Web.Tests
             var academyController = new AcademyController(curriculumService);
             Assert(academyController.Index() is ViewResult, "AcademyController.Index returns ViewResult");
             Assert(academyController.Task(1) is ViewResult, "AcademyController.Task(1) returns ViewResult");
-            Assert(academyController.Task(25) is ViewResult, "AcademyController.Task(25) returns ViewResult");
-            Assert(academyController.Task(50) is ViewResult, "AcademyController.Task(50) returns ViewResult");
+            Assert(academyController.Task(5) is ViewResult, "AcademyController.Task(5) returns ViewResult");
+            Assert(academyController.Task(10) is ViewResult, "AcademyController.Task(10) returns ViewResult");
             Assert(academyController.Task(999) is RedirectToActionResult, "AcademyController.Task(999) redirects cleanly");
 
             var healthCheck = new CurriculumHealthCheck(curriculumService);

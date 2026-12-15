@@ -1,0 +1,143 @@
+@model ProjectA.Services.DTOs.StudentComparativeDetailDto
+@{
+    ViewData["Title"] = $"{Model.Summary.FullName} - Öğrenci Kıyaslama Detayı";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/teacher-panel.css" asp-append-version="true" />
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <a href="/Admin/Panel" class="small fw-bold text-decoration-none">◀ Admin Paneline Dön</a>
+            <div class="d-flex align-items-center gap-2 mt-1">
+                <span class="live-dot @(Model.Summary.IsOnlineNow ? "is-online" : "")"></span>
+                <h1 class="h3 fw-bold mb-0">@Model.Summary.FullName</h1>
+                <span class="badge bg-primary">@Model.Summary.GradeSection</span>
+                <span class="badge bg-light text-dark border">@Model.Summary.FieldArea</span>
+            </div>
+        </div>
+        <a href="/Admin/ExportExcel" class="btn btn-success btn-sm fw-bold px-3">📥 Excel İndir (.xlsx)</a>
+    </div>
+
+    <div class="teacher-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">⚖️ 3'lü Kıyaslama: Kendisi vs Kendi Grubu vs Tüm Grup</h2>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Karşılaştırma Grubu</th>
+                        <th>Tamamlanan</th>
+                        <th>Başarı %</th>
+                        <th>Deneme</th>
+                        <th>Sözdizimi Hatası</th>
+                        <th>Mantık Hatası</th>
+                        <th>İpucu</th>
+                        <th>Süre (sn)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="table-primary fw-bold">
+                        <td>👤 @Model.Summary.FullName (Kendisi)</td>
+                        <td>@Model.Summary.CompletedCount / @Model.Summary.TotalTasks</td>
+                        <td>%@Model.Summary.ProgressPercent</td>
+                        <td>@Model.Summary.TotalAttempts</td>
+                        <td>@Model.Summary.TotalSyntaxErrors</td>
+                        <td>@Model.Summary.TotalLogicErrors</td>
+                        <td>@Model.Summary.TotalHints</td>
+                        <td>@Model.Summary.TotalTimeSeconds sn</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">🏫 @Model.GradeGroup.GroupName Ortalaması (@Model.GradeGroup.StudentCount öğrenci)</td>
+                        <td>@Model.GradeGroup.AvgCompletedTasks / @Model.Summary.TotalTasks</td>
+                        <td>%@Model.GradeGroup.AvgProgressPercent</td>
+                        <td>@Model.GradeGroup.AvgAttempts</td>
+                        <td>@Model.GradeGroup.AvgSyntaxErrors</td>
+                        <td>@Model.GradeGroup.AvgLogicErrors</td>
+                        <td>@Model.GradeGroup.AvgHints</td>
+                        <td>@Model.GradeGroup.AvgTimeSeconds sn</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-semibold">🎯 @Model.FieldGroup.GroupName Alanı Ortalaması (@Model.FieldGroup.StudentCount öğrenci)</td>
+                        <td>@Model.FieldGroup.AvgCompletedTasks / @Model.Summary.TotalTasks</td>
+                        <td>%@Model.FieldGroup.AvgProgressPercent</td>
+                        <td>@Model.FieldGroup.AvgAttempts</td>
+                        <td>@Model.FieldGroup.AvgSyntaxErrors</td>
+                        <td>@Model.FieldGroup.AvgLogicErrors</td>
+                        <td>@Model.FieldGroup.AvgHints</td>
+                        <td>@Model.FieldGroup.AvgTimeSeconds sn</td>
+                    </tr>
+                    <tr class="table-secondary fw-semibold">
+                        <td>🌍 @Model.OverallGroup.GroupName Ortalaması (@Model.OverallGroup.StudentCount öğrenci)</td>
+                        <td>@Model.OverallGroup.AvgCompletedTasks / @Model.Summary.TotalTasks</td>
+                        <td>%@Model.OverallGroup.AvgProgressPercent</td>
+                        <td>@Model.OverallGroup.AvgAttempts</td>
+                        <td>@Model.OverallGroup.AvgSyntaxErrors</td>
+                        <td>@Model.OverallGroup.AvgLogicErrors</td>
+                        <td>@Model.OverallGroup.AvgHints</td>
+                        <td>@Model.OverallGroup.AvgTimeSeconds sn</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="teacher-card p-4">
+        <h2 class="h5 fw-bold mb-3">📋 10 Görev Bazlı Kıyaslama</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Görev</th>
+                        <th>Durum</th>
+                        <th>Deneme (Kendisi / Sınıf / Genel)</th>
+                        <th>Hata (Söz / Mantık)</th>
+                        <th>İpucu</th>
+                        <th>Süre (Kendisi / Sınıf / Genel)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Tasks)
+                    {
+                        <tr>
+                            <td class="fw-bold">@t.TaskId</td>
+                            <td>
+                                <div class="fw-semibold">@t.Title</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">@t.Concept</div>
+                            </td>
+                            <td>
+                                @if (t.StatusCode == "done")
+                                {
+                                    <span class="badge bg-success">✓ Tamamladı</span>
+                                }
+                                else if (t.StatusCode == "struggling")
+                                {
+                                    <span class="badge bg-danger">⚠ Zorlanıyor</span>
+                                }
+                                else if (t.StatusCode == "trying")
+                                {
+                                    <span class="badge bg-warning text-dark">⏳ Deniyor</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">Başlamadı</span>
+                                }
+                            </td>
+                            <td>
+                                <strong>@t.AttemptCount</strong>
+                                <span class="text-muted">/ @t.GradeAvgAttempts / @t.OverallAvgAttempts</span>
+                            </td>
+                            <td>@t.SyntaxErrorCount / @t.LogicErrorCount</td>
+                            <td>@t.HintCount</td>
+                            <td>
+                                <strong>@t.TimeSpentSeconds sn</strong>
+                                <span class="text-muted">/ @t.GradeAvgTimeSeconds / @t.OverallAvgTimeSeconds</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

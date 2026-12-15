@@ -46,9 +46,8 @@ public sealed class StudentJoinController : Controller
     }
 
     [HttpGet("/Katil")]
-    public IActionResult Index(string? kod = null)
+    public IActionResult Index()
     {
-        ViewData["PrefillCode"] = (kod ?? string.Empty).Trim().ToUpperInvariant();
         var activeId = ReadSignedStudentId();
         ViewData["ActiveStudent"] = activeId.HasValue ? _studentService.GetStudentState(activeId.Value) : null;
         return View();
@@ -56,15 +55,17 @@ public sealed class StudentJoinController : Controller
 
     [EnableRateLimiting("join")]
     [HttpPost("/Katil")]
-    public IActionResult Index(string joinCode, string fullName, string gradeSection)
+    public IActionResult Index(string? fullName, string gradeSection, string fieldArea, string? customGrade = null, string? customFieldArea = null)
     {
-        var result = _studentService.JoinOrResume(joinCode, fullName, gradeSection);
+        var result = _studentService.StartResearchSession(fullName, gradeSection, fieldArea, customGrade, customFieldArea);
         if (!result.Success || result.Data == null)
         {
             ViewData["Error"] = result.ErrorMessage;
-            ViewData["PrefillCode"] = joinCode;
             ViewData["FullName"] = fullName;
             ViewData["GradeSection"] = gradeSection;
+            ViewData["FieldArea"] = fieldArea;
+            ViewData["CustomGrade"] = customGrade;
+            ViewData["CustomFieldArea"] = customFieldArea;
             return View();
         }
 
@@ -98,10 +99,12 @@ public sealed class StudentJoinController : Controller
             studentId = state.StudentId,
             fullName = state.FullName,
             gradeSection = state.GradeSection,
+            fieldArea = state.FieldArea,
             classroomName = state.ClassroomName,
             joinCode = state.JoinCode,
             maxUnlockedChapter = state.MaxUnlockedChapter,
             completedTaskIds = state.CompletedTaskIds,
+            totalTasks = 10,
             announcementText = state.AnnouncementText,
             targetStartTask = state.TargetStartTask,
             targetEndTask = state.TargetEndTask,

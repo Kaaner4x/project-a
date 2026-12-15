@@ -6,7 +6,8 @@
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
     bool isAcademy = string.Equals(currentController, "Academy", StringComparison.OrdinalIgnoreCase);
     bool isJoin = string.Equals(currentController, "StudentJoin", StringComparison.OrdinalIgnoreCase);
-    bool isTeacher = string.Equals(currentController, "Teacher", StringComparison.OrdinalIgnoreCase);
+    bool isAdmin = string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentController, "Teacher", StringComparison.OrdinalIgnoreCase);
     bool isDevMode = HostEnv.IsDevelopment();
     var rawTitle = ViewData["Title"]?.ToString() ?? "Püskül";
     var pageTitle = rawTitle.Contains("Püskül", StringComparison.OrdinalIgnoreCase) ? rawTitle : $"{rawTitle} - Püskül";
@@ -54,13 +55,13 @@
                                 <a class="nav-pill-link @(isHome ? "active" : "")" href="/" aria-current="@(isHome ? "page" : null)">🏠 Ana Sayfa</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Akademi</a>
+                                <a class="nav-pill-link @(isJoin ? "active" : "")" href="/Katil" aria-current="@(isJoin ? "page" : null)">🚀 Teste Katıl</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isJoin ? "active" : "")" href="/Katil" aria-current="@(isJoin ? "page" : null)">🎒 Katıl</a>
+                                <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Görevler</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-pill-link @(isTeacher ? "active" : "")" href="/Ogretmen/Panel" aria-current="@(isTeacher ? "page" : null)">👩‍🏫 Öğretmen</a>
+                                <a class="nav-pill-link @(isAdmin ? "active" : "")" href="/Admin/Panel" aria-current="@(isAdmin ? "page" : null)">🔐 Admin</a>
                             </li>
                         </ul>
 

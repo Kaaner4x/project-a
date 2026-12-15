@@ -52,12 +52,13 @@
             classPill.href = '/Katil';
             classPill.title = 'Sınıf bilgileri';
             classPill.style.cssText = 'text-decoration:none;background:#6A3A9A;color:#FFFFFF;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
-            classPill.textContent = `🎒 ${data.classroomName || 'Sınıfım'}`;
+            const totalTasks = data.totalTasks || 10;
+            classPill.textContent = `🎒 ${data.fullName || 'Katılımcı'} (${data.gradeSection || ''})`;
             textWrap.appendChild(classPill);
 
             const progressPill = document.createElement('span');
             progressPill.style.cssText = 'background:#F4F2F8;color:#241A32;border:1px solid #B8B0C8;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
-            progressPill.textContent = `⭐ ${completedCount} / 50`;
+            progressPill.textContent = `⭐ ${completedCount} / ${totalTasks}`;
             textWrap.appendChild(progressPill);
 
             if (hasTarget) {
