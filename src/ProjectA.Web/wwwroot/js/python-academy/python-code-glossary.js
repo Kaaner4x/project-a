@@ -1,7 +1,7 @@
 /**
  * RhythmCode (Püskül) - Python Code Glossary & Live Turkish Line Explainer (SRP)
- * Maps real Python tokens and full lines into kid-friendly Turkish meanings + icons
- * without altering the authentic Python syntax.
+ * Explains Python syntax & math/logic questions in neutral Turkish without spoiling
+ * whether a condition evaluates to True or False.
  */
 (function () {
     const TOKEN_MAP = {
@@ -9,6 +9,10 @@
         'saga_don()': { icon: '↪️', label: 'Sağa dön' },
         'sola_don()': { icon: '↩️', label: 'Sola dön' },
         'yildiz_topla()': { icon: '⭐', label: 'Yıldızı topla' },
+        'True': { icon: '✅', label: 'Doğru (True)' },
+        'False': { icon: '❌', label: 'Yanlış (False)' },
+        'not False': { icon: '🔄', label: 'Yanlışın değili' },
+        'not True': { icon: '🔄', label: 'Doğrunun değili' },
         'duvar_var()': { icon: '🧱', label: 'Önde duvar var mı?' },
         'yildiz_var()': { icon: '✨', label: 'Burada yıldız var mı?' },
         'sari_karo()': { icon: '🟨', label: 'Sarı karede miyim?' },
@@ -19,12 +23,27 @@
         'for': { icon: '🔁', label: 'Tekrarla' }
     };
 
-    const CONDITION_PHRASES = {
-        'duvar_var()': 'önünde duvar varsa',
-        'yildiz_var()': 'bu karede yıldız varsa',
-        'sari_karo()': 'sarı karenin üstündeysen',
-        'mor_karo()': 'mor karenin üstündeysen'
-    };
+    function describeComparisonQuestion(expr) {
+        const text = String(expr || '').trim();
+        if (text === 'True') return 'Doğru (True) ise';
+        if (text === 'False') return 'Yanlış (False) ise';
+        if (text === 'not False') return 'Yanlışın değili doğruysa';
+        if (text === 'not True') return 'Doğrunun değili doğruysa';
+
+        const m = /^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(text);
+        if (m) {
+            const left = m[1].trim();
+            const op = m[2];
+            const right = m[3].trim();
+            if (op === '==') return `${left} eşittir ${right} mi?`;
+            if (op === '!=') return `${left} eşit değil mi ${right}?`;
+            if (op === '>') return `${left} büyük mü ${right}?`;
+            if (op === '<') return `${left} küçük mü ${right}?`;
+            if (op === '>=') return `${left} büyük veya eşit mi ${right}?`;
+            if (op === '<=') return `${left} küçük veya eşit mi ${right}?`;
+        }
+        return text;
+    }
 
     function describeToken(rawText) {
         const text = String(rawText || '').trim();
@@ -37,6 +56,10 @@
         const rangeMatch = text.match(/^range\(\s*(\d+)\s*\)$/);
         if (rangeMatch) {
             return { icon: '🔁', label: `${rangeMatch[1]} kez tekrarla` };
+        }
+
+        if (/(==|!=|>=|<=|>|<)/.test(text)) {
+            return { icon: '❓', label: describeComparisonQuestion(text) };
         }
 
         if (/^\d+$/.test(text)) {
@@ -74,50 +97,32 @@
         const fullRaw = resolvedParts.map((p) => (p.filled ? p.text : `[${p.placeholder}]`)).join(' ').replace(/\s+:/g, ':').trim();
         const indentPrefix = (line.indent || 0) > 0 ? '↳ ' : '';
 
-        // 1. Empty keyword slot at line start (distinguish for vs if/elif/else)
-        if (resolvedParts.length > 0 && resolvedParts[0].isSlot && !resolvedParts[0].filled && resolvedParts[0].kind === 'kw') {
-            const isLoopLine = resolvedParts.some((p) => /\bin\b/.test(p.text) || p.text.startsWith('range('));
-            if (isLoopLine) {
-                return `${indentPrefix}Buraya mor 'for' döngü kelimesini yerleştir`;
-            }
-            return `${indentPrefix}Buraya mor bir kontrol kelimesi (if / elif / else) yerleştir`;
-        }
-
-        // 2. for i in range(...)
         if (fullRaw.startsWith('for ')) {
             const rangePart = resolvedParts.find((p) => p.text.startsWith('range('));
             if (rangePart) {
                 const m = rangePart.text.match(/^range\(\s*(\d+)\s*\)$/);
                 if (m) return `${indentPrefix}İçerideki komutları ${m[1]} kez tekrarla:`;
             }
-            const numPart = resolvedParts.find((p) => /^\d+$/.test(p.text));
-            if (numPart) return `${indentPrefix}İçerideki komutları ${numPart.text} kez tekrarla:`;
-            return `${indentPrefix}İçerideki komutları (kaç kez?) tekrarla:`;
+            return `${indentPrefix}İçerideki komutları tekrarla:`;
         }
 
-        // 3. else:
         if (fullRaw === 'else:' || fullRaw.startsWith('else')) {
-            return `${indentPrefix}Yukarıdaki koşul doğru değilse bunu yap:`;
+            return `${indentPrefix}Yukarıdaki koşul YANLIŞ (False) ise bunu yap:`;
         }
 
-        // 4. if / elif
         if (fullRaw.startsWith('if ') || fullRaw.startsWith('elif ')) {
             const isElif = fullRaw.startsWith('elif ');
-            const condPart = resolvedParts.find((p) => p.kind === 'cond' || CONDITION_PHRASES[p.text]);
-            const condText = condPart && condPart.filled
-                ? (CONDITION_PHRASES[condPart.text] || condPart.text)
-                : '(hangi koşul?)';
+            const innerCond = fullRaw.replace(/^(if|elif)\s+/, '').replace(/:$/, '').trim();
+            const translated = innerCond.includes('[')
+                ? '(Doğru mu, Yanlış mı seç!)'
+                : describeComparisonQuestion(innerCond);
             return isElif
-                ? `${indentPrefix}Değilse, eğer ${condText}:`
-                : `${indentPrefix}Eğer ${condText}:`;
+                ? `${indentPrefix}Değilse, eğer (${translated}) DOĞRU ise:`
+                : `${indentPrefix}Eğer (${translated}) DOĞRU ise:`;
         }
 
-        // 5. Action line
         const actionPart = resolvedParts.find((p) => p.kind === 'action' || TOKEN_MAP[p.text]);
-        if (actionPart) {
-            if (!actionPart.filled) {
-                return `${indentPrefix}Buraya mavi bir hareket/komut yerleştir`;
-            }
+        if (actionPart && actionPart.filled) {
             const info = describeToken(actionPart.text);
             if (info.label) {
                 return `${indentPrefix}${info.label}`;

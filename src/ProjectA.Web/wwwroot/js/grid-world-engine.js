@@ -79,6 +79,26 @@
             return Math.max(1, this.level.variants.length);
         }
 
+        getSnapshot() {
+            return {
+                player: { x: this.player.x, y: this.player.y, dir: this.player.dir },
+                collectedStars: Array.from(this.collectedStars),
+                trail: this.trail.map((p) => ({ x: p.x, y: p.y }))
+            };
+        }
+
+        restoreSnapshot(snap) {
+            if (!snap) return;
+            this.player = { x: snap.player.x, y: snap.player.y, dir: snap.player.dir };
+            this.collectedStars = new Set(snap.collectedStars || []);
+            this.trail = (snap.trail || []).map((p) => ({ x: p.x, y: p.y }));
+            this.bumpTimer = 0;
+        }
+
+        isAt(x, y) {
+            return this.player.x === x && this.player.y === y;
+        }
+
         // --- SENSORS ---
         isWallAhead() {
             const d = DIRS[this.player.dir];

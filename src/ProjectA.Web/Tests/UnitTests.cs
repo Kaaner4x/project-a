@@ -54,7 +54,7 @@ namespace ProjectA.Web.Tests
                     Assert(!string.IsNullOrWhiteSpace(task.Title), $"Task {id} has Title");
                     Assert(!string.IsNullOrWhiteSpace(task.Concept), $"Task {id} has Concept");
                     Assert(!string.IsNullOrWhiteSpace(task.Instruction), $"Task {id} has Instruction");
-                    Assert(!string.IsNullOrWhiteSpace(task.Hint), $"Task {id} has Hint");
+                    Assert(string.IsNullOrEmpty(task.Hint), $"Task {id} has no Hint (Pure Exam Mode)");
                     Assert(task.PreviousId == (id > 1 ? id - 1 : 0), $"Task {id} PreviousId is valid");
                     Assert(task.NextId == (id < 10 ? id + 1 : 0), $"Task {id} NextId is valid");
                 }
@@ -135,7 +135,16 @@ namespace ProjectA.Web.Tests
                 string runnerContent = File.ReadAllText(pyRunnerJs);
                 Assert(!runnerContent.Contains("eval("), "python-ast-runner.js does not use eval()");
                 Assert(runnerContent.Contains("parsePythonLines"), "python-ast-runner.js implements safe parser");
+                Assert(runnerContent.Contains("parseBooleanCondition"), "python-ast-runner.js supports boolean not/and/or expressions");
                 Assert(runnerContent.Contains("evaluateSensor"), "python-ast-runner.js uses GridWorldEngine.evaluateSensor");
+            }
+
+            string taskViewPath = Path.Combine(webRoot, "Views", "Academy", "Task.cshtml");
+            if (File.Exists(taskViewPath))
+            {
+                string taskViewContent = File.ReadAllText(taskViewPath);
+                Assert(!taskViewContent.Contains("hintToggleBtn"), "Task.cshtml removes Hint button (Pure Exam Mode)");
+                Assert(!taskViewContent.Contains("pyVarWatcher"), "Task.cshtml has no variable watcher (Variable-Free Mode)");
             }
 
             if (File.Exists(siteCss))

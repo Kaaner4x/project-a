@@ -257,6 +257,7 @@
 .py-tok-kw { color: #D8B4FE; font-weight: 900; }
 .py-tok-cond, .py-tok-num { color: #FF8FA8; font-weight: 800; }
 .py-tok-action { color: #7DD3FC; font-weight: 800; }
+.py-tok-var { color: #6EE7B7; font-weight: 800; }
 .py-tok-punct { color: #DDD7EA; font-weight: 800; }
 
 /* RENK KODLU DÜZ DROP BOŞLUKLARI */
@@ -297,6 +298,7 @@
 .py-slot-kind-cond.is-empty,
 .py-slot-kind-num.is-empty { border-color: #FF6A8A; color: #FFD1DC; }
 .py-slot-kind-action.is-empty { border-color: #38BDF8; color: #E0F2FE; }
+.py-slot-kind-var.is-empty { border-color: #10B981; color: #D1FAE5; }
 
 .py-slot.is-filled {
   color: #FFFFFF;
@@ -322,6 +324,12 @@
   box-shadow: 0 3px 0 #035A87;
 }
 
+.py-slot-kind-var.is-filled {
+  background: #0F9D76;
+  border-color: #34D399;
+  box-shadow: 0 3px 0 #065F46;
+}
+
 .py-slot.is-drop-hover {
   outline: 3px solid #0F9D76;
   outline-offset: 1px;
@@ -343,6 +351,7 @@
 .py-live-badge[data-tone="true"] { background: #0F9D76; color: #FFFFFF; }
 .py-live-badge[data-tone="false"] { background: #D91E5B; color: #FFFFFF; }
 .py-live-badge[data-tone="loop"] { background: #FACC15; color: #241A32; }
+.py-live-badge[data-tone="var"] { background: #0F9D76; color: #FFFFFF; }
 
 /* TOKEN HAVUZU (DÜZ RENK BLOKLARI) */
 .py-bank-wrap {
@@ -434,6 +443,12 @@
   background: #0284C7;
   border-color: #38BDF8;
   box-shadow: 0 3px 0 #035A87;
+}
+
+.py-kind-var {
+  background: #0F9D76;
+  border-color: #34D399;
+  box-shadow: 0 3px 0 #065F46;
 }
 
 .py-drag-ghost {

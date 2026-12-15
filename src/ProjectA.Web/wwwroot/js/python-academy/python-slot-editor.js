@@ -28,6 +28,18 @@
             this.render();
         }
 
+        loadStage(stageConfig, seed = 1) {
+            this.level = stageConfig;
+            this.slotValues = {};
+            this.history = [];
+            this.selectedSlotId = null;
+            this.bankItems = this._shuffleBank(stageConfig.bank || [], seed);
+            this.bankMap = new Map(this.bankItems.map((item) => [item.id, item]));
+            this.slotDefs = this._collectSlots(stageConfig.lines || []);
+            this.render();
+            this.onChange();
+        }
+
         _loadGlossaryPref() {
             try {
                 const raw = localStorage.getItem('puskul_py_gloss');

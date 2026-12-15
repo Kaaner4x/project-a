@@ -12,99 +12,32 @@
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Merhaba! Ben Püskül 🐾',
-                text: '1. Bölümde Python’da karar vermeyi (if) öğreneceğiz. Soldaki koyu kutu kod alanımız; her satırın altında Türkçe anlamı da yazıyor!',
+                text: 'Algoritma sınavına hoş geldin! Soldaki kod alanında değişkenler, döngüler ve koşullarla beni bayrağa ulaştıracaksın. Her satırın Türkçe anlamı da hemen altında!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true
             },
             {
                 mascot: '/img/firca-yuz.svg',
-                title: 'Eksik Parçayı Seç 🧩',
-                text: 'Aşağıdaki renkli parçaları boşluklara sürükleyebilir veya tek tıkla yerleştirebilirsin. Bak, önümde duvar varsa sağa dönmem gerekiyor!',
+                title: 'Doğru mu, Yanlış mı? 🧩',
+                text: 'Hareket komutları kodda hazır! Senin görevin: if bloğunun çalışıp çalışmaması için boşluğa sonucu Doğru (True) veya Yanlış (False) olan soruyu seçmek!',
                 target: '#pyTokenBankArea',
                 mobileDrawer: true
             },
             {
                 mascot: '/img/firca-yuz.svg',
                 title: 'Şimdi Beni İzle! 🎬',
-                text: 'Önce ben çözüyorum! "duvar_var()" parçasını boşluğa yerleştirip kodu çalıştıracağım — haritada neler olduğuna dikkat et!',
-                target: '#pyCodeEditorArea',
-                mobileDrawer: true,
-                autoDemo: true,
-                demoPlacements: [{ slotId: 's1', text: 'duvar_var()' }]
-            },
-            {
-                mascot: '/img/firca-fikir.svg',
-                title: 'Şimdi Sıra Sende! 🚀',
-                text: 'Gördün mü ne kadar kolay? Tahtayı senin için temizledim. Şimdi aynı parçayı yerleştir ve ▶ Çalıştır butonuna bas!',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true,
-                resetForStudent: true
-            }
-        ],
-        16: [
-            {
-                mascot: '/img/firca-fikir.svg',
-                title: '2. Bölüm: Ritim Köprüsü 🔁',
-                text: 'Aynı komutu 4 kez alt alta yazmak yerine Python’da "for i in range(4):" döngüsünü kullanırız. Çok daha kısa ve akıllı!',
-                target: '#pyCodeEditorArea',
-                mobileDrawer: true
-            },
-            {
-                mascot: '/img/firca-yuz.svg',
-                title: 'Kaç Adım Gideceğim?',
-                text: 'Haritada bayrağa ulaşmak için tam 4 kare ilerlemem gerekiyor. Yani döngümüzün 4 kez tekrar etmesi lazım: range(4)!',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true
-            },
-            {
-                mascot: '/img/firca-yuz.svg',
-                title: 'Canlı Demo: Döngüyü İzle! 🎬',
-                text: 'Şimdi "range(4)" parçasını yerleştirip çalıştırıyorum. Kod satırındaki sarı "i = 0, 1, 2, 3" sayacını izle!',
-                target: '#pyCodeEditorArea',
-                mobileDrawer: true,
-                autoDemo: true,
-                demoPlacements: [{ slotId: 's1', text: 'range(4)' }]
-            },
-            {
-                mascot: '/img/firca-fikir.svg',
-                title: 'Şimdi Sıra Sende! 🚀',
-                text: 'Harika! Şimdi sen "range(4)" parçasını yerleştirip ▶ Çalıştır’a basarak ilk döngünü kendin çalıştır!',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true,
-                resetForStudent: true
-            }
-        ],
-        31: [
-            {
-                mascot: '/img/firca-fikir.svg',
-                title: '3. Bölüm: Ustalık Kalesi 🏰',
-                text: 'Artık iki süper gücü birleştiriyoruz! "for" döngüsü beni yürütürken, içindeki "if" her adımda yıldız var mı diye kontrol edecek.',
-                target: '#pyCodeEditorArea',
-                mobileDrawer: true
-            },
-            {
-                mascot: '/img/firca-yuz.svg',
-                title: 'İki Boşluk, İki Süper Güç ✨',
-                text: 'Üstteki boşluğa kaç adım yürüyeceğimi (range(4)), içerideki "if" boşluğuna ise hangi koşula bakacağımı (yildiz_var()) koyacağız.',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true
-            },
-            {
-                mascot: '/img/firca-yuz.svg',
-                title: 'Canlı Demo: Yıldız Avını İzle! 🎬',
-                text: 'İki parçayı da yerleştirip çalıştırıyorum — her adımda yıldız kontrolünün nasıl çalıştığını izle!',
+                text: 'Burada sağa dönmem gerekiyor, yani if bloğu ÇALIŞMALI! Boşluğa "True" yerleştirip çalıştırıyorum!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true,
                 autoDemo: true,
                 demoPlacements: [
-                    { slotId: 's1', text: 'range(4)' },
-                    { slotId: 's2', text: 'yildiz_var()' }
+                    { slotId: 's1', text: 'True' }
                 ]
             },
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Şimdi Sıra Sende! 🚀',
-                text: 'Tahtayı temizledim! Şimdi sen iki parçayı yerleştirip ▶ Çalıştır’a basarak 3. bölüme muhteşem bir başlangıç yap!',
+                text: 'Tahtayı senin için temizledim! Şimdi parçaları kendin yerleştirip ▶ Çalıştır butonuna basarak sınava başla!',
                 target: '#pyTokenBankArea',
                 mobileDrawer: true,
                 resetForStudent: true

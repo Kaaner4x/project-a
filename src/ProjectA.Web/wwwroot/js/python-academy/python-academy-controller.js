@@ -5,11 +5,12 @@
  */
 (function () {
     const FAILURE_MESSAGES = {
-        wall: 'Püskül duvara çarptı! Koşulu veya dönüş yönünü kontrol edip tekrar dene.',
-        noStar: 'Bu karede yıldız yok! yildiz_topla() yalnızca yıldız olan karede çalışır.',
+        wall: 'Püskül duvara çarptı! Koşulu kontrol edip tekrar dene.',
+        noStar: 'Bu karede yıldız yok! Koşulu tekrar kontrol et.',
         missingStars: 'Bayrağa ulaştın ama yolda toplanmamış yıldızlar kaldı!',
-        notAtGoal: 'Püskül henüz bayrağa ulaşamadı. Tekrar sayısını veya yönleri gözden geçir.',
-        maxSteps: 'Kod çok uzun sürdü (güvenlik sınırı). Döngü sayısını kontrol et.'
+        notAtCheckpoint: 'Püskül bu adımda doğru noktaya ulaşamadı. Koşulu tekrar kontrol et!',
+        notAtGoal: 'Püskül henüz bayrağa ulaşamadı. Koşulu tekrar gözden geçir.',
+        maxSteps: 'Kod çok uzun sürdü (güvenlik sınırı). Tekrar kontrol et.'
     };
 
     class PythonAcademyController {
@@ -38,15 +39,22 @@
             this.closeDrawerBtn = document.getElementById('pyCloseDrawerBtn');
             this.drawerBackdrop = document.getElementById('pyDrawerBackdrop');
             this.slotCountBadge = document.getElementById('pySlotCountPill');
+            this.stageBadge = document.getElementById('pyStageBadge');
             this.openCountBadge = document.getElementById('pyOpenCountBadge');
+
+            this.stages = Array.isArray(this.level.stages) && this.level.stages.length > 0
+                ? this.level.stages
+                : [{ lines: this.level.lines, bank: this.level.bank, solution: this.level.solution, target: null }];
+            this.stageIndex = 0;
 
             this.world = new GridWorldEngine('pyGridCanvas');
             this.world.loadLevel(this.level, 0);
+            this.stageSnapshot = this.world.getSnapshot();
 
             this.editor = new PythonSlotEditor({
                 codeId: 'pyCodeEditorArea',
                 bankId: 'pyTokenBankArea',
-                level: this.level,
+                level: this.stages[0],
                 taskId: this.taskId,
                 onChange: () => this._syncBadges()
             });
@@ -89,7 +97,7 @@
                 this.clearBtn.addEventListener('click', () => {
                     this.stopProgram();
                     this.editor.clear();
-                    this.world.reset(false);
+                    this.world.restoreSnapshot(this.stageSnapshot);
                     this._updateStatus('Boşluklar temizlendi. İstersen Geri Al ile geri getirebilirsin.');
                 });
             }
@@ -109,37 +117,6 @@
             const retryBtn = document.getElementById('celebrationRetryBtn');
             if (retryBtn) {
                 retryBtn.addEventListener('click', () => window.location.reload());
-            }
-
-            const hintBtn = document.getElementById('hintToggleBtn');
-            const hintPopover = document.getElementById('taskHintPopover');
-            const hintCloseBtn = document.getElementById('hintCloseBtn');
-            const hintSpeakBtn = document.getElementById('hintSpeakBtn');
-
-            const toggleHint = (show) => {
-                if (!hintPopover || !hintBtn) return;
-                const shouldShow = typeof show === 'boolean' ? show : hintPopover.hidden;
-                hintPopover.hidden = !shouldShow;
-                hintBtn.setAttribute('aria-expanded', shouldShow ? 'true' : 'false');
-                if (shouldShow && window.StudentTelemetry) {
-                    window.StudentTelemetry.sendEvent(this.taskId, 'hint', 0);
-                }
-                if (!shouldShow && window.speechSynthesis) window.speechSynthesis.cancel();
-            };
-
-            if (hintBtn && hintPopover) hintBtn.addEventListener('click', () => toggleHint());
-            if (hintCloseBtn) hintCloseBtn.addEventListener('click', () => toggleHint(false));
-            if (hintSpeakBtn) {
-                hintSpeakBtn.addEventListener('click', () => {
-                    if (!('speechSynthesis' in window)) return;
-                    const inst = document.getElementById('taskInstructionText')?.textContent || '';
-                    const hint = document.getElementById('taskHintText')?.textContent || '';
-                    window.speechSynthesis.cancel();
-                    const u = new SpeechSynthesisUtterance(`${inst} ${hint}`);
-                    u.lang = 'tr-TR';
-                    u.rate = 0.95;
-                    window.speechSynthesis.speak(u);
-                });
             }
 
             const nextNavBtn = document.getElementById('pyNextNavBtn');
@@ -164,7 +141,6 @@
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    if (hintPopover && !hintPopover.hidden) toggleHint(false);
                     if (this.workspaceRoot?.classList.contains('is-drawer-open')) this._setDrawerOpen(false);
                 }
             });
@@ -193,6 +169,14 @@
             }
             if (this.openCountBadge) {
                 this.openCountBadge.textContent = `${filled}/${total}`;
+            }
+            if (this.stageBadge) {
+                if (this.stages.length > 1) {
+                    this.stageBadge.textContent = `Soru ${this.stageIndex + 1} / ${this.stages.length}`;
+                    this.stageBadge.classList.remove('d-none');
+                } else {
+                    this.stageBadge.classList.add('d-none');
+                }
             }
         }
 
@@ -223,7 +207,11 @@
         stopProgram() {
             this.runner.stop();
             this._setRunningUI(false);
-            this.world.reset(false);
+            if (this.stageSnapshot) {
+                this.world.restoreSnapshot(this.stageSnapshot);
+            } else {
+                this.world.reset(false);
+            }
             this._updateStatus('Durduruldu. Parçaları düzenleyip tekrar deneyebilirsin.');
         }
 
@@ -242,13 +230,21 @@
             this._setDrawerOpen(false);
             if (window.RhythmMixer) window.RhythmMixer.ensureContext();
             this._setRunningUI(true);
-            this.world.loadLevel(this.level, 0);
+            if (this.stageSnapshot) {
+                this.world.restoreSnapshot(this.stageSnapshot);
+            } else {
+                this.world.loadLevel(this.level, 0);
+            }
             this._updateStatus(isDemo ? '🎬 Püskül demoyu çalıştırıyor...' : 'Python kodu satır satır çalışıyor...', 'info');
+
+            const currentStage = this.stages[this.stageIndex];
+            const isLastStage = this.stageIndex >= this.stages.length - 1;
+            const runOpts = isLastStage ? {} : { stageTarget: currentStage.target };
 
             const codeLines = this.editor.buildCodeLines();
             let result;
             try {
-                result = await this.runner.run(codeLines);
+                result = await this.runner.run(codeLines, runOpts);
             } catch (err) {
                 console.error('PythonAstRunner error:', err);
                 this._setRunningUI(false);
@@ -260,13 +256,23 @@
             this._setRunningUI(false);
 
             if (isDemo) {
-                if (result.status === 'won') {
-                    this._updateStatus('🎬 Püskül bayrağa ulaştı! Şimdi sıra sende!', 'success');
+                if (result.status === 'won' || result.status === 'stage_won') {
+                    this._updateStatus('🎬 Püskül doğru tarafa gitti! Şimdi sıra sende!', 'success');
                 }
                 return result;
             }
 
             if (result.status === 'stopped') return result;
+
+            if (result.status === 'stage_won') {
+                if (window.RhythmMixer) window.RhythmMixer.playPop(720);
+                this.stageIndex++;
+                this.stageSnapshot = this.world.getSnapshot();
+                const nextStage = this.stages[this.stageIndex];
+                this.editor.loadStage(nextStage, this.taskId * 100 + this.stageIndex);
+                this._updateStatus(`Harika! Püskül doğru tarafa gitti. Şimdi Soru ${this.stageIndex + 1} / ${this.stages.length}!`, 'success');
+                return result;
+            }
 
             const elapsedSec = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
 

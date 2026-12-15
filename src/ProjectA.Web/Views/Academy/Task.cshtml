@@ -23,17 +23,13 @@
         </div>
 
         <div class="task-header-actions">
-            @if (Model.Id == 1 || Model.Id == 16 || Model.Id == 31)
+            @if (Model.Id == 1)
             {
                 <button id="pyGuideReplayBtn" class="task-header-btn" type="button" title="Püskül Anlatsın ve Göstersin">
                     <span>🎬</span>
                     <span class="d-none d-md-inline">Püskül Anlatsın</span>
                 </button>
             }
-            <button id="hintToggleBtn" class="task-header-btn" type="button" title="Püskül İpucu ve Yönerge" aria-expanded="false" aria-controls="taskHintPopover">
-                <span>💡</span>
-                <span class="d-none d-sm-inline">İpucu</span>
-            </button>
             @if (Model.PreviousId > 0)
             {
                 <a href="/Akademi/Gorev/@Model.PreviousId" class="task-header-btn" title="Önceki Görev" aria-label="Önceki Görev">
@@ -54,24 +50,6 @@
     </div>
 </header>
 
-<!-- PÜSKÜL İPUCU BALONU -->
-<aside id="taskHintPopover" class="task-hint-popover" hidden aria-label="Görev Yönergesi ve İpucu">
-    <div class="d-flex align-items-start gap-3">
-        <img src="~/img/firca-fikir.svg" alt="Püskül İpucu" class="task-hint-mascot" />
-        <div class="flex-grow-1">
-            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                <strong class="text-dark">@Model.Title</strong>
-                <button type="button" id="hintCloseBtn" class="btn-close btn-sm" aria-label="İpucunu Kapat"></button>
-            </div>
-            <p class="small text-dark mb-1" id="taskInstructionText">@Model.Instruction</p>
-            <p class="small text-muted mb-2" id="taskHintText">💡 @Model.Hint</p>
-            <button type="button" id="hintSpeakBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
-                🔊 Sesli Dinle
-            </button>
-        </div>
-    </div>
-</aside>
-
 <!-- PYTHON KODLAMA + IZGARA SAHNESİ -->
 <div class="task-screen-container">
     <div class="py-academy-shell" id="pyAcademyWorkspace" data-task-id="@Model.Id" data-chapter-id="@Model.ChapterId">
@@ -85,6 +63,7 @@
                     <h2 class="py-panel-title py-desktop-only">🐍 puskul.py</h2>
                 </div>
                 <div class="d-flex align-items-center gap-2">
+                    <span id="pyStageBadge" class="py-slot-pill d-none" aria-live="polite">Soru 1 / 3</span>
                     <span id="pySlotCountPill" class="py-slot-pill">0 / 2 Boşluk</span>
                     <button type="button" id="pyGlossaryBtn" class="btn btn-sm py-glossary-btn is-active rounded-pill px-2 fw-bold" aria-pressed="true" title="Kodların Türkçe anlamını aç veya kapat">💬 Anlam</button>
                     <button type="button" id="pyUndoBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 fw-bold" disabled title="Geri Al">↩️</button>

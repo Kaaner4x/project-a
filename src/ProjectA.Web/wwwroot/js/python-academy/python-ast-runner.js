@@ -1,7 +1,12 @@
 /**
  * RhythmCode (Püskül) - Safe Line-by-Line Python Subset AST Parser & Runner (Zero eval)
- * Supports: if / elif / else, for <var> in range(<N>):, ileri_git(), saga_don(), sola_don(), yildiz_topla()
- * Sensors: duvar_var(), yildiz_var(), sari_karo(), mor_karo()
+ * Supports:
+ *  - Conditionals: if / elif / else with boolean literals (True, False),
+ *    simple arithmetic comparisons (5 > 3, 2 + 3 == 5, 3 * 2 == 6, 10 - 4 != 5),
+ *    world sensors (duvar_var(), yildiz_var(), sari_karo(), mor_karo()),
+ *    and negation (not)
+ *  - Loops: for <var> in range(<N>):
+ *  - Actions: ileri_git(), saga_don(), sola_don(), yildiz_topla()
  */
 (function () {
     const SENSOR_MAP = {
@@ -12,6 +17,58 @@
     };
 
     const ACTION_SET = new Set(['ileri_git()', 'saga_don()', 'sola_don()', 'yildiz_topla()']);
+
+    function parseArithExpr(raw) {
+        const text = raw.trim();
+        if (/^\d+$/.test(text)) {
+            return { kind: 'num', value: parseInt(text, 10) };
+        }
+        const binMatch = /^(\d+)\s*([+\-*])\s*(\d+)$/.exec(text);
+        if (binMatch) {
+            const left = parseInt(binMatch[1], 10);
+            const op = binMatch[2];
+            const right = parseInt(binMatch[3], 10);
+            const value = op === '+' ? left + right : (op === '-' ? left - right : left * right);
+            return { kind: 'num', value };
+        }
+        return null;
+    }
+
+    function parseBooleanAtom(raw) {
+        const text = raw.trim();
+        if (!text) return null;
+
+        if (text === 'True') return { kind: 'bool', value: true };
+        if (text === 'False') return { kind: 'bool', value: false };
+
+        if (text.startsWith('not ')) {
+            const inner = parseBooleanAtom(text.slice(4));
+            if (inner) return { kind: 'not', operand: inner };
+            return null;
+        }
+
+        if (SENSOR_MAP[text]) {
+            return { kind: 'sensor', sensor: SENSOR_MAP[text] };
+        }
+
+        const cmpMatch = /^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(text);
+        if (cmpMatch) {
+            const left = parseArithExpr(cmpMatch[1]);
+            const right = parseArithExpr(cmpMatch[3]);
+            if (left && right) {
+                return { kind: 'compare', left: left.value, op: cmpMatch[2], right: right.value };
+            }
+        }
+
+        return null;
+    }
+
+    function parseBooleanCondition(rawCond) {
+        const text = rawCond.trim();
+        if (!text) return null;
+
+        return parseBooleanAtom(text);
+    }
 
     function parsePythonLines(lines) {
         let pos = 0;
@@ -31,15 +88,13 @@
 
                 const text = line.text;
 
-                // Action statement
                 if (ACTION_SET.has(text)) {
                     stmts.push({ type: 'action', action: text, lineIndex: line.lineIndex });
                     pos++;
                     continue;
                 }
 
-                // for <var> in range(<N>):
-                const forMatch = /^for\s+([a-zA-Z_]\w*)\s+in\s+range\((\d+)\)\s*:$/.exec(text);
+                const forMatch = /^for\s+([a-zA-Z_]\w*)\s+in\s+range\(\s*(\d+)\s*\)\s*:$/.exec(text);
                 if (forMatch) {
                     const loopVar = forMatch[1];
                     const count = parseInt(forMatch[2], 10);
@@ -54,32 +109,33 @@
                     continue;
                 }
 
-                // if <sensor>:
-                const ifMatch = /^if\s+([a-zA-Z_]\w*\(\))\s*:$/.exec(text);
-                if (ifMatch && SENSOR_MAP[ifMatch[1]]) {
+                const ifMatch = /^if\s+(.+)\s*:$/.exec(text);
+                if (ifMatch) {
+                    const firstCond = parseBooleanCondition(ifMatch[1]);
+                    if (!firstCond) {
+                        return { error: `Satır ${line.lineIndex + 1}: Geçersiz koşul '${ifMatch[1].trim()}'!` };
+                    }
                     const branches = [];
-                    const firstCond = SENSOR_MAP[ifMatch[1]];
                     const firstLine = line.lineIndex;
                     pos++;
                     const thenRes = parseBlock(expectedIndent + 1);
                     if (thenRes.error) return thenRes;
                     branches.push({ cond: firstCond, body: thenRes.stmts, lineIndex: firstLine });
 
-                    // Optional elif branches
                     while (pos < lines.length && lines[pos].indent === expectedIndent) {
-                        const elifMatch = /^elif\s+([a-zA-Z_]\w*\(\))\s*:$/.exec(lines[pos].text);
+                        const elifMatch = /^elif\s+(.+)\s*:$/.exec(lines[pos].text);
                         if (!elifMatch) break;
-                        if (!SENSOR_MAP[elifMatch[1]]) {
-                            return { error: `Satır ${lines[pos].lineIndex + 1}: Bilinmeyen koşul '${elifMatch[1]}'!` };
+                        const elifCond = parseBooleanCondition(elifMatch[1]);
+                        if (!elifCond) {
+                            return { error: `Satır ${lines[pos].lineIndex + 1}: Geçersiz koşul '${elifMatch[1].trim()}'!` };
                         }
                         const elifLine = lines[pos].lineIndex;
                         pos++;
                         const elifRes = parseBlock(expectedIndent + 1);
                         if (elifRes.error) return elifRes;
-                        branches.push({ cond: SENSOR_MAP[elifMatch[1]], body: elifRes.stmts, lineIndex: elifLine });
+                        branches.push({ cond: elifCond, body: elifRes.stmts, lineIndex: elifLine });
                     }
 
-                    // Optional else branch
                     let elseBody = null;
                     let elseLine = null;
                     if (pos < lines.length && lines[pos].indent === expectedIndent && /^else\s*:$/.test(lines[pos].text)) {
@@ -131,6 +187,30 @@
             });
         }
 
+        _evalCondition(node) {
+            if (node.kind === 'bool') return node.value;
+            if (node.kind === 'sensor') {
+                return !!(typeof this.world.evaluateSensor === 'function'
+                    ? this.world.evaluateSensor(node.sensor)
+                    : this.world.sense(node.sensor));
+            }
+            if (node.kind === 'compare') {
+                switch (node.op) {
+                    case '==': return node.left === node.right;
+                    case '!=': return node.left !== node.right;
+                    case '>': return node.left > node.right;
+                    case '<': return node.left < node.right;
+                    case '>=': return node.left >= node.right;
+                    case '<=': return node.left <= node.right;
+                    default: return false;
+                }
+            }
+            if (node.kind === 'not') {
+                return !this._evalCondition(node.operand);
+            }
+            return false;
+        }
+
         async run(codeLines, opts = {}) {
             const parsed = parsePythonLines(codeLines);
             if (parsed.error) {
@@ -163,7 +243,8 @@
                             if (!cont) return { status: 'stopped' };
                         }
                     } else if (stmt.type === 'for') {
-                        for (let i = 0; i < stmt.count; i++) {
+                        const count = Math.max(0, Math.min(50, stmt.count));
+                        for (let i = 0; i < count; i++) {
                             if (token !== this.runToken) return { status: 'stopped' };
                             this.onLineActive(stmt.lineIndex, `${stmt.loopVar} = ${i}`, 'loop');
                             if (delay > 0) {
@@ -177,9 +258,7 @@
                         let matched = false;
                         for (const br of stmt.branches) {
                             if (token !== this.runToken) return { status: 'stopped' };
-                            const condVal = typeof this.world.evaluateSensor === 'function'
-                                ? this.world.evaluateSensor(br.cond)
-                                : this.world.sense(br.cond);
+                            const condVal = this._evalCondition(br.cond);
                             this.onLineActive(br.lineIndex, condVal ? 'True ✓' : 'False ✗', condVal ? 'true' : 'false');
                             if (delay > 0) {
                                 const cont = await this._wait(Math.round(delay * 0.6), token);
@@ -211,6 +290,16 @@
             this.onLineActive(null, '');
 
             if (finalRes.status !== 'ok') return finalRes;
+
+            if (Array.isArray(opts.stageTarget) && opts.stageTarget.length === 2) {
+                const [tx, ty] = opts.stageTarget;
+                const atTarget = typeof this.world.isAt === 'function'
+                    ? this.world.isAt(tx, ty)
+                    : (this.world.player && this.world.player.x === tx && this.world.player.y === ty);
+                if (atTarget) return { status: 'stage_won' };
+                return { status: 'failed', reason: 'notAtCheckpoint' };
+            }
+
             const won = typeof this.world.isWon === 'function'
                 ? this.world.isWon()
                 : (this.world.isAtGoal() && this.world.allStarsCollected());

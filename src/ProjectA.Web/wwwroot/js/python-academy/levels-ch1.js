@@ -1,263 +1,560 @@
 (function () {
     window.PythonAcademyLevels = window.PythonAcademyLevels || {};
 
+    // Görev 1: Doğru Kapı (2 ardışık soru — True ile if bloğunu çalıştırma)
     window.PythonAcademyLevels[1] = {
         gridSize: 6,
         variants: [{
-            start: [1, 2], startDir: 0, goal: [1, 4],
-            walls: [[2, 2], [2, 3], [2, 4]],
-            stars: []
+            start: [1, 1], startDir: 0, goal: [3, 3],
+            walls: [[2, 1], [1, 4], [2, 2], [3, 2]],
+            stars: [[1, 3]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'koşul' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ slot: 's2', kind: 'action', placeholder: 'komut' }] },
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'duvar_var()', kind: 'cond' },
-            { id: 'b2', text: 'saga_don()', kind: 'action' },
-            { id: 'b3', text: 'sola_don()', kind: 'action' },
-            { id: 'b4', text: 'yildiz_var()', kind: 'cond' }
-        ],
-        solution: { s1: 'duvar_var()', s2: 'saga_don()' }
+        stages: [
+            {
+                target: [1, 3],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'True', kind: 'cond' },
+                    { id: 'b2', text: 'False', kind: 'cond' }
+                ],
+                solution: { s1: 'True' }
+            },
+            {
+                target: [3, 3],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'True', kind: 'cond' },
+                    { id: 'b2', text: 'False', kind: 'cond' }
+                ],
+                solution: { s1: 'True' }
+            }
+        ]
     };
 
+    // Görev 2: Düz Yol (2 ardışık soru — False ile atla, True ile dön)
     window.PythonAcademyLevels[2] = {
         gridSize: 6,
         variants: [{
-            start: [0, 2], startDir: 0, goal: [2, 4],
-            walls: [[3, 2], [1, 3], [1, 4]],
-            yellowTiles: [[2, 2]],
-            purpleTiles: [[2, 1]],
-            stars: [[2, 3]]
+            start: [0, 2], startDir: 0, goal: [3, 4],
+            walls: [[0, 3], [1, 3], [2, 3], [4, 2]],
+            stars: [[3, 2]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'renk' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ slot: 's2', kind: 'action', placeholder: 'dönüş' }] },
-            { indent: 0, parts: [{ text: 'elif ', kind: 'kw' }, { text: 'mor_karo()', kind: 'cond' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's3', kind: 'cond', placeholder: 'yıldız' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'sari_karo()', kind: 'cond' },
-            { id: 'b2', text: 'saga_don()', kind: 'action' },
-            { id: 'b3', text: 'yildiz_var()', kind: 'cond' },
-            { id: 'b4', text: 'sola_don()', kind: 'action' },
-            { id: 'b5', text: 'duvar_var()', kind: 'cond' }
-        ],
-        solution: { s1: 'sari_karo()', s2: 'saga_don()', s3: 'yildiz_var()' }
+        stages: [
+            {
+                target: [3, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'False', kind: 'cond' },
+                    { id: 'b2', text: 'True', kind: 'cond' }
+                ],
+                solution: { s1: 'False' }
+            },
+            {
+                target: [3, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'True', kind: 'cond' },
+                    { id: 'b2', text: 'False', kind: 'cond' }
+                ],
+                solution: { s1: 'True' }
+            }
+        ]
     };
 
+    // Görev 3: Büyük mü Küçük mü? (3 ardışık sayı karşılaştırması)
     window.PythonAcademyLevels[3] = {
         gridSize: 6,
         variants: [{
-            start: [0, 2], startDir: 0, goal: [4, 2],
-            walls: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3]],
-            stars: [[1, 2], [2, 2], [3, 2], [4, 2]]
+            start: [0, 4], startDir: 0, goal: [4, 1],
+            walls: [[0, 3], [1, 3], [3, 4], [2, 0]],
+            stars: [[2, 4], [2, 1]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'tekrar' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ slot: 's2', kind: 'action', placeholder: 'komut' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(4)', kind: 'num' },
-            { id: 'b2', text: 'yildiz_topla()', kind: 'action' },
-            { id: 'b3', text: 'range(3)', kind: 'num' },
-            { id: 'b4', text: 'range(5)', kind: 'num' },
-            { id: 'b5', text: 'saga_don()', kind: 'action' }
-        ],
-        solution: { s1: 'range(4)', s2: 'yildiz_topla()' }
+        stages: [
+            {
+                target: [2, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '2 > 7', kind: 'cond' },
+                    { id: 'b2', text: '8 > 3', kind: 'cond' },
+                    { id: 'b3', text: '5 == 5', kind: 'cond' }
+                ],
+                solution: { s1: '2 > 7' }
+            },
+            {
+                target: [2, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '9 > 4', kind: 'cond' },
+                    { id: 'b2', text: '1 > 6', kind: 'cond' },
+                    { id: 'b3', text: '7 < 2', kind: 'cond' }
+                ],
+                solution: { s1: '9 > 4' }
+            },
+            {
+                target: [4, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '3 < 8', kind: 'cond' },
+                    { id: 'b2', text: '9 < 2', kind: 'cond' },
+                    { id: 'b3', text: '4 == 7', kind: 'cond' }
+                ],
+                solution: { s1: '3 < 8' }
+            }
+        ]
     };
 
+    // Görev 4: Yanlışsa Diğer Yol (3 ardışık if / else sorusu)
     window.PythonAcademyLevels[4] = {
         gridSize: 6,
         variants: [{
-            start: [0, 1], startDir: 0, goal: [4, 4],
-            walls: [[5, 1], [3, 2], [3, 3], [3, 4], [4, 5]],
-            stars: [[4, 1]]
+            start: [1, 4], startDir: 0, goal: [4, 2],
+            walls: [[2, 4], [1, 5], [1, 1], [5, 2]],
+            stars: [[1, 2], [3, 2]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'ilk adım' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
-            { indent: 0, parts: [{ slot: 's2', kind: 'action', placeholder: 'dönüş' }] },
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's3', kind: 'num', placeholder: 'ikinci adım' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(4)', kind: 'num' },
-            { id: 'b2', text: 'saga_don()', kind: 'action' },
-            { id: 'b3', text: 'range(3)', kind: 'num' },
-            { id: 'b4', text: 'sola_don()', kind: 'action' },
-            { id: 'b5', text: 'range(5)', kind: 'num' }
-        ],
-        solution: { s1: 'range(4)', s2: 'saga_don()', s3: 'range(3)' }
+        stages: [
+            {
+                target: [1, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '3 > 8', kind: 'cond' },
+                    { id: 'b2', text: '9 > 2', kind: 'cond' },
+                    { id: 'b3', text: '4 == 4', kind: 'cond' }
+                ],
+                solution: { s1: '3 > 8' }
+            },
+            {
+                target: [3, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '6 > 2', kind: 'cond' },
+                    { id: 'b2', text: '1 > 5', kind: 'cond' },
+                    { id: 'b3', text: '8 < 3', kind: 'cond' }
+                ],
+                solution: { s1: '6 > 2' }
+            },
+            {
+                target: [4, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '5 < 1', kind: 'cond' },
+                    { id: 'b2', text: '7 > 3', kind: 'cond' },
+                    { id: 'b3', text: '2 == 2', kind: 'cond' }
+                ],
+                solution: { s1: '5 < 1' }
+            }
+        ]
     };
 
+    // Görev 5: Toplama ve Çıkarma (3 ardışık işlem eşitliği)
     window.PythonAcademyLevels[5] = {
         gridSize: 6,
         variants: [{
-            start: [0, 2], startDir: 0, goal: [5, 2],
-            walls: [[1, 1], [2, 1], [3, 1], [4, 1], [1, 3], [2, 3], [3, 3], [4, 3]],
-            stars: [[2, 2], [4, 2]]
+            start: [0, 1], startDir: 0, goal: [4, 4],
+            walls: [[3, 1], [0, 2], [1, 2], [2, 5], [5, 4]],
+            stars: [[2, 1], [2, 4]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'tekrar' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'koşul' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's3', kind: 'action', placeholder: 'komut' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(5)', kind: 'num' },
-            { id: 'b2', text: 'yildiz_var()', kind: 'cond' },
-            { id: 'b3', text: 'yildiz_topla()', kind: 'action' },
-            { id: 'b4', text: 'range(4)', kind: 'num' },
-            { id: 'b5', text: 'duvar_var()', kind: 'cond' },
-            { id: 'b6', text: 'saga_don()', kind: 'action' }
-        ],
-        solution: { s1: 'range(5)', s2: 'yildiz_var()', s3: 'yildiz_topla()' }
+        stages: [
+            {
+                target: [2, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '2 + 2 == 5', kind: 'cond' },
+                    { id: 'b2', text: '3 + 2 == 5', kind: 'cond' },
+                    { id: 'b3', text: '4 + 1 == 5', kind: 'cond' }
+                ],
+                solution: { s1: '2 + 2 == 5' }
+            },
+            {
+                target: [2, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '3 + 4 == 7', kind: 'cond' },
+                    { id: 'b2', text: '5 + 3 == 9', kind: 'cond' },
+                    { id: 'b3', text: '6 - 2 == 3', kind: 'cond' }
+                ],
+                solution: { s1: '3 + 4 == 7' }
+            },
+            {
+                target: [4, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '9 - 4 == 5', kind: 'cond' },
+                    { id: 'b2', text: '8 - 3 == 4', kind: 'cond' },
+                    { id: 'b3', text: '7 + 1 == 9', kind: 'cond' }
+                ],
+                solution: { s1: '9 - 4 == 5' }
+            }
+        ]
     };
 
+    // Görev 6: İki Seçenekli Kavşak (2 ardışık if / elif sorusu)
     window.PythonAcademyLevels[6] = {
         gridSize: 6,
         variants: [{
-            start: [0, 1], startDir: 0, goal: [3, 4],
-            walls: [[4, 1], [2, 2], [2, 3], [2, 4], [4, 2], [4, 3]],
-            stars: []
+            start: [1, 4], startDir: 0, goal: [4, 1],
+            walls: [[2, 4], [1, 5], [1, 0], [5, 1]],
+            stars: [[1, 1], [3, 1]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'tekrar' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'koşul' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's3', kind: 'action', placeholder: 'duvar varsa' }] },
-            { indent: 1, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's4', kind: 'action', placeholder: 'yoksa' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(7)', kind: 'num' },
-            { id: 'b2', text: 'duvar_var()', kind: 'cond' },
-            { id: 'b3', text: 'saga_don()', kind: 'action' },
-            { id: 'b4', text: 'ileri_git()', kind: 'action' },
-            { id: 'b5', text: 'range(6)', kind: 'num' },
-            { id: 'b6', text: 'sola_don()', kind: 'action' }
-        ],
-        solution: { s1: 'range(7)', s2: 'duvar_var()', s3: 'saga_don()', s4: 'ileri_git()' }
+        stages: [
+            {
+                target: [1, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru 1' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'elif ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'soru 2' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '5 - 2 == 4', kind: 'cond' },
+                    { id: 'b2', text: '2 * 3 == 6', kind: 'cond' },
+                    { id: 'b3', text: '8 - 3 == 5', kind: 'cond' },
+                    { id: 'b4', text: '3 * 3 == 8', kind: 'cond' }
+                ],
+                solution: { s1: '5 - 2 == 4', s2: '2 * 3 == 6' }
+            },
+            {
+                target: [4, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru 1' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'elif ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'soru 2' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '3 * 3 == 8', kind: 'cond' },
+                    { id: 'b2', text: '4 * 2 == 8', kind: 'cond' },
+                    { id: 'b3', text: '2 * 4 == 9', kind: 'cond' },
+                    { id: 'b4', text: '5 + 5 == 10', kind: 'cond' }
+                ],
+                solution: { s1: '3 * 3 == 8', s2: '4 * 2 == 8' }
+            }
+        ]
     };
 
+    // Görev 7: Tekrarlı Yıldız Yolu (3 ardışık for + if sorusu)
     window.PythonAcademyLevels[7] = {
         gridSize: 6,
         variants: [{
-            start: [0, 4], startDir: 0, goal: [4, 2],
-            walls: [[3, 4], [1, 3], [2, 1], [3, 3]],
-            purpleTiles: [[2, 4]],
-            yellowTiles: [[2, 2]],
-            stars: []
+            start: [0, 1], startDir: 0, goal: [4, 4],
+            walls: [[4, 0], [5, 1], [3, 2], [3, 3]],
+            stars: [[1, 1], [2, 1], [3, 1], [4, 2], [4, 3]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'tekrar' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'ilk renk' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's3', kind: 'action', placeholder: 'dönüş' }] },
-            { indent: 1, parts: [{ text: 'elif ', kind: 'kw' }, { slot: 's4', kind: 'cond', placeholder: 'ikinci renk' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ text: 'sola_don()', kind: 'action' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(6)', kind: 'num' },
-            { id: 'b2', text: 'sari_karo()', kind: 'cond' },
-            { id: 'b3', text: 'saga_don()', kind: 'action' },
-            { id: 'b4', text: 'mor_karo()', kind: 'cond' },
-            { id: 'b5', text: 'range(5)', kind: 'num' },
-            { id: 'b6', text: 'sola_don()', kind: 'action' }
-        ],
-        solution: { s1: 'range(6)', s2: 'sari_karo()', s3: 'saga_don()', s4: 'mor_karo()' }
+        stages: [
+            {
+                target: [3, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 2, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '6 + 1 == 7', kind: 'cond' },
+                    { id: 'b2', text: '4 + 4 == 9', kind: 'cond' },
+                    { id: 'b3', text: '2 > 5', kind: 'cond' }
+                ],
+                solution: { s1: '6 + 1 == 7' }
+            },
+            {
+                target: [4, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '10 - 2 == 8', kind: 'cond' },
+                    { id: 'b2', text: '9 - 5 == 3', kind: 'cond' },
+                    { id: 'b3', text: '3 * 3 == 7', kind: 'cond' }
+                ],
+                solution: { s1: '10 - 2 == 8' }
+            },
+            {
+                target: [4, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(2):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 2, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '3 * 2 == 6', kind: 'cond' },
+                    { id: 'b2', text: '2 * 5 == 8', kind: 'cond' },
+                    { id: 'b3', text: '7 < 4', kind: 'cond' }
+                ],
+                solution: { s1: '3 * 2 == 6' }
+            }
+        ]
     };
 
+    // Görev 8: Değil Kuralı (3 ardışık not sorusu)
     window.PythonAcademyLevels[8] = {
         gridSize: 6,
         variants: [{
-            start: [0, 4], startDir: 0, goal: [3, 1],
-            walls: [[2, 4], [3, 3], [4, 2], [0, 2], [1, 1]],
-            stars: [[1, 3], [2, 2], [3, 1]]
+            start: [1, 4], startDir: 0, goal: [4, 2],
+            walls: [[2, 4], [1, 5], [1, 1], [4, 3]],
+            stars: [[1, 2], [3, 2]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'basamak' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ slot: 's2', kind: 'action', placeholder: 'yukarı dön' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ slot: 's3', kind: 'action', placeholder: 'yıldız' }] },
-            { indent: 1, parts: [{ slot: 's4', kind: 'action', placeholder: 'sağa dön' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(3)', kind: 'num' },
-            { id: 'b2', text: 'sola_don()', kind: 'action' },
-            { id: 'b3', text: 'yildiz_topla()', kind: 'action' },
-            { id: 'b4', text: 'saga_don()', kind: 'action' },
-            { id: 'b5', text: 'range(4)', kind: 'num' },
-            { id: 'b6', text: 'ileri_git()', kind: 'action' }
-        ],
-        solution: { s1: 'range(3)', s2: 'sola_don()', s3: 'yildiz_topla()', s4: 'saga_don()' }
+        stages: [
+            {
+                target: [1, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'not False', kind: 'cond' },
+                    { id: 'b2', text: 'not True', kind: 'cond' },
+                    { id: 'b3', text: '3 == 8', kind: 'cond' }
+                ],
+                solution: { s1: 'not False' }
+            },
+            {
+                target: [3, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'not True', kind: 'cond' },
+                    { id: 'b2', text: 'not False', kind: 'cond' },
+                    { id: 'b3', text: '5 > 1', kind: 'cond' }
+                ],
+                solution: { s1: 'not True' }
+            },
+            {
+                target: [4, 2],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'not True', kind: 'cond' },
+                    { id: 'b2', text: 'not False', kind: 'cond' },
+                    { id: 'b3', text: '4 == 4', kind: 'cond' }
+                ],
+                solution: { s1: 'not True' }
+            }
+        ]
     };
 
+    // Görev 9: Eşit Değil Kuralı (3 ardışık != ve >= sorusu)
     window.PythonAcademyLevels[9] = {
         gridSize: 6,
         variants: [{
-            start: [0, 0], startDir: 0, goal: [3, 3],
-            walls: [[4, 0], [3, 4], [2, 1], [2, 2], [4, 2]],
-            stars: [[2, 0], [3, 2]]
+            start: [1, 1], startDir: 0, goal: [4, 4],
+            walls: [[2, 1], [1, 0], [1, 5], [5, 4]],
+            stars: [[1, 4], [3, 4]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'tekrar' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'yıldız' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's3', kind: 'cond', placeholder: 'engel' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's4', kind: 'action', placeholder: 'dönüş' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(6)', kind: 'num' },
-            { id: 'b2', text: 'yildiz_var()', kind: 'cond' },
-            { id: 'b3', text: 'duvar_var()', kind: 'cond' },
-            { id: 'b4', text: 'saga_don()', kind: 'action' },
-            { id: 'b5', text: 'range(5)', kind: 'num' },
-            { id: 'b6', text: 'sola_don()', kind: 'action' }
-        ],
-        solution: { s1: 'range(6)', s2: 'yildiz_var()', s3: 'duvar_var()', s4: 'saga_don()' }
+        stages: [
+            {
+                target: [1, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '5 >= 5', kind: 'cond' },
+                    { id: 'b2', text: '2 >= 6', kind: 'cond' },
+                    { id: 'b3', text: '1 == 3', kind: 'cond' }
+                ],
+                solution: { s1: '5 >= 5' }
+            },
+            {
+                target: [3, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'else', kind: 'kw' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '4 != 4', kind: 'cond' },
+                    { id: 'b2', text: '6 >= 6', kind: 'cond' },
+                    { id: 'b3', text: '2 + 2 == 4', kind: 'cond' }
+                ],
+                solution: { s1: '4 != 4' }
+            },
+            {
+                target: [4, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '6 != 5', kind: 'cond' },
+                    { id: 'b2', text: '2 + 2 == 5', kind: 'cond' },
+                    { id: 'b3', text: '3 > 9', kind: 'cond' }
+                ],
+                solution: { s1: '6 != 5' }
+            }
+        ]
     };
 
+    // Görev 10: Büyük Mantık Finali (3 ardışık karşılaştırma + not sorusu)
     window.PythonAcademyLevels[10] = {
         gridSize: 6,
         variants: [{
-            start: [0, 4], startDir: 0, goal: [5, 1],
-            walls: [[3, 4], [1, 3], [2, 1], [3, 3], [5, 2], [4, 0]],
-            purpleTiles: [[2, 4], [4, 2]],
-            yellowTiles: [[2, 2], [4, 1]],
-            stars: [[1, 4], [2, 3], [3, 2], [5, 1]]
+            start: [0, 4], startDir: 0, goal: [4, 1],
+            walls: [[2, 4], [1, 5], [1, 0], [5, 1]],
+            stars: [[1, 4], [1, 1], [3, 1]]
         }],
-        lines: [
-            { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in ', kind: 'punct' }, { slot: 's1', kind: 'num', placeholder: 'adım' }, { text: ':', kind: 'punct' }] },
-            { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'yıldız' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
-            { indent: 1, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's3', kind: 'cond', placeholder: 'sarı' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's4', kind: 'action', placeholder: 'sağa' }] },
-            { indent: 1, parts: [{ text: 'elif ', kind: 'kw' }, { text: 'mor_karo()', kind: 'cond' }, { text: ':', kind: 'punct' }] },
-            { indent: 2, parts: [{ slot: 's5', kind: 'action', placeholder: 'sola' }] }
-        ],
-        bank: [
-            { id: 'b1', text: 'range(8)', kind: 'num' },
-            { id: 'b2', text: 'yildiz_var()', kind: 'cond' },
-            { id: 'b3', text: 'sari_karo()', kind: 'cond' },
-            { id: 'b4', text: 'saga_don()', kind: 'action' },
-            { id: 'b5', text: 'sola_don()', kind: 'action' },
-            { id: 'b6', text: 'range(7)', kind: 'num' },
-            { id: 'b7', text: 'duvar_var()', kind: 'cond' }
-        ],
-        solution: { s1: 'range(8)', s2: 'yildiz_var()', s3: 'sari_karo()', s4: 'saga_don()', s5: 'sola_don()' }
+        stages: [
+            {
+                target: [1, 4],
+                lines: [
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru 1' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'elif ', kind: 'kw' }, { slot: 's2', kind: 'cond', placeholder: 'soru 2' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'sola_don()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '4 > 9', kind: 'cond' },
+                    { id: 'b2', text: '6 >= 6', kind: 'cond' },
+                    { id: 'b3', text: '5 < 2', kind: 'cond' },
+                    { id: 'b4', text: '8 != 9', kind: 'cond' }
+                ],
+                solution: { s1: '4 > 9', s2: '6 >= 6' }
+            },
+            {
+                target: [1, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'for ', kind: 'kw' }, { text: 'i in range(3):', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'yildiz_topla()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: 'not False', kind: 'cond' },
+                    { id: 'b2', text: 'not True', kind: 'cond' },
+                    { id: 'b3', text: '3 > 8', kind: 'cond' }
+                ],
+                solution: { s1: 'not False' }
+            },
+            {
+                target: [4, 1],
+                lines: [
+                    { indent: 0, parts: [{ text: 'if ', kind: 'kw' }, { slot: 's1', kind: 'cond', placeholder: 'soru' }, { text: ':', kind: 'punct' }] },
+                    { indent: 1, parts: [{ text: 'saga_don()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'yildiz_topla()', kind: 'action' }] },
+                    { indent: 0, parts: [{ text: 'ileri_git()', kind: 'action' }] }
+                ],
+                bank: [
+                    { id: 'b1', text: '9 - 4 == 5', kind: 'cond' },
+                    { id: 'b2', text: '5 > 8', kind: 'cond' },
+                    { id: 'b3', text: '4 + 1 == 6', kind: 'cond' }
+                ],
+                solution: { s1: '9 - 4 == 5' }
+            }
+        ]
     };
 })();
