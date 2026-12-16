@@ -89,15 +89,10 @@
         }
 
         _showInitialStatus() {
-            if (this.mode === 'predict') {
-                this._updateStatus('Kodu oku ve Püskül\'ün gideceği yolu (Sol / Düz / Sağ) seç!', 'info', false);
-            } else if (this.mode === 'debug') {
-                this._updateStatus('Kodda hata var! Hatalı parçaya dokunup doğrusuyla değiştir.', 'info', false);
-            } else if (this.mode === 'parsons') {
-                this._updateStatus('Satırları ▲ ▼ ile sırala, ◀ ▶ ile girintile ve çalıştır.', 'info', false);
-            } else {
-                this._updateStatus('Parçaları yerleştir ve çalıştır.', 'neutral', false);
-            }
+            if (!this.statusEl) return;
+            this.statusEl.textContent = '';
+            this.statusEl.classList.add('d-none');
+            this.statusEl.classList.remove('is-toast-visible');
         }
 
         _bindPredictMode() {
@@ -143,19 +138,10 @@
             if (this.mode === 'predict') {
                 if (this.runBtn) this.runBtn.textContent = '🔮 Kontrol Et';
                 if (this.drawerRunBtn) this.drawerRunBtn.textContent = '🔮 Kontrol Et';
+                if (this.undoBtn) this.undoBtn.classList.add('d-none');
+                if (this.clearBtn) this.clearBtn.classList.add('d-none');
                 const bankWrap = document.querySelector('.py-bank-wrap');
-                if (bankWrap) {
-                    const bankTitle = bankWrap.querySelector('.py-bank-title');
-                    const bankArea = document.getElementById('pyTokenBankArea');
-                    if (bankTitle) bankTitle.textContent = '🔮 Tahmin Görevi';
-                    if (bankArea) {
-                        bankArea.textContent = '';
-                        const tip = document.createElement('div');
-                        tip.className = 'py-parsons-tip';
-                        tip.textContent = 'Kodu oku ve Püskül\'ün gideceği yolu (Sol / Düz / Sağ) seç!';
-                        bankArea.appendChild(tip);
-                    }
-                }
+                if (bankWrap) bankWrap.classList.add('d-none');
             }
         }
 
@@ -289,20 +275,28 @@
                 clearTimeout(this.toastTimer);
                 this.toastTimer = null;
             }
-            if (showToast) {
+            if (showToast && msg) {
+                this.statusEl.classList.remove('d-none');
                 this.statusEl.classList.add('is-toast-visible');
-                this.toastTimer = setTimeout(() => {
-                    this.statusEl.classList.remove('is-toast-visible');
-                }, 3200);
+                if (tone !== 'error') {
+                    this.toastTimer = setTimeout(() => {
+                        this.statusEl.classList.remove('is-toast-visible');
+                        this.statusEl.classList.add('d-none');
+                    }, 3200);
+                }
             } else {
                 this.statusEl.classList.remove('is-toast-visible');
+                this.statusEl.classList.add('d-none');
             }
         }
 
         _setRunningUI(running) {
             if (this.runBtn) this.runBtn.disabled = running;
             if (this.drawerRunBtn) this.drawerRunBtn.disabled = running;
-            if (this.stopBtn) this.stopBtn.disabled = !running;
+            if (this.stopBtn) {
+                this.stopBtn.disabled = !running;
+                this.stopBtn.classList.toggle('d-none', !running);
+            }
         }
 
         stopProgram() {

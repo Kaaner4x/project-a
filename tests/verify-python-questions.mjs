@@ -141,17 +141,13 @@ async function main() {
     const repoTasks = parseRepoTasks(fs.readFileSync(REPO_CS_PATH, 'utf8'));
 
     // 1. Structural & Mode Coverage
-    await check('All 10 tasks exist (1..10), scene === "pathfork", all 4 modes covered, Tasks 9-10 glossaryLockedOff', () => {
-        const modes = new Set();
+    await check('All 10 tasks exist (1..10), scene === "pathfork", all predict mode with stages, Tasks 9-10 glossaryLockedOff', () => {
         for (let id = 1; id <= 10; id++) {
             const lvl = PYTHON_CH1_LEVELS[id];
             assert(lvl, `Missing PYTHON_CH1_LEVELS[${id}]`);
             assert.equal(lvl.scene, 'pathfork', `Task ${id} scene must be 'pathfork'`);
-            assert(lvl.mode, `Task ${id} missing mode`);
-            modes.add(lvl.mode);
-        }
-        for (const reqMode of ['fill', 'predict', 'parsons', 'debug']) {
-            assert(modes.has(reqMode), `Missing required mode: ${reqMode}`);
+            assert.equal(lvl.mode, 'predict', `Task ${id} mode must be 'predict'`);
+            assert(Array.isArray(lvl.stages) && lvl.stages.length >= 2, `Task ${id} must have >= 2 predict stages`);
         }
         assert.equal(PYTHON_CH1_LEVELS[9].glossaryLockedOff, true, 'Task 9 must have glossaryLockedOff: true');
         assert.equal(PYTHON_CH1_LEVELS[10].glossaryLockedOff, true, 'Task 10 must have glossaryLockedOff: true');
@@ -296,31 +292,20 @@ async function main() {
         assert.equal(parseBooleanCondition('5 > 2 or 3 > 1'), null, 'parseBooleanCondition must reject or');
     });
 
-    await check('Negative guardrails: wrong solutions / initial bugs / distractors fail isWon()', async () => {
-        // Task 1 distractors
-        for (const wrongCond of ['2 > 5', '3 == 8']) {
-            const { world, res } = await runSingle(PYTHON_CH1_LEVELS[1], 0, renderLinesFromParts(PYTHON_CH1_LEVELS[1].lines, { s1: wrongCond }));
-            assert.notEqual(res.status, 'won', `Task 1 distractor '${wrongCond}' must not win`);
-            assert.equal(world.isWon(), false);
-        }
-        // Task 5 initial unsorted lines
-        const t5Init = PYTHON_CH1_LEVELS[5].parsonsLines.map((l, idx) => ({ lineIndex: idx, indent: l.initialIndent, text: l.text }));
-        const r5 = await runSingle(PYTHON_CH1_LEVELS[5], 0, t5Init);
-        assert.notEqual(r5.res.status, 'won', 'Task 5 unsorted initial lines must not win');
-        assert.equal(r5.world.isWon(), false);
-
-        // Task 6 & 10 initialValues
-        for (const id of [6, 10]) {
+    await check('Negative guardrails: wrong branch predictions fail matchesPrediction across all 10 tasks', async () => {
+        for (let id = 1; id <= 10; id++) {
             const lvl = PYTHON_CH1_LEVELS[id];
-            const { world, res } = await runSingle(lvl, 0, renderLinesFromParts(lvl.lines, lvl.initialValues));
-            assert.notEqual(res.status, 'won', `Task ${id} initialValues must not win`);
-            assert.equal(world.isWon(), false);
+            for (let si = 0; si < lvl.stages.length; si++) {
+                const st = lvl.stages[si];
+                const { world } = await runSingle(lvl, si, renderLinesFromParts(st.lines, {}));
+                const wrongBranches = st.variant.branches.filter((b) => b !== st.expectedBranch);
+                assert(wrongBranches.length > 0, `Task ${id} stage ${si + 1} must have at least one distractor branch`);
+                for (const wrong of wrongBranches) {
+                    assert.equal(world.matchesPrediction({ branch: wrong }), false,
+                        `Task ${id} stage ${si + 1} wrong branch '${wrong}' must not match`);
+                }
+            }
         }
-
-        // Task 7 distractor check
-        const r7 = await runSingle(PYTHON_CH1_LEVELS[7], 0, renderLinesFromParts(PYTHON_CH1_LEVELS[7].lines, { s1: 'range(2)', s2: '4 > 9' }));
-        assert.notEqual(r7.res.status, 'won', 'Task 7 distractor must not win');
-        assert.equal(r7.world.isWon(), false);
     });
 
     // 8. Regression tests: PathForkEngine SVG viewBox & Task 3 predict-mode #pyTokenBankArea preservation
@@ -343,7 +328,7 @@ async function main() {
         };
         try {
             const engine = new PathForkEngine(null);
-            engine.loadLevel(PYTHON_CH1_LEVELS[3], 0);
+            engine.loadLevel(PYTHON_CH1_LEVELS[4], 0);
             const svg = engine._renderSvgScene();
             assert.equal(svg.attrs.viewBox, '0 -12 360 256', `Expected viewBox "0 -12 360 256", got "${svg.attrs.viewBox}"`);
             const duzLabel = svg.children.find((c) => c.tag === 'text' && c.textContent === 'Düz Yol');
@@ -354,7 +339,7 @@ async function main() {
         }
     });
 
-    await check('Regression: Task 3 predict mode keeps #pyTokenBankArea helper tip on #pyClearBtn and #pyGlossaryBtn clicks', () => {
+    await check('Regression: Predict mode hides empty .py-bank-wrap and keeps clean UI on #pyGlossaryBtn toggle', () => {
         const makeEl = (tag, id = null) => {
             const classes = new Set();
             const listeners = {};
@@ -454,19 +439,17 @@ async function main() {
             vm.runInContext(fs.readFileSync(path.join(PY_DIR, fileName), 'utf8'), sandbox, { filename: fileName });
         }
 
-        const expectedTip = "Kodu oku ve Püskül'ün gideceği yolu (Sol / Düz / Sağ) seç!";
         const ctrl = new sandbox.PythonAcademyController(3);
         assert(ctrl && ctrl.mode === 'predict', 'Task 3 controller must be in predict mode');
-        assert(byId.pyTokenBankArea.children.length > 0 && byId.pyTokenBankArea.textContent.includes(expectedTip), 'Initial #pyTokenBankArea must show predict helper tip');
-
-        byId.pyClearBtn.trigger('click');
-        assert(byId.pyTokenBankArea.children.length > 0 && byId.pyTokenBankArea.textContent.includes(expectedTip), '#pyTokenBankArea must preserve predict helper tip after #pyClearBtn click');
-
-        byId.pyGlossaryBtn.trigger('click');
-        assert(byId.pyTokenBankArea.children.length > 0 && byId.pyTokenBankArea.textContent.includes(expectedTip), '#pyTokenBankArea must preserve predict helper tip after #pyGlossaryBtn toggle off');
+        assert(bankWrap.classList.contains('d-none'), '.py-bank-wrap must stay hidden in predict mode');
+        assert(byId.pyUndoBtn.classList.contains('d-none'), '#pyUndoBtn must stay hidden in predict mode');
+        assert(byId.pyClearBtn.classList.contains('d-none'), '#pyClearBtn must stay hidden in predict mode');
 
         byId.pyGlossaryBtn.trigger('click');
-        assert(byId.pyTokenBankArea.children.length > 0 && byId.pyTokenBankArea.textContent.includes(expectedTip), '#pyTokenBankArea must preserve predict helper tip after #pyGlossaryBtn toggle on');
+        assert(bankWrap.classList.contains('d-none'), '.py-bank-wrap must remain hidden after #pyGlossaryBtn toggle on');
+
+        byId.pyGlossaryBtn.trigger('click');
+        assert(bankWrap.classList.contains('d-none'), '.py-bank-wrap must remain hidden after #pyGlossaryBtn toggle off');
     });
 
     // 9. Catalog check: docs/ORNEK_SORULAR.md

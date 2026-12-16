@@ -85,7 +85,6 @@ function PathForkRenderer.new()
     self.fontsLoaded = false
     self.fontLabel = nil
     self.fontStep = nil
-    self.fontBadge = nil
     self.scale = 1
     self.offsetH = 0
     self.offsetV = 0
@@ -100,11 +99,9 @@ function PathForkRenderer:loadFonts()
     if love.filesystem and love.filesystem.getInfo(fontPath) then
         self.fontLabel = love.graphics.newFont(fontPath, 17)
         self.fontStep = love.graphics.newFont(fontPath, 14)
-        self.fontBadge = love.graphics.newFont(fontPath, 12)
     else
         self.fontLabel = love.graphics.newFont(16)
         self.fontStep = love.graphics.newFont(13)
-        self.fontBadge = love.graphics.newFont(11)
     end
     self.fontsLoaded = true
 end
@@ -469,12 +466,6 @@ function PathForkRenderer:draw(state, particles)
     if particles then
         particles:draw()
     end
-
-    love.graphics.setFont(self.fontBadge)
-    love.graphics.setColor(0.42, 0.23, 0.60, 0.14)
-    love.graphics.rectangle("fill", LOGICAL_W - 122, LOGICAL_H - 30, 112, 22, 11, 11)
-    love.graphics.setColor(0.36, 0.20, 0.54, 0.85)
-    love.graphics.printf("LÖVE2D · Lua", LOGICAL_W - 122, LOGICAL_H - 26, 112, "center")
 
     love.graphics.pop()
 end

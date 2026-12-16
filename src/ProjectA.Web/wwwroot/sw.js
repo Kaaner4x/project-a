@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'puskul-python-pwa-v17';
+const CACHE_VERSION = 'puskul-python-pwa-v21';
 const OFFLINE_URL = '/offline.html';
 
 const NO_CACHE_PREFIXES = ['/health', '/ogretmen', '/katil', '/api/'];

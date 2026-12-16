@@ -375,15 +375,16 @@
             this._ensureDomShell();
 
             this._hudEl.textContent = '';
-            this._hudEl.appendChild(createDomEl('span', 'py-pathfork-pill', `Adım: ${this.step} / ${this.stepsBeforeFork}`));
+            let hudCount = 0;
+            if (this.stepsBeforeFork > 0) {
+                this._hudEl.appendChild(createDomEl('span', 'py-pathfork-pill', `Adım: ${this.step} / ${this.stepsBeforeFork}`));
+                hudCount += 1;
+            }
             if (this.stars.size > 0) {
                 this._hudEl.appendChild(createDomEl('span', 'py-pathfork-pill', `⭐ ${this.collectedStars.size} / ${this.stars.size}`));
+                hudCount += 1;
             }
-            const activeBranch = this.chosenBranch || (this.predictMode ? this.predictedBranch : null);
-            const branchText = activeBranch && BRANCH_META[activeBranch]
-                ? `${this.chosenBranch ? 'Yol' : 'Tahmin'}: ${BRANCH_META[activeBranch].label}`
-                : (this.branches.length > 0 ? 'Kavşak: Bekleniyor' : 'Düz Yol');
-            this._hudEl.appendChild(createDomEl('span', 'py-pathfork-pill', branchText));
+            this._hudEl.style.display = hudCount > 0 ? '' : 'none';
 
             if (!this._loveReady) {
                 this._svgWrapEl.textContent = '';
@@ -391,27 +392,18 @@
             }
 
             this._branchesEl.textContent = '';
-            if (this.branches.length > 0) {
+            if (this.predictMode && this.branches.length > 0) {
                 this._branchesEl.style.display = '';
                 this.branches.forEach((branch) => {
                     const meta = BRANCH_META[branch] || { label: branch, icon: '⬆️' };
-                    const isPred = this.predictMode && this.predictedBranch === branch;
+                    const isPred = this.predictedBranch === branch;
                     const isChosen = this.chosenBranch === branch;
-                    const isGoal = !this.predictMode && this.goalBranch === branch;
-
-                    if (this.predictMode) {
-                        const btn = createDomEl('button', `py-pathfork-branch-btn${isPred ? ' is-predicted' : ''}${isChosen ? ' is-chosen' : ''}`, `${meta.icon} ${meta.label}`);
-                        btn.type = 'button';
-                        btn.dataset.branch = branch;
-                        btn.setAttribute('aria-pressed', isPred ? 'true' : 'false');
-                        btn.addEventListener('click', () => this._selectPrediction(branch));
-                        this._branchesEl.appendChild(btn);
-                    } else {
-                        const tag = createDomEl('div', `py-pathfork-branch-tag${isGoal ? ' is-goal' : ''}${isChosen ? ' is-chosen' : ''}`,
-                            isGoal ? `${meta.icon} ${meta.label} 🏁` : `${meta.icon} ${meta.label}`);
-                        tag.dataset.branch = branch;
-                        this._branchesEl.appendChild(tag);
-                    }
+                    const btn = createDomEl('button', `py-pathfork-branch-btn${isPred ? ' is-predicted' : ''}${isChosen ? ' is-chosen' : ''}`, `${meta.icon} ${meta.label}`);
+                    btn.type = 'button';
+                    btn.dataset.branch = branch;
+                    btn.setAttribute('aria-pressed', isPred ? 'true' : 'false');
+                    btn.addEventListener('click', () => this._selectPrediction(branch));
+                    this._branchesEl.appendChild(btn);
                 });
             } else {
                 this._branchesEl.style.display = 'none';

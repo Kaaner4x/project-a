@@ -166,10 +166,7 @@ namespace ProjectA.Web.Tests
             {
                 string ch1Content = File.ReadAllText(ch1Js);
                 Assert(Regex.Matches(ch1Content, @"scene:\s*'pathfork'").Count == 10, "levels-ch1.js has all 10 tasks on scene: 'pathfork'");
-                foreach (var mode in new[] { "fill", "predict", "parsons", "debug" })
-                {
-                    Assert(Regex.IsMatch(ch1Content, $@"mode:\s*'{mode}'"), $"levels-ch1.js covers mode '{mode}'");
-                }
+                Assert(Regex.Matches(ch1Content, @"mode:\s*'predict'").Count == 10, "levels-ch1.js has all 10 tasks in mode: 'predict'");
                 Assert(!Regex.IsMatch(ch1Content, @"\b(x_git|y_git|coord)\b", RegexOptions.IgnoreCase), "levels-ch1.js contains zero coordinate terms (x_git/y_git/coord)");
 
                 var ch1Literals = Regex.Matches(ch1Content, @"'([^']*)'")

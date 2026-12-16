@@ -12,7 +12,7 @@
             this.glossaryLockedOff = !!config.glossaryLockedOff;
             this.showGlossary = this.glossaryLockedOff
                 ? false
-                : (typeof config.defaultGlossary === 'boolean' ? config.defaultGlossary : true);
+                : (typeof config.defaultGlossary === 'boolean' ? config.defaultGlossary : false);
 
             this.history = [];
             this.items = [];

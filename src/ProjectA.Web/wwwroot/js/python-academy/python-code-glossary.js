@@ -73,23 +73,23 @@
 
         if (fullRaw.startsWith('for ')) {
             const m = fullRaw.match(/range\(\s*(\d+)\s*\)/);
-            if (m) return `${indentPrefix}İçerideki komutları ${m[1]} kez tekrarla:`;
-            return `${indentPrefix}İçerideki komutları tekrarla:`;
+            if (m) return `${indentPrefix}${m[1]} kez tekrarla:`;
+            return `${indentPrefix}Tekrarla:`;
         }
 
         if (fullRaw === 'else:' || fullRaw.startsWith('else')) {
-            return `${indentPrefix}Yukarıdaki koşul YANLIŞ (False) ise bunu yap:`;
+            return `${indentPrefix}Değilse:`;
         }
 
         if (fullRaw.startsWith('if ') || fullRaw.startsWith('elif ')) {
             const isElif = fullRaw.startsWith('elif ');
             const innerCond = fullRaw.replace(/^(if|elif)\s+/, '').replace(/:$/, '').trim();
             const translated = innerCond.includes('[')
-                ? '(Doğru mu, Yanlış mı seç!)'
+                ? 'koşul'
                 : describeComparisonQuestion(innerCond);
             return isElif
-                ? `${indentPrefix}Değilse, eğer (${translated}) DOĞRU ise:`
-                : `${indentPrefix}Eğer (${translated}) DOĞRU ise:`;
+                ? `${indentPrefix}Değilse, ${translated} doğruysa:`
+                : `${indentPrefix}Eğer ${translated} doğruysa:`;
         }
 
         const info = describeToken(fullRaw);

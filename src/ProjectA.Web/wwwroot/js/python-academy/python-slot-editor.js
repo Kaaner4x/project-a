@@ -58,9 +58,9 @@
         _loadGlossaryPref() {
             try {
                 const raw = localStorage.getItem('puskul_py_gloss');
-                return raw === null ? true : raw === '1';
+                return raw === '1';
             } catch {
-                return true;
+                return false;
             }
         }
 
@@ -325,6 +325,9 @@
             if (/\bfor\b/.test(raw) || /\bin\b/.test(raw) || raw.includes('range(')) {
                 return 'for';
             }
+            if (/^\s*else\b/.test(raw)) {
+                return 'else';
+            }
             return 'if';
         }
 
@@ -546,7 +549,7 @@
                 mainLine.appendChild(codeTxt);
                 chip.appendChild(mainLine);
 
-                if (info && info.label) {
+                if (this.showGlossary && info && info.label) {
                     const subLine = document.createElement('span');
                     subLine.className = 'py-chip-sub';
                     subLine.textContent = info.label;

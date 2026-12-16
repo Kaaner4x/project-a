@@ -57,12 +57,10 @@
             <div class="py-panel-head">
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" id="pyCloseDrawerBtn" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-bold py-mobile-only">🗺️ Harita</button>
-                    <h2 class="py-panel-title py-desktop-only">🐍 puskul.py</h2>
+                    <span id="pyStageBadge" class="py-slot-pill d-none" aria-live="polite">Soru 1 / 3</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span id="pyStageBadge" class="py-slot-pill d-none" aria-live="polite">Soru 1 / 3</span>
-                    <span id="pySlotCountPill" class="py-slot-pill">0 / 2 Boşluk</span>
-                    <button type="button" id="pyGlossaryBtn" class="btn btn-sm py-glossary-btn is-active rounded-pill px-2 fw-bold" aria-pressed="true" title="Kodların Türkçe anlamını aç veya kapat">💬 Anlam</button>
+                    <button type="button" id="pyGlossaryBtn" class="btn btn-sm py-glossary-btn rounded-pill px-2 fw-bold" aria-pressed="false" title="Kodların Türkçe anlamını aç veya kapat">💬 Anlam</button>
                     <button type="button" id="pyUndoBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 fw-bold" disabled title="Geri Al">↩️</button>
                     <button type="button" id="pyClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-2 fw-bold" title="Temizle">🗑️</button>
                 </div>
@@ -83,12 +81,9 @@
         <section class="py-panel-card py-stage-panel" aria-label="Yol Ayrımı Sahnesi">
             <div class="py-panel-head py-stage-head">
                 <h2 class="py-stage-title">@Model.Icon @Model.Title</h2>
-                <span class="py-concept-chip">@Model.Concept</span>
             </div>
 
-            <div id="pyTaskStatus" class="py-status-bar" role="status" aria-live="polite">
-                Parçaları yerleştir ve çalıştır.
-            </div>
+            <div id="pyTaskStatus" class="py-status-bar d-none" role="status" aria-live="polite"></div>
 
             <div class="py-mobile-objective py-mobile-only" aria-label="Görev Başlığı">
                 <span>@Model.Icon @Model.Title</span>
@@ -107,7 +102,7 @@
                     <span id="pyOpenCountBadge" class="py-open-badge">0/2</span>
                 </button>
                 <button type="button" id="pyRunBtn" class="btn-fun btn-primary-fun px-4 fw-bold">▶ Çalıştır</button>
-                <button type="button" id="pyStopBtn" class="btn btn-outline-secondary rounded-pill px-3 fw-bold" disabled>⏹ Durdur</button>
+                <button type="button" id="pyStopBtn" class="btn btn-outline-secondary rounded-pill px-3 fw-bold d-none" disabled>⏹ Durdur</button>
             </div>
         </section>
     </div>
