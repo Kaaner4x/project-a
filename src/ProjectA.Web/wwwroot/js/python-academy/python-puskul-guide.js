@@ -12,32 +12,32 @@
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Merhaba! Ben Püskül 🐾',
-                text: 'Algoritma sınavına hoş geldin! Soldaki kod alanında değişkenler, döngüler ve koşullarla beni bayrağa ulaştıracaksın. Her satırın Türkçe anlamı da hemen altında!',
+                text: 'Yol ayrımı sınavına hoş geldin! Soldaki kod alanında koşullar ve döngülerle beni doğru yoldaki bayrağa ulaştıracaksın. Her satırın Türkçe anlamı da hemen altında!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true
             },
             {
                 mascot: '/img/firca-yuz.svg',
-                title: 'Doğru mu, Yanlış mı? 🧩',
-                text: 'Hareket komutları kodda hazır! Senin görevin: if bloğunun çalışıp çalışmaması için boşluğa sonucu Doğru (True) veya Yanlış (False) olan soruyu seçmek!',
+                title: 'Karşılaştırma Doğruysa Çalışır 🧩',
+                text: 'Sol yola sapmam için sola_git() komutu çalışmalı! Yani if boşluğuna sonucu DOĞRU (True) olan karşılaştırmayı seçmelisin.',
                 target: '#pyTokenBankArea',
                 mobileDrawer: true
             },
             {
                 mascot: '/img/firca-yuz.svg',
                 title: 'Şimdi Beni İzle! 🎬',
-                text: 'Burada sağa dönmem gerekiyor, yani if bloğu ÇALIŞMALI! Boşluğa "True" yerleştirip çalıştırıyorum!',
+                text: '"5 > 2" doğru olduğu için boşluğa yerleştirip çalıştırıyorum — sol yola sapışımı izle!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true,
                 autoDemo: true,
                 demoPlacements: [
-                    { slotId: 's1', text: 'True' }
+                    { slotId: 's1', text: '5 > 2' }
                 ]
             },
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Şimdi Sıra Sende! 🚀',
-                text: 'Tahtayı senin için temizledim! Şimdi parçaları kendin yerleştirip ▶ Çalıştır butonuna basarak sınava başla!',
+                text: 'Tahtayı senin için temizledim! Şimdi parçayı kendin yerleştirip ▶ Çalıştır butonuna basarak sınava başla!',
                 target: '#pyTokenBankArea',
                 mobileDrawer: true,
                 resetForStudent: true
@@ -89,13 +89,21 @@
             window.setTimeout(() => this.start(false), 420);
         }
 
+        _resetWorld() {
+            if (typeof this.controller.world.reset === 'function') {
+                this.controller.world.reset(false);
+            } else if (this.controller.stageSnapshot && typeof this.controller.world.restoreSnapshot === 'function') {
+                this.controller.world.restoreSnapshot(this.controller.stageSnapshot);
+            }
+        }
+
         start(forceReplay = true) {
             if (!this.hasGuide()) return;
             if (this.isRunning && !forceReplay) return;
 
             this.controller.stopProgram();
             this.controller.editor.clear();
-            this.controller.world.reset(false);
+            this._resetWorld();
 
             this.isRunning = true;
             this.currentStep = 0;
@@ -116,7 +124,7 @@
             if (resetBoard) {
                 this.controller.stopProgram();
                 this.controller.editor.clear();
-                this.controller.world.reset(false);
+                this._resetWorld();
                 this.controller._updateStatus('Şimdi sıra sende! Parçayı boşluğa yerleştir ve ▶ Çalıştır’a bas.', 'info', false);
             }
         }
@@ -166,7 +174,7 @@
             if (step.resetForStudent) {
                 this.controller.stopProgram();
                 this.controller.editor.clear();
-                this.controller.world.reset(false);
+                this._resetWorld();
             }
 
             const isLast = this.currentStep === this.steps.length - 1;
@@ -246,7 +254,7 @@
             }
 
             this.controller.editor.clear();
-            this.controller.world.reset(false);
+            this._resetWorld();
 
             // 1. Animate each chip flying into its slot
             for (const p of (step.demoPlacements || [])) {
@@ -270,7 +278,7 @@
                 await this._sleep(260);
             }
 
-            this._applySpotlight('#pyGridCanvas');
+            this._applySpotlight('#pyMiniSceneArea');
             await this._sleep(250);
             await this.controller.runProgram({ isDemo: true });
 

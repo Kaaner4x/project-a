@@ -2,25 +2,59 @@
  * RhythmCode (Püskül) - Safe Line-by-Line Python Subset AST Parser & Runner (Zero eval)
  * Supports:
  *  - Conditionals: if / elif / else with boolean literals (True, False),
- *    simple arithmetic comparisons (5 > 3, 2 + 3 == 5, 3 * 2 == 6, 10 - 4 != 5),
- *    world sensors (duvar_var(), yildiz_var(), sari_karo(), mor_karo()),
- *    and negation (not)
+ *    simple arithmetic comparisons (5 > 2, 3 + 2 == 5, 4 != 4, 6 >= 6),
+ *    negation (not), and world sensors (duvar_var(), yildiz_var(), sari_karo(), mor_karo(), kirmizi_mi(), mavi_mi())
  *  - Loops: for <var> in range(<N>):
- *  - Actions: ileri_git(), saga_don(), sola_don(), yildiz_topla()
+ *  - Actions: path-fork (sola_git(), saga_git(), duz_git()), grid, factory, pixel, and console commands
  */
 (function () {
     const SENSOR_MAP = {
         'duvar_var()': 'wallAhead',
         'yildiz_var()': 'starHere',
         'sari_karo()': 'tileYellow',
-        'mor_karo()': 'tilePurple'
+        'mor_karo()': 'tilePurple',
+        'kirmizi_mi()': 'isRed',
+        'mavi_mi()': 'isBlue'
     };
 
-    const ACTION_SET = new Set(['ileri_git()', 'saga_don()', 'sola_don()', 'yildiz_topla()']);
+    const SIMPLE_ACTIONS = new Set([
+        'sola_git()',
+        'saga_git()',
+        'duz_git()',
+        'ileri_git()',
+        'saga_don()',
+        'sola_don()',
+        'yildiz_topla()',
+        'sol_sepete_at()',
+        'sag_sepete_at()',
+        'sari_boya()',
+        'mor_boya()',
+        'yaz_yildiz()',
+        'yaz_nota()',
+        'yaz_alkis()'
+    ]);
+
+    function checkForbiddenSyntax(rawText) {
+        const text = String(rawText || '');
+        if (/\b(and|or)\b/.test(text)) {
+            return 'and/or bağlaçları bu sınavda yasaktır!';
+        }
+        if (/(\+=|-=|\*=|\/=|:=)/.test(text) || /(?<![=!<>])=(?!=)/.test(text)) {
+            return 'Değişken atama (=) bu sınavda yasaktır!';
+        }
+        return null;
+    }
+
+    function parseAction(text) {
+        if (SIMPLE_ACTIONS.has(text)) {
+            return { action: text, arg: null };
+        }
+        return null;
+    }
 
     function parseArithExpr(raw) {
         const text = raw.trim();
-        if (/^\d+$/.test(text)) {
+        if (/^-?\d+$/.test(text)) {
             return { kind: 'num', value: parseInt(text, 10) };
         }
         const binMatch = /^(\d+)\s*([+\-*])\s*(\d+)$/.exec(text);
@@ -64,9 +98,9 @@
     }
 
     function parseBooleanCondition(rawCond) {
-        const text = rawCond.trim();
+        const text = String(rawCond || '').trim();
         if (!text) return null;
-
+        if (checkForbiddenSyntax(text)) return null;
         return parseBooleanAtom(text);
     }
 
@@ -88,8 +122,14 @@
 
                 const text = line.text;
 
-                if (ACTION_SET.has(text)) {
-                    stmts.push({ type: 'action', action: text, lineIndex: line.lineIndex });
+                const forbiddenErr = checkForbiddenSyntax(text);
+                if (forbiddenErr) {
+                    return { error: `Satır ${line.lineIndex + 1}: ${forbiddenErr}` };
+                }
+
+                const act = parseAction(text);
+                if (act) {
+                    stmts.push({ type: 'action', action: act.action, arg: act.arg, lineIndex: line.lineIndex });
                     pos++;
                     continue;
                 }
@@ -120,11 +160,18 @@
                     pos++;
                     const thenRes = parseBlock(expectedIndent + 1);
                     if (thenRes.error) return thenRes;
+                    if (!thenRes.stmts.length) {
+                        return { error: `Satır ${firstLine + 1} if bloğu içi boş olamaz!` };
+                    }
                     branches.push({ cond: firstCond, body: thenRes.stmts, lineIndex: firstLine });
 
                     while (pos < lines.length && lines[pos].indent === expectedIndent) {
                         const elifMatch = /^elif\s+(.+)\s*:$/.exec(lines[pos].text);
                         if (!elifMatch) break;
+                        const elifForbidden = checkForbiddenSyntax(lines[pos].text);
+                        if (elifForbidden) {
+                            return { error: `Satır ${lines[pos].lineIndex + 1}: ${elifForbidden}` };
+                        }
                         const elifCond = parseBooleanCondition(elifMatch[1]);
                         if (!elifCond) {
                             return { error: `Satır ${lines[pos].lineIndex + 1}: Geçersiz koşul '${elifMatch[1].trim()}'!` };
@@ -133,6 +180,9 @@
                         pos++;
                         const elifRes = parseBlock(expectedIndent + 1);
                         if (elifRes.error) return elifRes;
+                        if (!elifRes.stmts.length) {
+                            return { error: `Satır ${elifLine + 1} elif bloğu içi boş olamaz!` };
+                        }
                         branches.push({ cond: elifCond, body: elifRes.stmts, lineIndex: elifLine });
                     }
 
@@ -143,6 +193,9 @@
                         pos++;
                         const elseRes = parseBlock(expectedIndent + 1);
                         if (elseRes.error) return elseRes;
+                        if (!elseRes.stmts.length) {
+                            return { error: `Satır ${elseLine + 1} else bloğu içi boş olamaz!` };
+                        }
                         elseBody = elseRes.stmts;
                     }
 
@@ -211,6 +264,17 @@
             return false;
         }
 
+        _execAction(stmt) {
+            if (typeof this.world.executeAction === 'function') {
+                return this.world.executeAction(stmt.action, stmt.arg);
+            }
+            if (stmt.action === 'ileri_git()') return this.world.stepForward();
+            if (stmt.action === 'saga_don()') return this.world.turnRight();
+            if (stmt.action === 'sola_don()') return this.world.turnLeft();
+            if (stmt.action === 'yildiz_topla()') return this.world.collectStar();
+            return { ok: false, reason: 'unknownAction' };
+        }
+
         async run(codeLines, opts = {}) {
             const parsed = parsePythonLines(codeLines);
             if (parsed.error) {
@@ -229,12 +293,7 @@
 
                     if (stmt.type === 'action') {
                         this.onLineActive(stmt.lineIndex, '▶', 'info');
-                        let res = { ok: true };
-                        if (stmt.action === 'ileri_git()') res = this.world.stepForward();
-                        else if (stmt.action === 'saga_don()') this.world.turnRight();
-                        else if (stmt.action === 'sola_don()') this.world.turnLeft();
-                        else if (stmt.action === 'yildiz_topla()') res = this.world.collectStar();
-
+                        const res = this._execAction(stmt) || { ok: true };
                         if (!res.ok) {
                             return { status: 'failed', reason: res.reason };
                         }
@@ -246,7 +305,7 @@
                         const count = Math.max(0, Math.min(50, stmt.count));
                         for (let i = 0; i < count; i++) {
                             if (token !== this.runToken) return { status: 'stopped' };
-                            this.onLineActive(stmt.lineIndex, `${stmt.loopVar} = ${i}`, 'loop');
+                            this.onLineActive(stmt.lineIndex, `Tur ${i + 1}/${count}`, 'loop');
                             if (delay > 0) {
                                 const cont = await this._wait(Math.round(delay * 0.55), token);
                                 if (!cont) return { status: 'stopped' };
@@ -291,6 +350,10 @@
 
             if (finalRes.status !== 'ok') return finalRes;
 
+            if (opts.predictCheck && typeof opts.predictCheck === 'function') {
+                return opts.predictCheck(this.world);
+            }
+
             if (Array.isArray(opts.stageTarget) && opts.stageTarget.length === 2) {
                 const [tx, ty] = opts.stageTarget;
                 const atTarget = typeof this.world.isAt === 'function'
@@ -304,7 +367,10 @@
                 ? this.world.isWon()
                 : (this.world.isAtGoal() && this.world.allStarsCollected());
             if (won) return { status: 'won' };
-            if (this.world.isAtGoal() && !this.world.allStarsCollected()) {
+            if (typeof this.world.getFailureReason === 'function') {
+                return { status: 'failed', reason: this.world.getFailureReason() };
+            }
+            if (typeof this.world.isAtGoal === 'function' && this.world.isAtGoal() && !this.world.allStarsCollected()) {
                 return { status: 'failed', reason: 'missingStars' };
             }
             return { status: 'failed', reason: 'notAtGoal' };
@@ -314,8 +380,9 @@
     if (typeof window !== 'undefined') {
         window.PythonAstRunner = PythonAstRunner;
         window.parsePythonLines = parsePythonLines;
+        window.parseBooleanCondition = parseBooleanCondition;
     }
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { PythonAstRunner, parsePythonLines };
+        module.exports = { PythonAstRunner, parsePythonLines, parseBooleanCondition };
     }
 })();

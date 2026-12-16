@@ -1,14 +1,24 @@
 /**
  * RhythmCode (Püskül) - Python Code Glossary & Live Turkish Line Explainer (SRP)
- * Explains Python syntax & math/logic questions in neutral Turkish without spoiling
- * whether a condition evaluates to True or False.
+ * Translates path-fork, grid, factory, pixel, console, and comparison tokens into
+ * neutral Turkish meanings without spoiling True/False answers.
  */
 (function () {
     const TOKEN_MAP = {
+        'sola_git()': { icon: '⬅️', label: 'Sol yola sap' },
+        'saga_git()': { icon: '➡️', label: 'Sağ yola sap' },
+        'duz_git()': { icon: '⬆️', label: 'Düz yola devam et' },
         'ileri_git()': { icon: '⬆️', label: '1 adım ileri git' },
         'saga_don()': { icon: '↪️', label: 'Sağa dön' },
         'sola_don()': { icon: '↩️', label: 'Sola dön' },
         'yildiz_topla()': { icon: '⭐', label: 'Yıldızı topla' },
+        'sol_sepete_at()': { icon: '⬅️', label: 'Sol (kırmızı) sepete at' },
+        'sag_sepete_at()': { icon: '➡️', label: 'Sağ (mavi) sepete at' },
+        'sari_boya()': { icon: '🟨', label: 'Kareyi sarıya boya' },
+        'mor_boya()': { icon: '🟪', label: 'Kareyi mora boya' },
+        'yaz_yildiz()': { icon: '⭐', label: 'Ekrana yıldız yaz' },
+        'yaz_nota()': { icon: '🎵', label: 'Ekrana nota yaz' },
+        'yaz_alkis()': { icon: '👏', label: 'Ekrana alkış yaz' },
         'True': { icon: '✅', label: 'Doğru (True)' },
         'False': { icon: '❌', label: 'Yanlış (False)' },
         'not False': { icon: '🔄', label: 'Yanlışın değili' },
@@ -17,6 +27,8 @@
         'yildiz_var()': { icon: '✨', label: 'Burada yıldız var mı?' },
         'sari_karo()': { icon: '🟨', label: 'Sarı karede miyim?' },
         'mor_karo()': { icon: '🟪', label: 'Mor karede miyim?' },
+        'kirmizi_mi()': { icon: '🔴', label: 'Paket kırmızı mı?' },
+        'mavi_mi()': { icon: '🔵', label: 'Paket mavi mi?' },
         'if': { icon: '🔀', label: 'Eğer...' },
         'elif': { icon: '🔀', label: 'Değilse eğer...' },
         'else': { icon: '↪️', label: 'Hiçbiri değilse' },
@@ -25,10 +37,7 @@
 
     function describeComparisonQuestion(expr) {
         const text = String(expr || '').trim();
-        if (text === 'True') return 'Doğru (True) ise';
-        if (text === 'False') return 'Yanlış (False) ise';
-        if (text === 'not False') return 'Yanlışın değili doğruysa';
-        if (text === 'not True') return 'Doğrunun değili doğruysa';
+        if (TOKEN_MAP[text]) return TOKEN_MAP[text].label;
 
         const m = /^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(text);
         if (m) {
@@ -73,7 +82,43 @@
         return { icon: '🧩', label: '' };
     }
 
+    function describeRawLine(rawText, indent = 0) {
+        const fullRaw = String(rawText || '').trim();
+        const indentPrefix = indent > 0 ? '↳ ' : '';
+        if (!fullRaw) return '';
+
+        if (fullRaw.startsWith('for ')) {
+            const m = fullRaw.match(/range\(\s*(\d+)\s*\)/);
+            if (m) return `${indentPrefix}İçerideki komutları ${m[1]} kez tekrarla:`;
+            return `${indentPrefix}İçerideki komutları tekrarla:`;
+        }
+
+        if (fullRaw === 'else:' || fullRaw.startsWith('else')) {
+            return `${indentPrefix}Yukarıdaki koşul YANLIŞ (False) ise bunu yap:`;
+        }
+
+        if (fullRaw.startsWith('if ') || fullRaw.startsWith('elif ')) {
+            const isElif = fullRaw.startsWith('elif ');
+            const innerCond = fullRaw.replace(/^(if|elif)\s+/, '').replace(/:$/, '').trim();
+            const translated = innerCond.includes('[')
+                ? '(Doğru mu, Yanlış mı seç!)'
+                : describeComparisonQuestion(innerCond);
+            return isElif
+                ? `${indentPrefix}Değilse, eğer (${translated}) DOĞRU ise:`
+                : `${indentPrefix}Eğer (${translated}) DOĞRU ise:`;
+        }
+
+        const info = describeToken(fullRaw);
+        if (info.label) {
+            return `${indentPrefix}${info.label}`;
+        }
+        return '';
+    }
+
     function describeLine(line, slotValues, bankMap) {
+        if (typeof line === 'string') {
+            return describeRawLine(line, 0);
+        }
         const resolvedParts = (line.parts || []).map((part) => {
             if (part.slot) {
                 const itemId = slotValues[part.slot];
@@ -95,45 +140,12 @@
         });
 
         const fullRaw = resolvedParts.map((p) => (p.filled ? p.text : `[${p.placeholder}]`)).join(' ').replace(/\s+:/g, ':').trim();
-        const indentPrefix = (line.indent || 0) > 0 ? '↳ ' : '';
-
-        if (fullRaw.startsWith('for ')) {
-            const rangePart = resolvedParts.find((p) => p.text.startsWith('range('));
-            if (rangePart) {
-                const m = rangePart.text.match(/^range\(\s*(\d+)\s*\)$/);
-                if (m) return `${indentPrefix}İçerideki komutları ${m[1]} kez tekrarla:`;
-            }
-            return `${indentPrefix}İçerideki komutları tekrarla:`;
-        }
-
-        if (fullRaw === 'else:' || fullRaw.startsWith('else')) {
-            return `${indentPrefix}Yukarıdaki koşul YANLIŞ (False) ise bunu yap:`;
-        }
-
-        if (fullRaw.startsWith('if ') || fullRaw.startsWith('elif ')) {
-            const isElif = fullRaw.startsWith('elif ');
-            const innerCond = fullRaw.replace(/^(if|elif)\s+/, '').replace(/:$/, '').trim();
-            const translated = innerCond.includes('[')
-                ? '(Doğru mu, Yanlış mı seç!)'
-                : describeComparisonQuestion(innerCond);
-            return isElif
-                ? `${indentPrefix}Değilse, eğer (${translated}) DOĞRU ise:`
-                : `${indentPrefix}Eğer (${translated}) DOĞRU ise:`;
-        }
-
-        const actionPart = resolvedParts.find((p) => p.kind === 'action' || TOKEN_MAP[p.text]);
-        if (actionPart && actionPart.filled) {
-            const info = describeToken(actionPart.text);
-            if (info.label) {
-                return `${indentPrefix}${info.label}`;
-            }
-        }
-
-        return '';
+        return describeRawLine(fullRaw, line.indent || 0);
     }
 
     window.PythonCodeGlossary = {
         describeToken,
-        describeLine
+        describeLine,
+        describeRawLine
     };
 })();

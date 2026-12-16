@@ -85,8 +85,8 @@
             </div>
         </section>
 
-        <!-- SAĞ PANEL / MOBİLDE TAM EKRAN HARİTA SAHNESİ -->
-        <section class="py-panel-card py-stage-panel" aria-label="Izgara Sahnesi">
+        <!-- SAĞ PANEL / MOBİLDE TAM EKRAN YOL AYRIMI SAHNESİ -->
+        <section class="py-panel-card py-stage-panel" aria-label="Yol Ayrımı Sahnesi">
             <div class="py-panel-head py-stage-head">
                 <h2 class="py-stage-title">@Model.Icon @Model.Title</h2>
                 <span class="py-concept-chip">@Model.Concept</span>
@@ -100,8 +100,11 @@
                 <span>@Model.Icon @Model.Title</span>
             </div>
 
+            <div id="pyTaskInstruction" class="py-instruction-box">@Model.Instruction</div>
+
             <div class="py-stage-wrap">
-                <canvas id="pyGridCanvas" width="480" height="480" aria-label="@Model.Title Python ızgara sahnesi"></canvas>
+                <canvas id="pyGridCanvas" width="480" height="480" aria-label="@Model.Title Python oyun sahnesi"></canvas>
+                <div id="pyMiniSceneArea" class="py-mini-scene-area d-none" aria-label="@Model.Title etkileşimli sahne"></div>
             </div>
 
             <div class="py-stage-actions">
@@ -162,9 +165,13 @@
 
 @section Scripts {
     <script src="~/js/grid-world-engine.js" asp-append-version="true"></script>
+    <script src="~/js/python-academy/love-stage-bridge.js" asp-append-version="true"></script>
+    <script src="~/js/python-academy/path-fork-engine.js" asp-append-version="true"></script>
+    <script src="~/js/python-academy/mini-scenes-engine.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/levels-ch@(Model.ChapterId).js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-code-glossary.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-slot-editor.js" asp-append-version="true"></script>
+    <script src="~/js/python-academy/python-parsons-editor.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-ast-runner.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-puskul-guide.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-academy-controller.js" asp-append-version="true"></script>

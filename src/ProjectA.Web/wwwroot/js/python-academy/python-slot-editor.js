@@ -15,17 +15,31 @@
             this.bankItems = this._shuffleBank(this.level.bank || [], config.taskId || 1);
             this.bankMap = new Map(this.bankItems.map((item) => [item.id, item]));
             this.slotDefs = this._collectSlots(this.level.lines || []);
+            this._applyInitialValues(this.level.initialValues);
 
             this.dragData = null;
             this.ghostEl = null;
             this.activeDropSlot = null;
             this.selectedSlotId = null;
-            this.showGlossary = this._loadGlossaryPref();
+            this.glossaryLockedOff = !!config.glossaryLockedOff;
+            this.showGlossary = this.glossaryLockedOff
+                ? false
+                : (typeof config.defaultGlossary === 'boolean' ? config.defaultGlossary : this._loadGlossaryPref());
 
             this._onPointerMove = this._onPointerMove.bind(this);
             this._onPointerUp = this._onPointerUp.bind(this);
 
             this.render();
+        }
+
+        _applyInitialValues(initialValues) {
+            if (!initialValues) return;
+            for (const [slotId, tokenText] of Object.entries(initialValues)) {
+                const match = this.bankItems.find((b) => b.text === tokenText && !Object.values(this.slotValues).includes(b.id));
+                if (match) {
+                    this.slotValues[slotId] = match.id;
+                }
+            }
         }
 
         loadStage(stageConfig, seed = 1) {
@@ -36,6 +50,7 @@
             this.bankItems = this._shuffleBank(stageConfig.bank || [], seed);
             this.bankMap = new Map(this.bankItems.map((item) => [item.id, item]));
             this.slotDefs = this._collectSlots(stageConfig.lines || []);
+            this._applyInitialValues(stageConfig.initialValues);
             this.render();
             this.onChange();
         }
@@ -50,6 +65,7 @@
         }
 
         toggleGlossary() {
+            if (this.glossaryLockedOff) return false;
             this.showGlossary = !this.showGlossary;
             try {
                 localStorage.setItem('puskul_py_gloss', this.showGlossary ? '1' : '0');

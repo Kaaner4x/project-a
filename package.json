@@ -1,0 +1,14 @@
+{
+  "name": "puskul-python-academy-love-toolchain",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lua + LOVE2D WebAssembly (love.js) build and verification scripts for Puskul Python Academy",
+  "scripts": {
+    "build:love": "node scripts/build-love.mjs",
+    "test:python": "node tests/verify-python-questions.mjs"
+  },
+  "devDependencies": {
+    "dejavu-fonts-ttf": "^2.37.3",
+    "love.js": "^11.4.1"
+  }
+}

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.StaticFiles;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Data.Repositories.InMemory;
 using ProjectA.Data.Repositories.Sqlite;
@@ -186,7 +187,14 @@ if (string.IsNullOrWhiteSpace(portEnv))
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
-app.UseStaticFiles();
+var staticContentTypes = new FileExtensionContentTypeProvider();
+staticContentTypes.Mappings[".wasm"] = "application/wasm";
+staticContentTypes.Mappings[".data"] = "application/octet-stream";
+staticContentTypes.Mappings[".love"] = "application/zip";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = staticContentTypes
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
