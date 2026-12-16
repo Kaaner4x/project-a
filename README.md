@@ -1,51 +1,42 @@
-# 🖌️ Püskül (Ritmik Kodlar)
+# 🐍 Püskül Python Akademi
 
-**Püskül (Ritmik Kodlar)**, 7–14 yaş grubu çocuklara sözdizimi (syntax) bariyeri olmadan **şekil, renk, ritim ve pentatonik müzik** aracılığıyla bilişimsel düşünme kazandıran bir **ASP.NET Core (.NET 10) MVC** eğitim platformudur.
+**Püskül Python Akademi**, 5–8. sınıf ve BİLSEM öğrencilerine gerçek Python 3 (`if / elif / else`, `for`, karşılaştırmalar) mantığını klavyesiz, koordinatsız **Yol Ayrımı (PathFork)** sahnesi üzerinde öğreten **ASP.NET Core (.NET 10) N-Tier MVC** eğitim platformudur.
 
 ## ✨ Özellikler
 
-- **1. Bölüm — Ritim Çayırı (Görev 1–10):** Olay tetikleme (`OnClick`), parça-bütün, koordinatlar, derinlik (`Z-Index`), hata ayıklama, döngü, koşul (`If-Else`), ölçekleme, pentatonik dizi ve simetrik senkronizasyon.
-- **2. Bölüm — İkili Kod Devresi (Görev 11–22):** Bit (0/1), basamak değerleri (`16, 8, 4, 2, 1`), ikili-ondalık dönüşüm, bit kaydırma (`<<` / `>>`), koşullu kilit ve 5-bit final sınavı.
-- **🧪 Serbest Atölye (`/Atolye`):** Scratch tarzı blok kodlama, döngü düzenleyici, pentatonik müzik ve geometrik desen tuvali.
-- **🔒 Tasarımla Gizlilik (KVKK / Çocuk Güvenliği):** Kayıt/PII yok, harici CDN izleme yok, ilerleme ve ses tercihi yalnızca cihaz içi `localStorage`'da tutulur.
+- **10 Görevlik Sarmal Python Müfredatı (`/Akademi`):** `fill` (boşluk tamamla), `predict` (tahmin et), `parsons` (sırala ve girintile) ve `debug` (hata avı) modları; kademeli `💬 Anlam` sözlüğü (Görev 9–10 sınav modunda kilitli kapalı).
+- **LÖVE2D (Lua) WebAssembly + SVG Sahne:** `game/love/` altındaki LÖVE2D motoru `love.js` ile tarayıcıda çalışır; desteklenmeyen ortamlarda otomatik SVG sahneye düşer.
+- **Öğrenci Katılımı (`/Katil`):** İsteğe bağlı ad, 5–8. sınıf veya özel sınıf düzeyi ve BİLSEM alanı seçimi.
+- **Yönetici Paneli (`/Admin/Panel`):** 3 yönlü analitik (öğrenci, görev, grup bazlı) ve 5 sayfalı Excel (`.xlsx`) dışa aktarımı.
 
-## 🚀 Kurulum ve Çalıştırma
+## 🏛️ Proje Mimarisi
 
-### Gereksinimler
-- [.NET 10 SDK](https://dotnet.microsoft.com/) (`10.0.401` veya üzeri — `global.json` ile sabitlenmiştir)
-
-### Yerel Geliştirme
-```bash
-dotnet restore
-dotnet build -c Release
-dotnet run
+```text
+ProjectA.Web → ProjectA.Services → ProjectA.Data → ProjectA.Domain
 ```
 
-Uygulama varsayılan olarak `http://localhost:5041` veya `https://localhost:7019` adresinde açılır.
+- `src/ProjectA.Domain/` — Saf domain varlıkları
+- `src/ProjectA.Data/` — SQLite bağlantısı, şema ve repository katmanı
+- `src/ProjectA.Services/` — İş kuralları, doğrulama, analitik ve Excel dışa aktarımı
+- `src/ProjectA.Web/` — ASP.NET Core MVC sunum katmanı, güvenlik başlıkları, PWA ve statik dosyalar
+- `game/love/` — LÖVE2D (Lua) Yol Ayrımı sahne motoru ve `--selftest` paketi
+- `docs/ORNEK_SORULAR.md` — 10 görevlik örnek soru kataloğu
 
-### Otomatik Testler
-```bash
-dotnet build -c Release
-dotnet run -c Release --no-build --no-launch-profile -- --test
+## 🚀 Kurulum ve Doğrulama
+
+```powershell
+# Derleme ve .NET testleri
+dotnet build project-a.sln -c Release --no-restore --nologo -m:1 /p:UseSharedCompilation=false
+dotnet run --project src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build --no-launch-profile -- --test
+
+# Python müfredat ve köprü testleri
+npm run test:python
+
+# LÖVE2D selftest ve WebAssembly paketi
+& "C:\Program Files\LOVE\lovec.exe" game/love --selftest
+npm run build:love
 ```
 
-### Sağlık Kontrolü (Health Checks)
+### Sağlık Kontrolü
 - `GET /health/live` — Süreç canlılık kontrolü
 - `GET /health/ready` — Müfredat veri hazırlık kontrolü
-
-### Docker ile Çalıştırma
-```bash
-docker build -t puskul:latest .
-docker run -p 8080:8080 puskul:latest
-```
-
-## 📁 Proje Yapısı
-
-- `Controllers/` — MVC denetleyicileri (`Home`, `Chapter`, `Task`, `Workshop`)
-- `Models/` — Görev (`TaskModel`) ve bölüm (`ChapterModel`) veri modelleri
-- `Repositories/` — `ITaskRepository` soyutlaması ve `InMemoryTaskRepository`
-- `Middleware/` — `SecurityHeadersMiddleware` (CSP, HSTS, COOP/CORP, Permissions-Policy)
-- `HealthChecks/` — `CurriculumHealthCheck`
-- `Views/` — Türkçe Razor görünümleri ve çocuk dostu hata/gizlilik sayfaları
-- `wwwroot/js/` — Canvas2D motoru, Web Audio pentatonik ses motoru, modüler 22 görev ve Serbest Atölye
-- `proje-raporlari/` — Kapsamlı teknik ve pedagojik denetim raporları

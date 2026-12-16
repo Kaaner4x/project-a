@@ -834,7 +834,7 @@
 
 
 /* ==========================================================================
-   MULTI-SCENE (FABRİKA, PİKSEL, KONSOL) & PARSONS EDİTÖRÜ STİLLERİ
+   YOL AYRIMI SAHNE ALANI & PARSONS EDİTÖRÜ STİLLERİ
    ========================================================================== */
 .py-mini-scene-area {
   width: 100%;
@@ -842,124 +842,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.mini-scene-box {
-  width: 100%;
-  background: #FAF8FD;
-  border: 2px solid #B8B0C8;
-  border-radius: 6px;
-  padding: 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.mini-scene-label {
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: #241A32;
-  text-align: center;
-}
-
-.mini-belt-row {
-  display: flex;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.75rem;
-  background: #241A32;
-  border-radius: 6px;
-  border: 2px solid #4A3566;
-}
-
-.mini-pkg {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  border-radius: 6px;
-  background: #332449;
-  border: 2px solid #5B437A;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.mini-pkg.is-current {
-  border-color: #FACC15;
-  transform: scale(1.12);
-}
-
-.mini-pkg.is-done {
-  opacity: 0.25;
-}
-
-.mini-bins-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.mini-bin {
-  background: #FFFFFF;
-  border: 2px solid #B8B0C8;
-  border-radius: 6px;
-  padding: 0.75rem;
-  text-align: center;
-}
-
-.mini-bin.is-left { border-color: #D91E5B; }
-.mini-bin.is-right { border-color: #0284C7; }
-
-.mini-bin-title {
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: #241A32;
-  margin-bottom: 0.4rem;
-}
-
-.mini-bin-items {
-  min-height: 32px;
-  font-size: 1.35rem;
-}
-
-.mini-pixel-row {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.mini-pixel-cell {
-  width: 54px;
-  height: 54px;
-  border-radius: 6px;
-  border: 2px solid #B8B0C8;
-  background: #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.35rem;
-}
-
-.mini-pixel-cell.is-yellow { background: #FACC15; border-color: #CA8A04; }
-.mini-pixel-cell.is-purple { background: #8B5CF6; border-color: #6D28D9; }
-.mini-pixel-cell.is-cursor { outline: 3px solid #FF1A7A; outline-offset: 2px; }
-
-.mini-console-screen {
-  background: #1B1228;
-  color: #FFFFFF;
-  border: 2px solid #4A3566;
-  border-radius: 6px;
-  padding: 0.9rem 1rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.45rem;
-  text-align: center;
-  letter-spacing: 0.15em;
-  min-height: 58px;
-}
-
-.mini-console-screen.is-live {
-  border-color: #0F9D76;
 }
 
 /* PARSONS SATIR SIRALAMA & GİRİNTİLEME */
@@ -1024,7 +906,7 @@
 }
 
 /* ==========================================================================
-   ÖĞRENCİ YÖNERGE KUTUSU, YOL AYRIMI (PATH-FORK) SAHNESİ & KOD KARŞILAŞTIRMA
+   ÖĞRENCİ YÖNERGE KUTUSU & YOL AYRIMI (PATH-FORK) SAHNESİ
    ========================================================================== */
 .py-instruction-box {
   background: #FAF8FD;
@@ -1183,144 +1065,6 @@
   color: #065F46;
 }
 
-.py-compare-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.7rem;
-  width: 100%;
-}
-
-.py-compare-card {
-  text-align: left;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.65rem;
-  border-radius: 6px;
-  background: #231636;
-  border: 2px solid #4A3566;
-  color: #F4F2F8;
-  cursor: pointer;
-  transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.py-compare-card:hover {
-  border-color: #8B5BC0;
-  background: #2B1B42;
-}
-
-.py-compare-card.is-selected {
-  border-color: #0F9D76;
-  background: #142C2B;
-  box-shadow: 0 0 0 2px rgba(15, 157, 118, 0.45);
-}
-
-.py-compare-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 1.5px solid rgba(184, 176, 200, 0.2);
-}
-
-.py-compare-title {
-  font-weight: 900;
-  font-size: 0.92rem;
-  color: #FFFFFF;
-}
-
-.py-compare-pick-pill {
-  font-size: 0.74rem;
-  font-weight: 800;
-  padding: 0.12rem 0.5rem;
-  border-radius: 4px;
-  background: #332449;
-  color: #DDD7EA;
-  border: 1.5px solid #5B437A;
-}
-
-.py-compare-card.is-selected .py-compare-pick-pill {
-  background: #0F9D76;
-  color: #FFFFFF;
-  border-color: #34D399;
-}
-
-.py-compare-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  width: 100%;
-}
-
-.py-compare-line {
-  display: flex;
-  flex-direction: column;
-  gap: 0.16rem;
-  padding: 0.3rem 0.42rem;
-  border-radius: 4px;
-  background: #1A102A;
-  border: 1px solid #392752;
-}
-
-.py-compare-line.py-indent-1 {
-  margin-left: 1rem;
-  border-left: 3px solid #A87FD6;
-}
-
-.py-compare-line.py-indent-2 {
-  margin-left: 2rem;
-  border-left: 3px solid #38BDF8;
-}
-
-.py-compare-line.is-executing {
-  background: #423015;
-  box-shadow: inset 3px 0 0 #FACC15;
-  border-color: #FACC15;
-}
-
-.py-compare-line-main {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.py-compare-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: #F4F2F8;
-  white-space: pre-wrap;
-  word-break: break-word;
-  flex: 1;
-}
-
-.py-compare-bank-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  width: 100%;
-  color: #DDD7EA;
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.py-compare-selected-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.18rem 0.6rem;
-  border-radius: 4px;
-  background: #0F3D30;
-  color: #6EE7B7;
-  border: 1.5px solid #0F9D76;
-  font-weight: 900;
-  font-size: 0.82rem;
-}
-
 @media (max-width: 900px) {
   .py-instruction-box {
     padding: 0.42rem 0.65rem;
@@ -1348,11 +1092,5 @@
     min-height: 40px;
     font-size: 0.82rem;
     padding: 0.28rem 0.5rem;
-  }
-}
-
-@media (max-width: 600px) {
-  .py-compare-grid {
-    grid-template-columns: 1fr;
   }
 }

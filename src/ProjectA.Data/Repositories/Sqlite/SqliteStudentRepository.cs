@@ -104,16 +104,6 @@ public sealed class SqliteStudentRepository : IStudentRepository
         cmd.ExecuteNonQuery();
     }
 
-    public void UpdatePinHash(int studentId, string pinHash)
-    {
-        using var conn = _factory.CreateConnection();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "UPDATE Students SET PinHash = $pinHash WHERE Id = $id;";
-        cmd.Parameters.AddWithValue("$pinHash", pinHash);
-        cmd.Parameters.AddWithValue("$id", studentId);
-        cmd.ExecuteNonQuery();
-    }
-
     public bool UpdateFullName(int studentId, int classroomId, string newFullName)
     {
         using var conn = _factory.CreateConnection();

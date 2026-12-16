@@ -1,6 +1,6 @@
 @model ProjectA.Domain.Entities.PythonTask
 @{
-    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 50;
+    int totalTaskCount = ViewData["TotalTaskCount"] as int? ?? 10;
     ViewData["Title"] = $"Python Görev {Model.Id}: {Model.Title}";
     ViewData["IsTaskPage"] = true;
 }
@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="~/css/python-academy.css" asp-append-version="true" />
 }
 
-<!-- ÜST MİNİMAL OYUN ÇUBUĞU -->
 <header class="task-screen-header">
     <div class="task-header-content">
         <a href="/Akademi" class="task-header-btn task-btn-exit" title="Python Akademi Haritasına Dön" aria-label="Python Akademi Haritasına Dön">
@@ -50,12 +49,10 @@
     </div>
 </header>
 
-<!-- PYTHON KODLAMA + IZGARA SAHNESİ -->
 <div class="task-screen-container">
     <div class="py-academy-shell" id="pyAcademyWorkspace" data-task-id="@Model.Id" data-chapter-id="@Model.ChapterId">
         <div id="pyDrawerBackdrop" class="py-drawer-backdrop py-mobile-only" aria-hidden="true"></div>
 
-        <!-- SOL PANEL / MOBİLDE AÇILIR PYTHON KOD ÇEKMECESİ -->
         <section id="pyEditorDrawer" class="py-panel-card py-editor-panel" aria-label="Python Kod Editörü">
             <div class="py-panel-head">
                 <div class="d-flex align-items-center gap-2">
@@ -71,10 +68,8 @@
                 </div>
             </div>
 
-            <!-- SALT-OKUNUR PYTHON KOD ALANI (BOŞLUK DOLDURMALI) -->
             <div id="pyCodeEditorArea" class="py-code-surface" aria-label="Python kod satırları"></div>
 
-            <!-- SÜRÜKLE-BIRAK / TEK TIK TOKEN HAVUZU -->
             <div class="py-bank-wrap">
                 <div class="py-bank-title">🧩 Parçalar</div>
                 <div id="pyTokenBankArea" class="py-token-bank" aria-label="Python kod parçaları"></div>
@@ -85,7 +80,6 @@
             </div>
         </section>
 
-        <!-- SAĞ PANEL / MOBİLDE TAM EKRAN YOL AYRIMI SAHNESİ -->
         <section class="py-panel-card py-stage-panel" aria-label="Yol Ayrımı Sahnesi">
             <div class="py-panel-head py-stage-head">
                 <h2 class="py-stage-title">@Model.Icon @Model.Title</h2>
@@ -119,7 +113,6 @@
     </div>
 </div>
 
-<!-- KUTLAMA MODALI -->
 <div id="celebrationModal" class="celebration-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="celebrationTitle">
     <div class="celebration-box">
         <div class="celebration-hero-backdrop" aria-hidden="true">
@@ -164,10 +157,8 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/grid-world-engine.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/love-stage-bridge.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/path-fork-engine.js" asp-append-version="true"></script>
-    <script src="~/js/python-academy/mini-scenes-engine.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/levels-ch@(Model.ChapterId).js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-code-glossary.js" asp-append-version="true"></script>
     <script src="~/js/python-academy/python-slot-editor.js" asp-append-version="true"></script>

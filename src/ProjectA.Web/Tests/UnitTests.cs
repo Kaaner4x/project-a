@@ -115,18 +115,14 @@ namespace ProjectA.Web.Tests
             string pyRunnerJs = Path.Combine(pyDir, "python-ast-runner.js");
             string pyEditorJs = Path.Combine(pyDir, "python-slot-editor.js");
             string pyControllerJs = Path.Combine(pyDir, "python-academy-controller.js");
-            string gridWorldJs = Path.Combine(wwwroot, "js", "grid-world-engine.js");
             string progressJs = Path.Combine(wwwroot, "js", "progress-manager.js");
             string siteCss = Path.Combine(wwwroot, "css", "site.css");
             string pyCss = Path.Combine(wwwroot, "css", "python-academy.css");
 
             Assert(File.Exists(Path.Combine(pyDir, "levels-ch1.js")), "levels-ch1.js exists");
-            Assert(File.Exists(Path.Combine(pyDir, "levels-ch2.js")), "levels-ch2.js exists");
-            Assert(File.Exists(Path.Combine(pyDir, "levels-ch3.js")), "levels-ch3.js exists");
             Assert(File.Exists(pyRunnerJs), "python-ast-runner.js exists");
             Assert(File.Exists(pyEditorJs), "python-slot-editor.js exists");
             Assert(File.Exists(pyControllerJs), "python-academy-controller.js exists");
-            Assert(File.Exists(gridWorldJs), "grid-world-engine.js exists");
             Assert(File.Exists(progressJs), "progress-manager.js exists");
             Assert(File.Exists(siteCss), "site.css exists");
             Assert(File.Exists(pyCss), "python-academy.css exists");
@@ -137,7 +133,6 @@ namespace ProjectA.Web.Tests
                 Assert(!runnerContent.Contains("eval("), "python-ast-runner.js does not use eval()");
                 Assert(runnerContent.Contains("parsePythonLines"), "python-ast-runner.js implements safe parser");
                 Assert(runnerContent.Contains("parseBooleanCondition"), "python-ast-runner.js exports parseBooleanCondition");
-                Assert(runnerContent.Contains("evaluateSensor"), "python-ast-runner.js uses GridWorldEngine.evaluateSensor");
             }
 
             string taskViewPath = Path.Combine(webRoot, "Views", "Academy", "Task.cshtml");

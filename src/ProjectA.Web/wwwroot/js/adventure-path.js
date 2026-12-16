@@ -576,34 +576,26 @@ class AdventurePathUI {
         const chapterCelebrations = this.isAcademy
             ? [
                 {
-                    id: 3,
-                    message: 'Efsanesin! 50 Python görevinin tamamını çözerek Büyük Python Ustası oldun! 🐍👑'
-                },
-                {
-                    id: 2,
-                    message: 'Harikasın! 2. Bölüm for döngülerini tamamladın! Şimdi 3. Bölümde if + for ustalığı seni bekliyor! 🚀'
-                },
-                {
                     id: 1,
-                    message: 'Süpersin! 1. Bölüm if / elif / else koşullarını bitirdin! Şimdi 2. Bölüm for döngülerine geçme zamanı! 🔁'
+                    message: 'Efsanesin! 10 Python görevini tamamlayarak Yol Ayrımı Ustası oldun! 🐍👑'
                 }
             ]
             : [
                 {
                     id: 4,
-                    message: 'İnanılmazsın! 38 görevin tamamını bitirip Büyük Macera Ustası oldun! Şimdi Serbest Atölye\'de kendi kodlarını ve ritimlerini yarat! 👑🎉'
+                    message: 'İnanılmazsın! Tüm görevleri bitirip Büyük Macera Ustası oldun! 👑🎉'
                 },
                 {
                     id: 3,
-                    message: 'Müthişsin! 3. Bölüm Döngü Labirenti\'ni ustalıkla tamamladın! Şimdi Karar Kalesi\'nde Eğer / Değilse sensörlerini keşfetme zamanı! 🏰✨'
+                    message: 'Müthişsin! 3. Bölüm Döngü Labirenti\'ni ustalıkla tamamladın! 🏰✨'
                 },
                 {
                     id: 2,
-                    message: 'Harikasın! 2. Bölüm İkili Kod Devresi\'ni fethettin! Şimdi 3. Bölümde sürükle-bırak Döngü Labirenti seni bekliyor! 🔁🚀'
+                    message: 'Harikasın! 2. Bölüm İkili Kod Devresi\'ni fethettin! 🔁🚀'
                 },
                 {
                     id: 1,
-                    message: 'Harikasın! 1. Bölümün ritmini tamamladın! Şimdi 2. Bölümdeki ikilik (0 ve 1) sayı sistemini ve devreleri keşfetme zamanı! 💡🚀'
+                    message: 'Harikasın! 1. Bölümün ritmini tamamladın! 💡🚀'
                 }
             ];
 

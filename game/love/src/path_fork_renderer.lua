@@ -30,15 +30,12 @@ end
 
 local function drawCheckeredFlag(cx, cy, t)
     local wave = math.sin(t * 5.2) * 3.0
-    -- Pole
     love.graphics.setColor(0.24, 0.18, 0.34, 1)
     love.graphics.setLineWidth(3.5)
     love.graphics.line(cx - 10, cy + 14, cx - 10, cy - 18)
-    -- Pole cap
     love.graphics.setColor(0.96, 0.62, 0.04, 1)
     love.graphics.circle("fill", cx - 10, cy - 19, 3.5)
 
-    -- Flag cloth (2x3 checkered)
     local cellW = 7
     local cellH = 7
     for row = 0, 1 do
@@ -275,16 +272,13 @@ local function drawRoadSegment(h1, v1, h2, v2, outerColor, innerColor, dashed)
 end
 
 function PathForkRenderer:drawBackdrop()
-    -- Clean soft lavender-cream backdrop
     love.graphics.setColor(0.97, 0.96, 1.00, 1)
     love.graphics.rectangle("fill", 0, 0, LOGICAL_W, LOGICAL_H, 16, 16)
 
-    -- Soft ambient hills at bottom
     love.graphics.setColor(0.93, 0.91, 0.99, 0.85)
     love.graphics.ellipse("fill", 120, 445, 220, 88)
     love.graphics.ellipse("fill", 520, 448, 240, 92)
 
-    -- Subtle floating clouds
     local drift = math.sin(self.time * 0.45) * 10
     love.graphics.setColor(1, 1, 1, 0.82)
     love.graphics.circle("fill", 72 + drift, 56, 16)
@@ -303,22 +297,18 @@ function PathForkRenderer:drawPuskul(cx, cy, state)
     local drawH = cx + shake
     local drawV = cy - self.hopHeight - idleBob - winBounce
 
-    -- Ground shadow
     local shadowScale = math.max(0.55, 1 - (self.hopHeight + winBounce) / 55)
     love.graphics.setColor(0.14, 0.10, 0.20, 0.18)
     love.graphics.ellipse("fill", cx, cy + 16, 20 * shadowScale, 7 * shadowScale)
 
-    -- Paintbrush tuft on top
     love.graphics.setColor(1.00, 0.10, 0.48, 1)
     love.graphics.polygon("fill", drawH - 10, drawV - 18, drawH, drawV - 34, drawH + 10, drawV - 18)
 
-    -- Outer dark outline + purple body
     love.graphics.setColor(0.14, 0.10, 0.20, 1)
     love.graphics.circle("fill", drawH, drawV, 24)
     love.graphics.setColor(0.42, 0.23, 0.60, 1)
     love.graphics.circle("fill", drawH, drawV, 20)
 
-    -- Expressive blinking eyes
     local blink = (self.time % 4.2) > 4.05
     love.graphics.setColor(1, 1, 1, 1)
     if blink then
@@ -333,7 +323,6 @@ function PathForkRenderer:drawPuskul(cx, cy, state)
         love.graphics.circle("fill", drawH + 7.5, drawV - 3, 2.0)
     end
 
-    -- Cute smile
     love.graphics.setColor(1, 1, 1, 0.95)
     love.graphics.setLineWidth(2.2)
     love.graphics.arc("line", "open", drawH, drawV + 3, 6.5, 0.2 * math.pi, 0.8 * math.pi)
@@ -462,14 +451,12 @@ function PathForkRenderer:draw(state, particles)
                 drawArrowGlyph(target.h, target.v, branch, isPred and { 1.00, 0.10, 0.48 } or { 0.28, 0.18, 0.42 })
             end
 
-            -- Branch Turkish label above pad
             love.graphics.setFont(self.fontLabel)
             love.graphics.setColor(0.14, 0.10, 0.20, 1)
             love.graphics.printf(BRANCH_LABELS[branch] or branch, target.h - 70, target.v - target.radius - 26, 140, "center")
         end
     end
 
-    -- Straight-only goal flag (e.g., Task 4 with no branches)
     if #state.branches == 0 and (not state.predictMode) and state.goalStep > 0 then
         local goalPt = layout.stones[math.min(state.goalStep, state.stepsBeforeFork)]
         if goalPt then
@@ -477,15 +464,12 @@ function PathForkRenderer:draw(state, particles)
         end
     end
 
-    -- Puskul character
     self:drawPuskul(self.actorPos.h, self.actorPos.v, state)
 
-    -- Particles on top
     if particles then
         particles:draw()
     end
 
-    -- Subtle engine badge in bottom-right corner
     love.graphics.setFont(self.fontBadge)
     love.graphics.setColor(0.42, 0.23, 0.60, 0.14)
     love.graphics.rectangle("fill", LOGICAL_W - 122, LOGICAL_H - 30, 112, 22, 11, 11)

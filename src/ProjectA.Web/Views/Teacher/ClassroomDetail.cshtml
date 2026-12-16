@@ -16,7 +16,6 @@
 }
 
 <div id="liveRadarRoot" data-classroom-id="@Model.Classroom.Id" class="container py-4">
-    <!-- ÜST BAŞLIK & HIZLI AKSİYONLAR -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
             <a href="/Ogretmen/Panel" class="small fw-bold text-decoration-none">◀ Tüm Sınıflarım</a>
@@ -48,7 +47,6 @@
         <div class="alert alert-danger rounded-4 fw-semibold py-2">@err</div>
     }
 
-    <!-- CANLI RADAR ŞERİDİ -->
     <div class="teacher-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex align-items-center gap-2">
             <span class="live-dot is-online"></span>
@@ -66,7 +64,6 @@
         </div>
     </div>
 
-    <!-- ÖZET KPI KARTLARI -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="teacher-card p-3 text-center">
@@ -94,7 +91,6 @@
         </div>
     </div>
 
-    <!-- DERS HIZI (PACING) & DIŞA AKTARIM ÇUBUĞU -->
     <div class="teacher-card p-3 p-md-4 mb-4">
         <div class="row g-3 align-items-center justify-content-between">
             <div class="col-lg-6">
@@ -104,7 +100,7 @@
                     <select id="pacingSelect" name="maxUnlockedChapter" class="form-select form-select-sm rounded-pill w-auto fw-semibold">
                         <option value="1" selected="@(Model.Classroom.MaxUnlockedChapter == 1)">Yalnızca 1. Bölüm — Karar Kavşağı</option>
                         <option value="2" selected="@(Model.Classroom.MaxUnlockedChapter == 2)">1–2. Bölüm — Karar Kavşağı + Ritim Köprüsü</option>
-                        <option value="3" selected="@(Model.Classroom.MaxUnlockedChapter == 3)">Tüm Bölümler Açık (50 Görev)</option>
+                        <option value="3" selected="@(Model.Classroom.MaxUnlockedChapter == 3)">Tüm Bölümler Açık (10 Görev)</option>
                     </select>
                     <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">Kaydet</button>
                 </form>
@@ -117,7 +113,6 @@
         </div>
     </div>
 
-    <!-- SINIF AYARLARI -->
     <div class="teacher-card p-4 mb-4">
         <h2 class="h6 fw-bold mb-3">⚙️ Sınıf Ayarları</h2>
         <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Ayarlar">
@@ -161,7 +156,6 @@
         </form>
     </div>
 
-    <!-- BÖLÜM KARŞILAŞTIRMA & HATA DAĞILIMI GRAFİKLERİ (ZERO-CDN SVG) -->
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="teacher-card p-4 h-100">
@@ -227,7 +221,6 @@
         </div>
     </div>
 
-    <!-- AKILLI UYARI KARTLARI -->
     <div class="row g-4 mb-4">
         <div class="col-lg-6">
             <div class="teacher-card p-4 h-100">
@@ -282,12 +275,11 @@
         </div>
     </div>
 
-    <!-- GÖREV BAZLI ISI HARİTASI (1-50 HEATMAP) -->
     @if (Model.Students.Any())
     {
         <div class="teacher-card p-4 mb-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <h2 class="h5 fw-bold mb-0">🗺️ Görev Bazlı Isı Haritası (1–50)</h2>
+                <h2 class="h5 fw-bold mb-0">🗺️ Görev Bazlı Isı Haritası (1–10)</h2>
                 <div class="small text-muted d-flex flex-wrap gap-3">
                     <span><span class="hm-legend-dot hm-done"></span>Geçti</span>
                     <span><span class="hm-legend-dot hm-trying"></span>Deniyor</span>
@@ -300,7 +292,7 @@
                     <thead>
                         <tr>
                             <th class="heatmap-student-col">Kullanıcı Adı</th>
-                            @for (int t = 1; t <= 50; t++)
+                            @for (int t = 1; t <= 10; t++)
                             {
                                 <th title="Görev @t">@t</th>
                             }
@@ -313,7 +305,7 @@
                                 <td class="heatmap-student-col">
                                     <a href="/Ogretmen/Ogrenci/@s.StudentId" class="text-decoration-none text-dark">@s.FullName</a>
                                 </td>
-                                @for (int t = 1; t <= 50; t++)
+                                @for (int t = 1; t <= 10; t++)
                                 {
                                     var state = s.TaskStatusMap.TryGetValue(t, out var stVal) ? stVal : "none";
                                     var stateLabel = state == "done" ? "Tamamlandı" : state == "struggling" ? "Zorlanıyor (3+ hata)" : state == "trying" ? "Deniyor" : "Başlamadı";
@@ -334,7 +326,6 @@
         </div>
     }
 
-    <!-- ÖĞRENCİ İSTATİSTİK TABLOSU -->
     <div class="teacher-card p-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h5 fw-bold mb-0">👩‍💻 Öğrenci Detay İstatistikleri</h2>
@@ -439,7 +430,6 @@
         }
     </div>
 
-    <!-- SINIFI SİL -->
     <div class="text-end">
         <form method="post" action="/Ogretmen/Sinif/@Model.Classroom.Id/Sil" data-confirm-message="Bu sınıfı ve öğrenci istatistiklerini silmek istediğinize emin misiniz?">
             @Html.AntiForgeryToken()
@@ -448,7 +438,6 @@
     </div>
 </div>
 
-<!-- AKILLI TAHTA QR MODALI -->
 <div id="qrModalOverlay" class="qr-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
     <div class="qr-modal-card">
         <h2 id="qrModalTitle" class="h4 fw-bold mb-2">@Model.Classroom.Name</h2>

@@ -118,7 +118,6 @@ public sealed class ClassroomAnalyticsService : IClassroomAnalyticsService
             });
         }
 
-        // Top 5 Struggling Tasks across the classroom
         var strugglingTasks = allStats
             .GroupBy(s => s.TaskId)
             .Select(g =>

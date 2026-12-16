@@ -69,7 +69,7 @@
                             taskBadge.textContent = `Görev ${st.lastTaskId}`;
                         }
                         if (st.taskStatusMap) {
-                            for (let t = 1; t <= 50; t++) {
+                            for (let t = 1; t <= 10; t++) {
                                 const cell = hmCellMap.get(`${sid}:${t}`);
                                 if (!cell) continue;
                                 const state = st.taskStatusMap[t] || st.taskStatusMap[String(t)] || 'none';

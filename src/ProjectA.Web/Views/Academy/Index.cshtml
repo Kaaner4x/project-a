@@ -4,8 +4,6 @@
     ViewData["IsTaskPage"] = true;
 
     var ch1 = Model.Where(t => t.ChapterId == 1).ToList();
-    var ch2 = Model.Where(t => t.ChapterId == 2).ToList();
-    var ch3 = Model.Where(t => t.ChapterId == 3).ToList();
 
     var nodeThemes = new (string Bg, string Shade)[]
     {

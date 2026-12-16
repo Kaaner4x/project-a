@@ -1,11 +1,9 @@
 /**
  * RhythmCode (Püskül) - Python Academy Task Controller (Tasks 1-10)
- * Orchestrates PathForkEngine (and legacy scenes) across Fill, Debug, Parsons,
- * Predict mechanics with progressive glossary scaffolding.
+ * Orchestrates PathForkEngine across Fill, Debug, Parsons, and Predict modes.
  */
 (function () {
     const FAILURE_MESSAGES = {
-        wall: 'Püskül duvara çarptı! Kodu veya koşulu kontrol edip tekrar dene.',
         outOfBounds: 'Püskül yol sınırının dışına çıktı! Adım sayısını veya yönü kontrol et.',
         noStar: 'Bu adımda yıldız yok! yildiz_topla() yalnızca yıldız olan adımda çalışır.',
         missingStars: 'Bayrağa ulaştın ama yolda toplanmamış yıldızlar kaldı!',
@@ -14,10 +12,6 @@
         invalidBranch: 'Bu kavşakta o yöne giden bir yol yok!',
         alreadyForked: 'Püskül zaten bir yola girdi! İkinci kez sapamaz.',
         wrongBranch: 'Püskül yanlış yola saptı! Hedef bayrağın bulunduğu yolu kontrol et.',
-        wrongBin: 'Paket yanlış sepete gitti! Kırmızı paketler sol sepete, mavi paketler sağ sepete atılmalı.',
-        incompleteBelt: 'Banttaki tüm paketler henüz ayıklanmadı! Döngü sayısını kontrol et.',
-        patternMismatch: 'Boyanan desen hedef desenle aynı değil. Tekrar sayısını ve renkleri kontrol et!',
-        outputMismatch: 'Ekrana yazılan çıktı hedef çıktıyla eşleşmiyor. Satır sırasını ve girintileri kontrol et!',
         wrongPrediction: 'Tahminin tutmadı! Kodu adım adım izleyip doğru yolu tekrar seç.',
         maxSteps: 'Kod çok uzun sürdü (güvenlik sınırı). Döngü sayısını kontrol et.'
     };
@@ -115,24 +109,12 @@
         }
 
         _initWorld() {
-            if (this.scene === 'pathfork') {
-                if (this.canvasEl) this.canvasEl.classList.add('d-none');
-                if (this.miniSceneEl) this.miniSceneEl.classList.remove('d-none');
-                this.world = new PathForkEngine('pyMiniSceneArea');
-                this.world.taskId = this.taskId;
-                this.world.loadLevel(this.level, 0);
-                this._bindPredictMode();
-            } else if (this.scene === 'factory' || this.scene === 'pixel' || this.scene === 'console') {
-                if (this.canvasEl) this.canvasEl.classList.add('d-none');
-                if (this.miniSceneEl) this.miniSceneEl.classList.remove('d-none');
-                this.world = new MiniSceneEngine('pyMiniSceneArea');
-                this.world.loadLevel(this.level);
-            } else {
-                if (this.canvasEl) this.canvasEl.classList.remove('d-none');
-                if (this.miniSceneEl) this.miniSceneEl.classList.add('d-none');
-                this.world = new GridWorldEngine('pyGridCanvas');
-                this.world.loadLevel(this.level, 0);
-            }
+            if (this.canvasEl) this.canvasEl.classList.add('d-none');
+            if (this.miniSceneEl) this.miniSceneEl.classList.remove('d-none');
+            this.world = new PathForkEngine('pyMiniSceneArea');
+            this.world.taskId = this.taskId;
+            this.world.loadLevel(this.level, 0);
+            this._bindPredictMode();
             this.stageSnapshot = this.world.getSnapshot();
         }
 

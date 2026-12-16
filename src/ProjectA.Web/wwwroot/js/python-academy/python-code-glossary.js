@@ -1,34 +1,18 @@
 /**
  * RhythmCode (Püskül) - Python Code Glossary & Live Turkish Line Explainer (SRP)
- * Translates path-fork, grid, factory, pixel, console, and comparison tokens into
- * neutral Turkish meanings without spoiling True/False answers.
+ * Translates path-fork and comparison tokens into neutral Turkish meanings.
  */
 (function () {
     const TOKEN_MAP = {
         'sola_git()': { icon: '⬅️', label: 'Sol yola sap' },
         'saga_git()': { icon: '➡️', label: 'Sağ yola sap' },
         'duz_git()': { icon: '⬆️', label: 'Düz yola devam et' },
-        'ileri_git()': { icon: '⬆️', label: '1 adım ileri git' },
-        'saga_don()': { icon: '↪️', label: 'Sağa dön' },
-        'sola_don()': { icon: '↩️', label: 'Sola dön' },
         'yildiz_topla()': { icon: '⭐', label: 'Yıldızı topla' },
-        'sol_sepete_at()': { icon: '⬅️', label: 'Sol (kırmızı) sepete at' },
-        'sag_sepete_at()': { icon: '➡️', label: 'Sağ (mavi) sepete at' },
-        'sari_boya()': { icon: '🟨', label: 'Kareyi sarıya boya' },
-        'mor_boya()': { icon: '🟪', label: 'Kareyi mora boya' },
-        'yaz_yildiz()': { icon: '⭐', label: 'Ekrana yıldız yaz' },
-        'yaz_nota()': { icon: '🎵', label: 'Ekrana nota yaz' },
-        'yaz_alkis()': { icon: '👏', label: 'Ekrana alkış yaz' },
         'True': { icon: '✅', label: 'Doğru (True)' },
         'False': { icon: '❌', label: 'Yanlış (False)' },
         'not False': { icon: '🔄', label: 'Yanlışın değili' },
         'not True': { icon: '🔄', label: 'Doğrunun değili' },
-        'duvar_var()': { icon: '🧱', label: 'Önde duvar var mı?' },
         'yildiz_var()': { icon: '✨', label: 'Burada yıldız var mı?' },
-        'sari_karo()': { icon: '🟨', label: 'Sarı karede miyim?' },
-        'mor_karo()': { icon: '🟪', label: 'Mor karede miyim?' },
-        'kirmizi_mi()': { icon: '🔴', label: 'Paket kırmızı mı?' },
-        'mavi_mi()': { icon: '🔵', label: 'Paket mavi mi?' },
         'if': { icon: '🔀', label: 'Eğer...' },
         'elif': { icon: '🔀', label: 'Değilse eğer...' },
         'else': { icon: '↪️', label: 'Hiçbiri değilse' },

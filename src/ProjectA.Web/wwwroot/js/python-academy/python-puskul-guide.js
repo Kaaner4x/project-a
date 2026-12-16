@@ -1,8 +1,6 @@
 /**
  * RhythmCode (Püskül) - Interactive Step-by-Step Guide & Live Auto-Solve Demo (SRP)
- * Active on each chapter's opening task: Task 1 (if), Task 16 (for), Task 31 (if + for).
- * Features spotlight highlights, flying chip animation, live demo execution (no telemetry/completion),
- * and automatic reset so the student practices the solution hands-on ("Şimdi sıra sende!").
+ * Active on Task 1 (if) with spotlight highlights, flying chip animation, and live demo.
  */
 (function () {
     const SEEN_STORAGE_KEY = 'puskul_py_guide_seen_v1';
@@ -256,7 +254,6 @@
             this.controller.editor.clear();
             this._resetWorld();
 
-            // 1. Animate each chip flying into its slot
             for (const p of (step.demoPlacements || [])) {
                 if (!this.isRunning) return;
                 const bankItem = this.controller.editor.bankItems.find(
@@ -272,7 +269,6 @@
 
             if (!this.isRunning) return;
 
-            // 2. Highlight Run button & run program in demo mode
             if (window.innerWidth <= 991.98) {
                 this.controller._setDrawerOpen(false);
                 await this._sleep(260);

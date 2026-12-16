@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'puskul-python-pwa-v16';
+const CACHE_VERSION = 'puskul-python-pwa-v17';
 const OFFLINE_URL = '/offline.html';
 
 const NO_CACHE_PREFIXES = ['/health', '/ogretmen', '/katil', '/api/'];
@@ -16,8 +16,6 @@ const PRECACHE_ASSETS = [
     '/lib/bootstrap/dist/js/bootstrap.bundle.min.js',
     '/js/progress-manager.js',
     '/js/audio-engine.js',
-    '/js/canvas-engine.js',
-    '/js/grid-world-engine.js',
     '/js/site.js',
     '/js/pwa-manager.js',
     '/js/adventure-path.js',
@@ -29,10 +27,7 @@ const PRECACHE_ASSETS = [
     '/love/game.data',
     '/love/love.js',
     '/love/love.wasm',
-    '/js/python-academy/mini-scenes-engine.js',
     '/js/python-academy/python-parsons-editor.js',
-    '/js/python-academy/levels-ch2.js',
-    '/js/python-academy/levels-ch3.js',
     '/js/python-academy/python-code-glossary.js',
     '/js/python-academy/python-slot-editor.js',
     '/js/python-academy/python-ast-runner.js',

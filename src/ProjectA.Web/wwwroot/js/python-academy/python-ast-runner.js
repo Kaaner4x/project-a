@@ -1,37 +1,18 @@
 /**
  * RhythmCode (Püskül) - Safe Line-by-Line Python Subset AST Parser & Runner (Zero eval)
- * Supports:
- *  - Conditionals: if / elif / else with boolean literals (True, False),
- *    simple arithmetic comparisons (5 > 2, 3 + 2 == 5, 4 != 4, 6 >= 6),
- *    negation (not), and world sensors (duvar_var(), yildiz_var(), sari_karo(), mor_karo(), kirmizi_mi(), mavi_mi())
- *  - Loops: for <var> in range(<N>):
- *  - Actions: path-fork (sola_git(), saga_git(), duz_git()), grid, factory, pixel, and console commands
+ * Supports if/elif/else, simple arithmetic comparisons, not, yildiz_var(), for..in range(N),
+ * and path-fork actions (sola_git(), saga_git(), duz_git(), yildiz_topla()).
  */
 (function () {
     const SENSOR_MAP = {
-        'duvar_var()': 'wallAhead',
-        'yildiz_var()': 'starHere',
-        'sari_karo()': 'tileYellow',
-        'mor_karo()': 'tilePurple',
-        'kirmizi_mi()': 'isRed',
-        'mavi_mi()': 'isBlue'
+        'yildiz_var()': 'starHere'
     };
 
     const SIMPLE_ACTIONS = new Set([
         'sola_git()',
         'saga_git()',
         'duz_git()',
-        'ileri_git()',
-        'saga_don()',
-        'sola_don()',
-        'yildiz_topla()',
-        'sol_sepete_at()',
-        'sag_sepete_at()',
-        'sari_boya()',
-        'mor_boya()',
-        'yaz_yildiz()',
-        'yaz_nota()',
-        'yaz_alkis()'
+        'yildiz_topla()'
     ]);
 
     function checkForbiddenSyntax(rawText) {
@@ -268,10 +249,6 @@
             if (typeof this.world.executeAction === 'function') {
                 return this.world.executeAction(stmt.action, stmt.arg);
             }
-            if (stmt.action === 'ileri_git()') return this.world.stepForward();
-            if (stmt.action === 'saga_don()') return this.world.turnRight();
-            if (stmt.action === 'sola_don()') return this.world.turnLeft();
-            if (stmt.action === 'yildiz_topla()') return this.world.collectStar();
             return { ok: false, reason: 'unknownAction' };
         }
 
@@ -354,24 +331,11 @@
                 return opts.predictCheck(this.world);
             }
 
-            if (Array.isArray(opts.stageTarget) && opts.stageTarget.length === 2) {
-                const [tx, ty] = opts.stageTarget;
-                const atTarget = typeof this.world.isAt === 'function'
-                    ? this.world.isAt(tx, ty)
-                    : (this.world.player && this.world.player.x === tx && this.world.player.y === ty);
-                if (atTarget) return { status: 'stage_won' };
-                return { status: 'failed', reason: 'notAtCheckpoint' };
+            if (typeof this.world.isWon === 'function' && this.world.isWon()) {
+                return { status: 'won' };
             }
-
-            const won = typeof this.world.isWon === 'function'
-                ? this.world.isWon()
-                : (this.world.isAtGoal() && this.world.allStarsCollected());
-            if (won) return { status: 'won' };
             if (typeof this.world.getFailureReason === 'function') {
                 return { status: 'failed', reason: this.world.getFailureReason() };
-            }
-            if (typeof this.world.isAtGoal === 'function' && this.world.isAtGoal() && !this.world.allStarsCollected()) {
-                return { status: 'failed', reason: 'missingStars' };
             }
             return { status: 'failed', reason: 'notAtGoal' };
         }

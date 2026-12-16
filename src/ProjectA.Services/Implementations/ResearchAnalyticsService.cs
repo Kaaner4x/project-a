@@ -111,7 +111,6 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
         var gradeLookup = gradeGroups.ToDictionary(g => g.GroupName, StringComparer.OrdinalIgnoreCase);
         var fieldLookup = fieldGroups.ToDictionary(f => f.GroupName, StringComparer.OrdinalIgnoreCase);
 
-        // Task-level averages overall and by grade
         var taskMetrics = new List<ResearchTaskMetricDto>(allTasks.Count);
         var overallTaskAvgAttempts = new Dictionary<int, double>();
         var overallTaskAvgTime = new Dictionary<int, double>();

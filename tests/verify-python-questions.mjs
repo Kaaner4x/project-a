@@ -21,7 +21,6 @@ const GUIDE_JS_PATH = path.join(PY_DIR, 'python-puskul-guide.js');
 const CONTROLLER_JS_PATH = path.join(PY_DIR, 'python-academy-controller.js');
 const SLOT_EDITOR_PATH = path.join(PY_DIR, 'python-slot-editor.js');
 const PARSONS_EDITOR_PATH = path.join(PY_DIR, 'python-parsons-editor.js');
-const COMPARE_EDITOR_PATH = path.join(PY_DIR, 'python-compare-editor.js');
 const TASK_CSHTML_PATH = path.join(ROOT, 'src', 'ProjectA.Web', 'Views', 'Academy', 'Task.cshtml');
 const CATALOG_MD_PATH = path.join(ROOT, 'docs', 'ORNEK_SORULAR.md');
 
@@ -98,11 +97,6 @@ function collectLevelStrings(level) {
         (st.parsonsSolution || []).forEach((l, idx) => {
             out.push({ ctx: `${prefix}.parsonsSolution[${idx}]`, text: l.text || '' });
         });
-        (st.options || []).forEach((opt) => {
-            (opt.lines || []).forEach((l, idx) => {
-                out.push({ ctx: `${prefix}.option[${opt.id}].lines[${idx}]`, text: l.text || '' });
-            });
-        });
     };
     scanStage(level, 'root');
     (level.stages || []).forEach((st, i) => scanStage(st, `stages[${i}]`));
@@ -147,7 +141,7 @@ async function main() {
     const repoTasks = parseRepoTasks(fs.readFileSync(REPO_CS_PATH, 'utf8'));
 
     // 1. Structural & Mode Coverage
-    await check('All 10 tasks exist (1..10), scene === "pathfork", all 5 modes covered, Tasks 9-10 glossaryLockedOff', () => {
+    await check('All 10 tasks exist (1..10), scene === "pathfork", all 4 modes covered, Tasks 9-10 glossaryLockedOff', () => {
         const modes = new Set();
         for (let id = 1; id <= 10; id++) {
             const lvl = PYTHON_CH1_LEVELS[id];

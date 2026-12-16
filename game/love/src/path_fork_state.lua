@@ -10,16 +10,6 @@ local VALID_BRANCHES = {
     right = true
 }
 
-local function copyList(list)
-    local out = {}
-    if type(list) == "table" then
-        for i = 1, #list do
-            out[i] = list[i]
-        end
-    end
-    return out
-end
-
 local function listToSet(list)
     local set = {}
     if type(list) == "table" then
@@ -88,7 +78,6 @@ function PathForkState:loadVariant(cfg)
     self.predictMode = cfg.predictMode == true
     self.predictedBranch = nil
     self.lastEvent = "load"
-    self.lastEventSeq = (self.lastEventSeq or 0) + 1
 end
 
 function PathForkState:hasBranch(branch)
@@ -233,12 +222,7 @@ function PathForkState:applyBridgeSnapshot(data)
     end
 
     self.lastEvent = evt
-    self.lastEventSeq = (self.lastEventSeq or 0) + 1
     return true
-end
-
-function PathForkState:getBranchesCopy()
-    return copyList(self.branches)
 end
 
 return PathForkState

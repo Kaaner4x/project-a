@@ -14,7 +14,7 @@ Bu belge, **Püskül Python Akademi** platformunun 1. bölümündeki (`ChapterId
 | **Görev 4** | Aynı Yolda Tekrar | `for` Döngüsü | `fill` (Boşluk Tamamla) | Sürükle-bırak / tek dokunuş | 1 | Açık |
 | **Görev 5** | Yol Üstü Yıldızlar | `for` + Girinti | `parsons` (Sırala ve Girintile) | Dokunmatik sıralama / girintileme | 1 | Açık |
 | **Görev 6** | Bozuk Kavşak | `for` + `if / else` | `debug` (Hata Avı) | Hatalı parçaya dokunup değiştirme | 1 | Açık |
-| **Görev 7** | Hangi Kod Doğru? | Kod Karşılaştırma | `compare` (Karşılaştır ve Seç) | `Kod A` / `Kod B` kartına dokunma | 2 | İsteğe bağlı |
+| **Görev 7** | Karşılaştırmalı Kavşak | `for` + `if / else` | `fill` (Boşluk Tamamla) | Sürükle-bırak / tek dokunuş | 1 | İsteğe bağlı |
 | **Görev 8** | Yıldızlı Yol Ayrımı | `for` içinde `if` | `parsons` (Sırala ve Girintile) | Dokunmatik sıralama / girintileme | 1 | İsteğe bağlı |
 | **Görev 9** | Kavşak Dedektifi | Transfer Sınavı | `predict` (Tahmin Et) | Dal kartına dokunma | 2 | Kilitli Kapalı |
 | **Görev 10** | Büyük Yol Ayrımı Finali | Final Sınavı | `debug` (Hata Avı) | Hatalı parçaya dokunup değiştirme | 1 | Kilitli Kapalı |

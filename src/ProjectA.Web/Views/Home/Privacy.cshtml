@@ -18,7 +18,7 @@
                     <h2 class="h5 fw-bold text-success mb-2">🌟 Çocuklar İçin Kısa Özet</h2>
                     <ul class="mb-0 text-dark">
                         <li>Bireysel oyunda senden hiçbir bilgi istenmez; ilerlemen yalnızca kendi cihazında tutulur.</li>
-                        <li>Öğretmeninin sınıfına katılırken gerçek ad-soyad yerine <strong>takma ad (rumuz)</strong>, sınıf düzeyi ve 4 haneli bir PIN girersin; <strong>e-posta, telefon veya TCKN asla istenmez</strong>.</li>
+                        <li>Teste katılırken gerçek ad-soyad vermek zorunda değilsin; sınıf ve alan bilginle katılabilirsin. <strong>E-posta, telefon veya TCKN asla istenmez</strong>.</li>
                         <li>Kamera, mikrofon veya konum bilgilerini <strong>asla kullanmaz</strong>; içinde reklam veya gizli takipçi yoktur.</li>
                     </ul>
                 </section>
@@ -37,7 +37,7 @@
                     <ul class="text-secondary mb-2">
                         <li><strong>Bireysel (Misafir) Kullanım:</strong> Görev ilerlemesi ve ses tercihi yalnızca cihaz içi tarayıcı depolamasında (<code>localStorage</code>) tutulur; sunucuya gönderilmez.</li>
                         <li><strong>Öğretmen Hesapları:</strong> Sınıf yönetimi ve kimlik doğrulama amacıyla yalnızca Ad Soyad, E-Posta Adresi ve tek yönlü özetlenmiş (PBKDF2-SHA256) parola bilgisi uygulama veritabanında (SQLite) saklanır.</li>
-                        <li><strong>Sınıf İçi Öğrenci Katılımı (<code>/Katil</code>):</strong> Öğretmenin ders içi ilerlemeyi takip edebilmesi amacıyla yalnızca seçilen takma ad/kullanıcı adı, sınıf düzeyi (1–12), özetlenmiş 4 haneli PIN ve 50 görevlik eğitim telemetrisi (tamamlanma, deneme/hata/ipucu sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
+                        <li><strong>Sınıf İçi Öğrenci Katılımı (<code>/Katil</code>):</strong> Ders içi ilerlemeyi takip edebilmek amacıyla yalnızca isteğe bağlı ad/rumuz, sınıf düzeyi, alan bilgisi ve 10 görevlik eğitim telemetrisi (tamamlanma, deneme/hata sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
                         <li><strong>Çerezler:</strong> Yalnızca oturum güvenliği için zorunlu, <code>HttpOnly</code> ve şifrelenmiş oturum çerezleri (<code>puskul_teacher_auth</code>, <code>puskul_student_session</code>) ile CSRF koruma çerezi kullanılır; reklam veya analiz çerezi yoktur.</li>
                     </ul>
                 </section>
