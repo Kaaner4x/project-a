@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -33,6 +37,14 @@ jobs:
 
       - name: Run Automated Unit Tests
         run: dotnet run --project src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build --no-launch-profile -- --test
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Python Curriculum & AST Guardrail Tests
+        run: npm run test:python
 
       - name: Audit NuGet Packages
         run: dotnet list project-a.sln package --vulnerable --include-transitive

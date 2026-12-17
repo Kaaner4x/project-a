@@ -38,6 +38,6 @@ public interface ITeacherAuthService
     ServiceResult<bool> DeleteAccount(int teacherId, string currentPassword);
     Task<ServiceResult<TeacherVerificationResultDto?>> RequestPasswordResetAsync(string email);
     ServiceResult<bool> CompletePasswordReset(string email, string code, string newPassword);
-    Teacher EnsureVerifiedTeacher(string fullName, string email, string password, bool requireLoginCode = false);
+    Teacher EnsureVerifiedTeacher(string fullName, string email, string password, bool requireLoginCode = false, string role = "Teacher", bool syncPasswordAndRole = false);
     Teacher? GetById(int teacherId);
 }

@@ -58,11 +58,15 @@ namespace ProjectA.Web.Tests
                     Assert(string.IsNullOrEmpty(task.Hint), $"Task {id} has no Hint (Pure Exam Mode)");
                     Assert(task.PreviousId == (id > 1 ? id - 1 : 0), $"Task {id} PreviousId is valid");
                     Assert(task.NextId == (id < 10 ? id + 1 : 0), $"Task {id} NextId is valid");
+                    Assert(!string.IsNullOrWhiteSpace(task.Slug) && Regex.IsMatch(task.Slug, @"^[a-z0-9-]+$"), $"Task {id} has valid URL slug");
                 }
             }
 
+            Assert(allTasks.Select(t => t.Slug).Distinct().Count() == 10, "All 10 tasks have unique slugs");
             Assert(repo.GetTaskById(0) == null, "GetTaskById(0) returns null");
             Assert(repo.GetTaskById(11) == null, "GetTaskById(11) returns null");
+            Assert(repo.GetTaskBySlug("ilk-karar")?.Id == 1, "GetTaskBySlug('ilk-karar') resolves Task 1");
+            Assert(repo.GetTaskBySlug("olmayan-gorev") == null, "GetTaskBySlug rejects unknown slug");
 
             // Test 2: CurriculumService, Controllers & HealthCheck (Strict N-Tier: Presentation -> Services -> Data -> Domain)
             var curriculumService = new CurriculumService(repo);
@@ -75,10 +79,11 @@ namespace ProjectA.Web.Tests
 
             var academyController = new AcademyController(curriculumService);
             Assert(academyController.Index() is ViewResult, "AcademyController.Index returns ViewResult");
-            Assert(academyController.Task(1) is ViewResult, "AcademyController.Task(1) returns ViewResult");
-            Assert(academyController.Task(5) is ViewResult, "AcademyController.Task(5) returns ViewResult");
-            Assert(academyController.Task(10) is ViewResult, "AcademyController.Task(10) returns ViewResult");
-            Assert(academyController.Task(999) is RedirectToActionResult, "AcademyController.Task(999) redirects cleanly");
+            Assert(academyController.Task("ilk-karar") is ViewResult, "AcademyController.Task('ilk-karar') returns ViewResult");
+            Assert(academyController.Task("5") is RedirectToActionResult, "AcademyController.Task('5') blocks numeric ID parameter");
+            Assert(academyController.Task("ilk-dongu-ve-kapilar") is RedirectToActionResult, "AcademyController.Task('ilk-dongu-ve-kapilar') blocks skipping ahead to locked Task 5");
+            Assert(academyController.Task("buyuk-kapi-finali") is RedirectToActionResult, "AcademyController.Task('buyuk-kapi-finali') blocks skipping ahead to locked Task 10");
+            Assert(academyController.Task("gecersiz-slug") is RedirectToActionResult, "AcademyController.Task('gecersiz-slug') redirects cleanly");
 
             var healthCheck = new CurriculumHealthCheck(curriculumService);
             var healthResult = healthCheck.CheckHealthAsync(new Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext()).GetAwaiter().GetResult();
@@ -220,14 +225,32 @@ namespace ProjectA.Web.Tests
             if (File.Exists(swJs))
             {
                 string swc = File.ReadAllText(swJs);
-                Assert(swc.Contains("/love/stage.html") && swc.Contains("/love/love.wasm") && swc.Contains("/love/game.data"), "sw.js precaches LÖVE2D WASM assets for offline PWA");
+                Assert(swc.Contains("/love/stage.html") && swc.Contains("/love/stage-boot.js") && swc.Contains("/love/love.wasm") && swc.Contains("/love/game.data"), "sw.js precaches LÖVE2D WASM assets for offline PWA");
                 Assert(swc.Contains("love-stage-bridge.js"), "sw.js precaches love-stage-bridge.js");
+                Assert(swc.Contains("'/admin'"), "Security P0: sw.js excludes /admin from client cache");
             }
             string secMiddlewarePath = Path.Combine(webRoot, "Middleware", "SecurityHeadersMiddleware.cs");
             if (File.Exists(secMiddlewarePath))
             {
                 string secContent = File.ReadAllText(secMiddlewarePath);
                 Assert(secContent.Contains("'wasm-unsafe-eval'"), "SecurityHeadersMiddleware allows WebAssembly execution for LÖVE2D");
+                Assert(!secContent.Contains("script-src 'self' 'unsafe-inline'"), "Security P1: CSP script-src does not allow unsafe-inline");
+            }
+            string stageHtmlPath = Path.Combine(webRoot, "wwwroot", "love", "stage.html");
+            string stageBootPath = Path.Combine(webRoot, "wwwroot", "love", "stage-boot.js");
+            if (File.Exists(stageHtmlPath))
+            {
+                string sh = File.ReadAllText(stageHtmlPath);
+                Assert(!sh.Contains("maximum-scale=1"), "A11y P1: stage.html allows pinch-zoom (no maximum-scale=1)");
+                Assert(!sh.Contains("oncontextmenu=") && !sh.Contains("onload="), "Security P1: stage.html has zero inline event handlers");
+                Assert(File.Exists(stageBootPath), "Security P1: stage-boot.js extracted from stage.html");
+            }
+            string adminCtrlPath = Path.Combine(webRoot, "Controllers", "AdminController.cs");
+            if (File.Exists(adminCtrlPath))
+            {
+                string ac = File.ReadAllText(adminCtrlPath);
+                Assert(ac.Contains("[Authorize]"), "Security P0: AdminController enforces [Authorize] without public registration");
+                Assert(!File.Exists(Path.Combine(webRoot, "Controllers", "TeacherController.cs")), "Legacy TeacherController removed (Admin + Student only)");
             }
 
             if (File.Exists(siteCss))

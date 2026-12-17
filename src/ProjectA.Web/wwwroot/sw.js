@@ -1,11 +1,10 @@
-const CACHE_VERSION = 'puskul-python-pwa-v21';
+const CACHE_VERSION = 'puskul-python-pwa-v28';
 const OFFLINE_URL = '/offline.html';
 
-const NO_CACHE_PREFIXES = ['/health', '/ogretmen', '/katil', '/api/'];
+const NO_CACHE_PREFIXES = ['/health', '/admin', '/katil', '/akademi', '/academy', '/api/'];
 
 const PRECACHE_ASSETS = [
     '/',
-    '/Akademi',
     '/offline.html',
     '/manifest.json',
     '/css/site.css',
@@ -23,6 +22,7 @@ const PRECACHE_ASSETS = [
     '/js/python-academy/love-stage-bridge.js',
     '/js/python-academy/path-fork-engine.js',
     '/love/stage.html',
+    '/love/stage-boot.js',
     '/love/game.js',
     '/love/game.data',
     '/love/love.js',
@@ -36,6 +36,7 @@ const PRECACHE_ASSETS = [
     '/js/student-telemetry.js',
     '/img/firca.svg',
     '/img/firca-yuz.svg',
+    '/img/firca-fikir.svg',
     '/icons/icon-192.png',
     '/icons/icon-512.png'
 ];

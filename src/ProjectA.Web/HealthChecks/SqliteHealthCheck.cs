@@ -12,24 +12,24 @@ public sealed class SqliteHealthCheck : IHealthCheck
         _connectionFactory = connectionFactory;
     }
 
-    public Task<HealthCheckResult> CheckHealthAsync(
+    public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
         try
         {
             _connectionFactory.EnsureDatabaseInitialized();
-            using var conn = _connectionFactory.CreateConnection();
-            using var cmd = conn.CreateCommand();
+            await using var conn = _connectionFactory.CreateConnection();
+            await using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT 1;";
-            var result = cmd.ExecuteScalar();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt32(result) == 1
-                ? Task.FromResult(HealthCheckResult.Healthy("SQLite veritabanı erişilebilir."))
-                : Task.FromResult(HealthCheckResult.Unhealthy("SQLite sağlık sorgusu beklenmeyen sonuç döndürdü."));
+                ? HealthCheckResult.Healthy("SQLite veritabanı erişilebilir.")
+                : HealthCheckResult.Unhealthy("SQLite sağlık sorgusu beklenmeyen sonuç döndürdü.");
         }
         catch (Exception ex)
         {
-            return Task.FromResult(HealthCheckResult.Unhealthy("SQLite veritabanına erişilemedi.", ex));
+            return HealthCheckResult.Unhealthy("SQLite veritabanına erişilemedi.", ex);
         }
     }
 }

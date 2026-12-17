@@ -6,7 +6,9 @@ public interface ITeacherRepository
 {
     Teacher? GetByEmail(string email);
     Teacher? GetById(int id);
+    Teacher? GetFirstAdmin();
     Teacher Create(Teacher teacher);
+    void UpdateRole(int teacherId, string role);
     void SetVerificationCode(int teacherId, string codeHash, DateTime expiresAtUtc);
     void MarkEmailVerified(int teacherId);
     void SetLoginCode(int teacherId, string codeHash, DateTime expiresAtUtc);

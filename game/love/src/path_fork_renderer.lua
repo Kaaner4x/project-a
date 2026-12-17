@@ -108,9 +108,10 @@ end
 
 function PathForkRenderer.computeLayout(state)
     local centerH = 320
+    local hasDoors = type(state.doors) == "table" and #state.doors > 0
     local hasBranches = #state.branches > 0
-    local forkV = hasBranches and 216 or 110
-    local startV = 376
+    local forkV = hasDoors and 76 or (hasBranches and 216 or 110)
+    local startV = hasDoors and 386 or 376
     local total = math.max(0, state.stepsBeforeFork)
     local stones = {}
 
@@ -123,6 +124,27 @@ function PathForkRenderer.computeLayout(state)
         }
     end
 
+    local branchTargets = {
+        left = { h = 132, v = 104, radius = 34 },
+        straight = { h = centerH, v = 86, radius = 34 },
+        right = { h = 508, v = 104, radius = 34 }
+    }
+
+    if hasDoors then
+        for i = 1, #state.doors do
+            local d = state.doors[i]
+            local stPt = stones[math.min(d.step, total)] or { h = centerH, v = forkV }
+            branchTargets[d.id] = {
+                h = (d.side == "left") and 142 or 498,
+                v = stPt.v,
+                radius = 30,
+                step = d.step,
+                side = d.side,
+                isDoor = true
+            }
+        end
+    end
+
     return {
         width = LOGICAL_W,
         height = LOGICAL_H,
@@ -130,11 +152,8 @@ function PathForkRenderer.computeLayout(state)
         forkV = forkV,
         startV = startV,
         stones = stones,
-        branchTargets = {
-            left = { h = 132, v = 104, radius = 34 },
-            straight = { h = centerH, v = 86, radius = 34 },
-            right = { h = 508, v = 104, radius = 34 }
-        }
+        hasDoors = hasDoors,
+        branchTargets = branchTargets
     }
 end
 
@@ -192,13 +211,22 @@ function PathForkRenderer:screenToLogical(sx, sy)
 end
 
 function PathForkRenderer:hitTestBranch(state, sx, sy)
-    if not state.predictMode or #state.branches == 0 then
+    local hasDoors = type(state.doors) == "table" and #state.doors > 0
+    if not state.predictMode or (not hasDoors and #state.branches == 0) then
         return nil
     end
     local lh, lv = self:screenToLogical(sx, sy)
     local layout = PathForkRenderer.computeLayout(state)
-    for i = 1, #state.branches do
-        local branch = state.branches[i]
+    local list = {}
+    if hasDoors then
+        for i = 1, #state.doors do
+            list[i] = state.doors[i].id
+        end
+    else
+        list = state.branches
+    end
+    for i = 1, #list do
+        local branch = list[i]
         local target = layout.branchTargets[branch]
         if target then
             local dh = lh - target.h
@@ -351,19 +379,37 @@ function PathForkRenderer:draw(state, particles)
         true
     )
 
-    -- Branch roads
-    for i = 1, #state.branches do
-        local branch = state.branches[i]
-        local target = layout.branchTargets[branch]
-        if target then
-            local isChosen = (state.chosenBranch == branch)
-            local isPred = state.predictMode and (state.predictedBranch == branch)
-            local isHover = state.predictMode and (self.hoveredBranch == branch)
-            local outer = isChosen and { 0.65, 0.95, 0.82 }
-                or ((isPred or isHover) and { 0.98, 0.81, 0.91 } or { 0.87, 0.84, 0.92 })
-            local inner = isChosen and { 0.06, 0.62, 0.46 }
-                or ((isPred or isHover) and { 1.00, 0.10, 0.48 } or { 0.55, 0.36, 0.75 })
-            drawRoadSegment(layout.centerH, layout.forkV, target.h, target.v, outer, inner, false)
+    -- Branch roads (either A-F corridor doors or Left/Straight/Right fork)
+    if layout.hasDoors then
+        for i = 1, #state.doors do
+            local d = state.doors[i]
+            local target = layout.branchTargets[d.id]
+            local stPt = layout.stones[math.min(d.step, state.stepsBeforeFork)]
+            if target and stPt then
+                local isChosen = (state.chosenBranch == d.id)
+                local isPred = state.predictMode and (state.predictedBranch == d.id)
+                local isHover = state.predictMode and (self.hoveredBranch == d.id)
+                local outer = isChosen and { 0.65, 0.95, 0.82 }
+                    or ((isPred or isHover) and { 0.98, 0.81, 0.91 } or { 0.87, 0.84, 0.92 })
+                local inner = isChosen and { 0.06, 0.62, 0.46 }
+                    or ((isPred or isHover) and { 1.00, 0.10, 0.48 } or { 0.55, 0.36, 0.75 })
+                drawRoadSegment(stPt.h, stPt.v, target.h, target.v, outer, inner, false)
+            end
+        end
+    else
+        for i = 1, #state.branches do
+            local branch = state.branches[i]
+            local target = layout.branchTargets[branch]
+            if target then
+                local isChosen = (state.chosenBranch == branch)
+                local isPred = state.predictMode and (state.predictedBranch == branch)
+                local isHover = state.predictMode and (self.hoveredBranch == branch)
+                local outer = isChosen and { 0.65, 0.95, 0.82 }
+                    or ((isPred or isHover) and { 0.98, 0.81, 0.91 } or { 0.87, 0.84, 0.92 })
+                local inner = isChosen and { 0.06, 0.62, 0.46 }
+                    or ((isPred or isHover) and { 1.00, 0.10, 0.48 } or { 0.55, 0.36, 0.75 })
+                drawRoadSegment(layout.centerH, layout.forkV, target.h, target.v, outer, inner, false)
+            end
         end
     end
 
@@ -383,13 +429,17 @@ function PathForkRenderer:draw(state, particles)
         if i > 0 then
             love.graphics.setFont(self.fontStep)
             love.graphics.setColor(0.29, 0.23, 0.36, 1)
-            love.graphics.printf(tostring(i), pt.h - 68, pt.v - 8, 36, "right")
+            if layout.hasDoors then
+                love.graphics.printf(tostring(i), pt.h - 18, pt.v - 8, 36, "center")
+            else
+                love.graphics.printf(tostring(i), pt.h - 68, pt.v - 8, 36, "right")
+            end
         end
 
         if state.stars[i] then
             local collected = state.collectedStars[i] == true
-            local starH = pt.h + 42
-            local starV = pt.v + (collected and 0 or math.sin(self.time * 4.5 + i) * 3)
+            local starH = layout.hasDoors and (pt.h + 30) or (pt.h + 42)
+            local starV = (layout.hasDoors and (pt.v - 26) or pt.v) + (collected and 0 or math.sin(self.time * 4.5 + i) * 3)
             if collected then
                 love.graphics.setColor(0.06, 0.62, 0.46, 1)
                 love.graphics.circle("fill", starH, starV, 12)
@@ -405,56 +455,106 @@ function PathForkRenderer:draw(state, particles)
         end
     end
 
-    -- Branch pads (Left / Straight / Right)
-    for i = 1, #state.branches do
-        local branch = state.branches[i]
-        local target = layout.branchTargets[branch]
-        if target then
-            local isGoal = (not state.predictMode) and (state.goalBranch == branch)
-            local isPred = state.predictMode and (state.predictedBranch == branch)
-            local isHover = state.predictMode and (self.hoveredBranch == branch)
-            local pulse = (isPred or isGoal) and (math.sin(self.time * 5) * 2.5) or 0
+    -- Door pads (A-F) or Branch pads (Left / Straight / Right)
+    if layout.hasDoors then
+        for i = 1, #state.doors do
+            local d = state.doors[i]
+            local target = layout.branchTargets[d.id]
+            if target then
+                local isChosen = (state.chosenBranch == d.id)
+                local isPred = state.predictMode and (state.predictedBranch == d.id)
+                local isHover = state.predictMode and (self.hoveredBranch == d.id)
+                local pulse = isPred and (math.sin(self.time * 5) * 2.5) or 0
 
-            if isPred or isHover then
-                love.graphics.setColor(1.00, 0.10, 0.48, 0.16)
-                love.graphics.circle("fill", target.h, target.v, target.radius + 9 + pulse)
-            elseif isGoal then
-                love.graphics.setColor(0.06, 0.62, 0.46, 0.15)
-                love.graphics.circle("fill", target.h, target.v, target.radius + 8 + pulse)
+                if isPred or isHover then
+                    love.graphics.setColor(1.00, 0.10, 0.48, 0.16)
+                    love.graphics.circle("fill", target.h, target.v, target.radius + 9 + pulse)
+                elseif isChosen then
+                    love.graphics.setColor(0.06, 0.62, 0.46, 0.16)
+                    love.graphics.circle("fill", target.h, target.v, target.radius + 8)
+                end
+
+                if isChosen then
+                    love.graphics.setColor(0.93, 0.99, 0.96, 1)
+                elseif isPred then
+                    love.graphics.setColor(1.00, 0.95, 0.97, 1)
+                else
+                    love.graphics.setColor(1, 1, 1, 1)
+                end
+                love.graphics.circle("fill", target.h, target.v, target.radius)
+
+                love.graphics.setLineWidth(4.5)
+                if isChosen then
+                    love.graphics.setColor(0.06, 0.62, 0.46, 1)
+                elseif isPred or isHover then
+                    love.graphics.setColor(1.00, 0.10, 0.48, 1)
+                else
+                    love.graphics.setColor(0.42, 0.23, 0.60, 1)
+                end
+                love.graphics.circle("line", target.h, target.v, target.radius)
+
+                love.graphics.setFont(self.fontLabel)
+                if isChosen then
+                    love.graphics.setColor(0.06, 0.62, 0.46, 1)
+                elseif isPred then
+                    love.graphics.setColor(1.00, 0.10, 0.48, 1)
+                else
+                    love.graphics.setColor(0.14, 0.10, 0.20, 1)
+                end
+                love.graphics.printf(d.id, target.h - 24, target.v - 11, 48, "center")
             end
+        end
+    else
+        for i = 1, #state.branches do
+            local branch = state.branches[i]
+            local target = layout.branchTargets[branch]
+            if target then
+                local isGoal = (not state.predictMode) and (state.goalBranch == branch)
+                local isPred = state.predictMode and (state.predictedBranch == branch)
+                local isHover = state.predictMode and (self.hoveredBranch == branch)
+                local pulse = (isPred or isGoal) and (math.sin(self.time * 5) * 2.5) or 0
 
-            if isGoal then
-                love.graphics.setColor(0.93, 0.99, 0.96, 1)
-            elseif isPred then
-                love.graphics.setColor(1.00, 0.95, 0.97, 1)
-            else
-                love.graphics.setColor(1, 1, 1, 1)
+                if isPred or isHover then
+                    love.graphics.setColor(1.00, 0.10, 0.48, 0.16)
+                    love.graphics.circle("fill", target.h, target.v, target.radius + 9 + pulse)
+                elseif isGoal then
+                    love.graphics.setColor(0.06, 0.62, 0.46, 0.15)
+                    love.graphics.circle("fill", target.h, target.v, target.radius + 8 + pulse)
+                end
+
+                if isGoal then
+                    love.graphics.setColor(0.93, 0.99, 0.96, 1)
+                elseif isPred then
+                    love.graphics.setColor(1.00, 0.95, 0.97, 1)
+                else
+                    love.graphics.setColor(1, 1, 1, 1)
+                end
+                love.graphics.circle("fill", target.h, target.v, target.radius)
+
+                love.graphics.setLineWidth(4.5)
+                if isGoal then
+                    love.graphics.setColor(0.06, 0.62, 0.46, 1)
+                elseif isPred or isHover then
+                    love.graphics.setColor(1.00, 0.10, 0.48, 1)
+                else
+                    love.graphics.setColor(0.42, 0.23, 0.60, 1)
+                end
+                love.graphics.circle("line", target.h, target.v, target.radius)
+
+                if isGoal then
+                    drawCheckeredFlag(target.h, target.v + 2, self.time)
+                else
+                    drawArrowGlyph(target.h, target.v, branch, isPred and { 1.00, 0.10, 0.48 } or { 0.28, 0.18, 0.42 })
+                end
+
+                love.graphics.setFont(self.fontLabel)
+                love.graphics.setColor(0.14, 0.10, 0.20, 1)
+                love.graphics.printf(BRANCH_LABELS[branch] or branch, target.h - 70, target.v - target.radius - 26, 140, "center")
             end
-            love.graphics.circle("fill", target.h, target.v, target.radius)
-
-            love.graphics.setLineWidth(4.5)
-            if isGoal then
-                love.graphics.setColor(0.06, 0.62, 0.46, 1)
-            elseif isPred or isHover then
-                love.graphics.setColor(1.00, 0.10, 0.48, 1)
-            else
-                love.graphics.setColor(0.42, 0.23, 0.60, 1)
-            end
-            love.graphics.circle("line", target.h, target.v, target.radius)
-
-            if isGoal then
-                drawCheckeredFlag(target.h, target.v + 2, self.time)
-            else
-                drawArrowGlyph(target.h, target.v, branch, isPred and { 1.00, 0.10, 0.48 } or { 0.28, 0.18, 0.42 })
-            end
-
-            love.graphics.setFont(self.fontLabel)
-            love.graphics.setColor(0.14, 0.10, 0.20, 1)
-            love.graphics.printf(BRANCH_LABELS[branch] or branch, target.h - 70, target.v - target.radius - 26, 140, "center")
         end
     end
 
-    if #state.branches == 0 and (not state.predictMode) and state.goalStep > 0 then
+    if (not layout.hasDoors) and #state.branches == 0 and (not state.predictMode) and state.goalStep > 0 then
         local goalPt = layout.stones[math.min(state.goalStep, state.stepsBeforeFork)]
         if goalPt then
             drawCheckeredFlag(goalPt.h, goalPt.v - 38, self.time)

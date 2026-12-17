@@ -9,6 +9,7 @@ class AdventurePathUI {
         this.chapterId = config.chapterId || 0;
         this.isAcademy = config.progressMode === 'academy';
         this.progressStore = this.isAcademy ? window.AcademyProgress : window.ProgressManager;
+        this.root = document.getElementById('adventurePageRoot');
         this.viewport = document.getElementById('adventureViewport');
         this.worldTrack = document.getElementById('adventureWorldTrack');
         this.prevBtn = document.getElementById('panoramaPrevBtn');
@@ -102,15 +103,21 @@ class AdventurePathUI {
         const chapterTotals = new Map();
         const chapterCompleted = new Map();
 
+        const serverMaxUnlockedAttr = parseInt((this.root && this.root.getAttribute('data-server-max-unlocked')) || '0', 10);
+        const hasServerLock = !Number.isNaN(serverMaxUnlockedAttr) && serverMaxUnlockedAttr >= 1;
+
         this.nodes.forEach((node) => {
             const taskId = parseInt(node.getAttribute('data-task-id'), 10);
             const chId = parseInt(node.getAttribute('data-chapter-id'), 10) || 0;
             const isCompleted = store
                 ? store.isTaskCompleted(taskId)
                 : false;
-            const isUnlocked = store
+            const clientUnlocked = store
                 ? store.isTaskUnlocked(taskId)
                 : (taskId === 1);
+            const isUnlocked = hasServerLock
+                ? (taskId <= serverMaxUnlockedAttr)
+                : clientUnlocked;
 
             chapterTotals.set(chId, (chapterTotals.get(chId) || 0) + 1);
             if (isCompleted) {

@@ -22,6 +22,8 @@ public class HomeController : Controller
         return View(tasks);
     }
 
+    [HttpGet("/Home/Privacy")]
+    [HttpGet("/gizlilik")]
     public IActionResult Privacy()
     {
         return View();

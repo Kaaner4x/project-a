@@ -50,6 +50,9 @@
             this.drawerBackdrop = document.getElementById('pyDrawerBackdrop');
             this.slotCountBadge = document.getElementById('pySlotCountPill');
             this.stageBadge = document.getElementById('pyStageBadge');
+            this.stageStepper = document.getElementById('pyStageStepper');
+            this.stageTransitionBanner = document.getElementById('pyStageTransitionBanner');
+            this.codeEditorArea = document.getElementById('pyCodeEditorArea');
             this.openCountBadge = document.getElementById('pyOpenCountBadge');
             this.canvasEl = document.getElementById('pyGridCanvas');
             this.miniSceneEl = document.getElementById('pyMiniSceneArea');
@@ -188,6 +191,10 @@
                     const active = this.editor.toggleGlossary();
                     if (this.mode === 'predict') this._configureModeUI();
                     syncGlossaryBtn(active);
+                    if (active && window.StudentTelemetry) {
+                        const elapsedSec = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+                        window.StudentTelemetry.sendEvent(this.taskId, 'hint', elapsedSec);
+                    }
                 });
             }
 
@@ -265,6 +272,36 @@
                     this.stageBadge.classList.add('d-none');
                 }
             }
+            this._renderStageStepper();
+        }
+
+        _renderStageStepper(completedThrough = this.stageIndex - 1) {
+            if (!this.stageStepper) return;
+            if (this.stages.length <= 1) {
+                this.stageStepper.classList.add('d-none');
+                return;
+            }
+            this.stageStepper.classList.remove('d-none');
+            this.stageStepper.textContent = '';
+
+            const label = document.createElement('span');
+            label.className = 'py-stage-stepper-label';
+            label.textContent = `Soru ${Math.min(this.stageIndex + 1, this.stages.length)}/${this.stages.length}`;
+            this.stageStepper.appendChild(label);
+
+            for (let i = 0; i < this.stages.length; i++) {
+                if (i > 0) {
+                    const line = document.createElement('span');
+                    line.className = `py-step-connector${i <= completedThrough ? ' is-done' : ''}`;
+                    this.stageStepper.appendChild(line);
+                }
+                const dot = document.createElement('span');
+                const isDone = i <= completedThrough;
+                const isCurrent = i === this.stageIndex && !isDone;
+                dot.className = `py-step-dot${isDone ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}`;
+                dot.textContent = isDone ? '✓' : String(i + 1);
+                this.stageStepper.appendChild(dot);
+            }
         }
 
         _updateStatus(msg, tone = 'neutral', showToast = true) {
@@ -302,6 +339,17 @@
         stopProgram() {
             this.runner.stop();
             this._setRunningUI(false);
+            if (this._stageTransitionTimer) {
+                clearTimeout(this._stageTransitionTimer);
+                this._stageTransitionTimer = null;
+            }
+            if (typeof this._stageTransitionResolve === 'function') {
+                this._stageTransitionResolve(true);
+                this._stageTransitionResolve = null;
+            }
+            if (this.stageTransitionBanner) {
+                this.stageTransitionBanner.classList.add('d-none');
+            }
             if (this.stageSnapshot) {
                 this.world.restoreSnapshot(this.stageSnapshot);
             } else if (typeof this.world.reset === 'function') {
@@ -315,7 +363,7 @@
 
             if (this.mode === 'predict') {
                 const pred = typeof this.world.getPrediction === 'function' ? this.world.getPrediction() : null;
-                if (!pred) {
+                if (!pred && !isDemo) {
                     if (window.RhythmMixer) window.RhythmMixer.playErrorSoft();
                     this._updateStatus('Önce Püskül\'ün gideceği yolu seç!', 'error');
                     this._setDrawerOpen(false);
@@ -379,7 +427,46 @@
             const effectiveStatus = (result.status === 'won' && !isLastStage) ? 'stage_won' : result.status;
 
             if (effectiveStatus === 'stage_won') {
-                if (window.RhythmMixer) window.RhythmMixer.playPop(720);
+                if (this.world && typeof this.world.notifyWin === 'function') {
+                    this.world.notifyWin();
+                }
+                if (window.RhythmMixer) window.RhythmMixer.playPop(760);
+
+                const completedIdx = this.stageIndex;
+                const nextNum = completedIdx + 2;
+                const totalNum = this.stages.length;
+                this._renderStageStepper(completedIdx);
+                this._setRunningUI(true);
+
+                const stageElapsedSec = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+                if (window.StudentTelemetry) {
+                    window.StudentTelemetry.sendEvent(this.taskId, 'attempt', stageElapsedSec);
+                }
+                this.startedAt = Date.now();
+
+                if (this.stageTransitionBanner) {
+                    this.stageTransitionBanner.textContent = `✅ Soru ${completedIdx + 1} Doğru! → Soru ${nextNum} / ${totalNum} geliyor...`;
+                    this.stageTransitionBanner.classList.remove('d-none');
+                }
+
+                const cancelled = await new Promise((resolve) => {
+                    this._stageTransitionResolve = resolve;
+                    this._stageTransitionTimer = setTimeout(() => {
+                        this._stageTransitionTimer = null;
+                        this._stageTransitionResolve = null;
+                        resolve(false);
+                    }, 1250);
+                });
+
+                if (cancelled || this._isDestroyed) {
+                    this._setRunningUI(false);
+                    return { ...result, status: 'stopped' };
+                }
+
+                if (this.stageTransitionBanner) {
+                    this.stageTransitionBanner.classList.add('d-none');
+                }
+
                 this.stageIndex++;
                 this.world.loadLevel(this.level, this.stageIndex);
                 this._bindPredictMode();
@@ -388,7 +475,14 @@
                 this.editor.loadStage(nextStage, this.taskId * 100 + this.stageIndex);
                 this._configureModeUI();
                 this._syncBadges();
-                this._updateStatus(`Harika! Şimdi Soru ${this.stageIndex + 1} / ${this.stages.length}!`, 'success');
+                this._setRunningUI(false);
+
+                if (this.codeEditorArea) {
+                    this.codeEditorArea.classList.remove('is-stage-entering');
+                    void this.codeEditorArea.offsetWidth;
+                    this.codeEditorArea.classList.add('is-stage-entering');
+                }
+                this._updateStatus(`Soru ${this.stageIndex + 1} / ${this.stages.length} hazır — doğru yolu seç!`, 'info');
                 return { ...result, status: 'stage_won' };
             }
 
@@ -423,6 +517,14 @@
                 this.world.notifyWin();
             }
             if (window.AcademyProgress) window.AcademyProgress.completeTask(this.taskId);
+            if (typeof fetch === 'function') {
+                fetch('/api/academy/complete', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ taskId: this.taskId })
+                }).catch(() => {});
+            }
             if (typeof this._syncNextNav === 'function') this._syncNextNav();
             if (window.RhythmMixer && typeof window.RhythmMixer.playSuccess === 'function') {
                 window.RhythmMixer.playSuccess();
@@ -438,10 +540,25 @@
             }
 
             const modal = document.getElementById('celebrationModal');
-            if (modal) modal.style.display = 'flex';
+            if (modal) {
+                modal.style.display = 'flex';
+                const focusTarget = modal.querySelector('a, button');
+                if (focusTarget && typeof focusTarget.focus === 'function') {
+                    focusTarget.focus();
+                }
+            }
         }
 
         destroy() {
+            this._isDestroyed = true;
+            if (this._stageTransitionTimer) {
+                clearTimeout(this._stageTransitionTimer);
+                this._stageTransitionTimer = null;
+            }
+            if (typeof this._stageTransitionResolve === 'function') {
+                this._stageTransitionResolve(true);
+                this._stageTransitionResolve = null;
+            }
             if (this.runner) this.runner.stop();
             if (this.world && typeof this.world.destroy === 'function') this.world.destroy();
         }

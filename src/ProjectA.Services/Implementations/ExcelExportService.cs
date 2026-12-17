@@ -273,8 +273,12 @@ public sealed class ExcelExportService : IExcelExportService
     private static string NeutralizeFormula(string value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
-        char first = value[0];
-        return (first == '=' || first == '+' || first == '-' || first == '@') ? "'" + value : value;
+        string trimmed = value.TrimStart();
+        if (trimmed.Length == 0) return value;
+        char first = trimmed[0];
+        bool startsDangerous = first == '=' || first == '+' || first == '-' || first == '@'
+            || value[0] == '\t' || value[0] == '\r' || value[0] == '\n';
+        return startsDangerous ? "'" + value : value;
     }
 
     private static string ColumnLetters(int zeroBasedIndex)

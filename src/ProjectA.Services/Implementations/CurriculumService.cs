@@ -27,5 +27,11 @@ public sealed class CurriculumService : ICurriculumService
         return _taskRepository.GetTaskById(id);
     }
 
+    public PythonTask? GetTaskBySlug(string slug)
+    {
+        if (string.IsNullOrWhiteSpace(slug)) return null;
+        return _taskRepository.GetTaskBySlug(slug.Trim().ToLowerInvariant());
+    }
+
     public int GetTotalTaskCount() => _taskRepository.GetTotalTaskCount();
 }

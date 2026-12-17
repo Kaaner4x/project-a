@@ -20,6 +20,10 @@
 
         <form method="post" action="/Admin/Giris">
             @Html.AntiForgeryToken()
+            <div class="visually-hidden" aria-hidden="true">
+                <label for="adminWebsiteTrap">Web Sitesi</label>
+                <input id="adminWebsiteTrap" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
             <div class="mb-3">
                 <label for="adminUsernameInput" class="form-label fw-bold small">Kullanıcı Adı</label>
                 <input id="adminUsernameInput" name="username" type="text" value="@(ViewData["Username"] ?? "")" required autocomplete="username"
@@ -31,6 +35,7 @@
                        class="form-control form-control-lg" placeholder="••••••" />
             </div>
             <button type="submit" class="btn-fun btn-primary-fun w-100 py-3 fs-6">Giriş Yap</button>
+            <p class="text-muted text-center small mt-3 mb-0">Hızlı tek adımlı giriş • 5 hatalı denemede geçici kilitleme aktiftir.</p>
         </form>
     </div>
 </div>

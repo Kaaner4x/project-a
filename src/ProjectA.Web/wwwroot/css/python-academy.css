@@ -978,6 +978,110 @@
   flex-shrink: 0;
 }
 
+.py-stage-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: #F4F0FA;
+  border: 2px solid #C8BEDB;
+}
+
+.py-stage-stepper-label {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #4A2775;
+  margin-right: 0.25rem;
+}
+
+.py-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 900;
+  background: #FFFFFF;
+  color: #6B5D80;
+  border: 2px solid #B8B0C8;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.py-step-dot.is-current {
+  background: #6A3A9A;
+  color: #FFFFFF;
+  border-color: #4A2775;
+  transform: scale(1.12);
+}
+
+.py-step-dot.is-done {
+  background: #0F9D76;
+  color: #FFFFFF;
+  border-color: #065F46;
+}
+
+.py-step-connector {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: #C8BEDB;
+}
+
+.py-step-connector.is-done {
+  background: #0F9D76;
+}
+
+.py-stage-wrap {
+  position: relative;
+}
+
+.py-pathfork-branches.py-door-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.py-door-btn {
+  min-height: 44px;
+  font-size: 0.96rem;
+  font-weight: 900;
+}
+
+.py-stage-transition-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 157, 118, 0.92);
+  border-radius: 8px;
+  color: #FFFFFF;
+  font-size: 1.18rem;
+  font-weight: 900;
+  text-align: center;
+  animation: pyBannerPop 0.22s ease-out;
+}
+
+@keyframes pyBannerPop {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.py-code-surface.is-stage-entering {
+  animation: pyStageEnter 0.38s ease-out;
+}
+
+@keyframes pyStageEnter {
+  0% { opacity: 0.35; transform: translateY(8px); border-color: #0F9D76; }
+  60% { border-color: #38BDF8; }
+  100% { opacity: 1; transform: translateY(0); border-color: #4A3566; }
+}
+
 .py-pathfork-scene {
   width: 100%;
   background: #FAF8FD;

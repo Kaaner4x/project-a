@@ -71,13 +71,21 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "puskul_teacher_auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
         options.LoginPath = "/Admin/Giris";
+        options.AccessDeniedPath = "/Admin/Giris";
         options.LogoutPath = "/Admin/Cikis";
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
         options.Events = new CookieAuthenticationEvents
         {
+            OnRedirectToLogin = context =>
+            {
+                context.Response.Redirect("/Admin/Giris");
+                return Task.CompletedTask;
+            },
             OnValidatePrincipal = async context =>
             {
                 var idClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -168,8 +176,19 @@ var app = builder.Build();
     var authSeed = app.Services.GetRequiredService<ITeacherAuthService>();
     string adminUser = Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin";
     string adminEmail = adminUser.Contains('@') ? adminUser : $"{adminUser}@puskul.local";
-    string adminPass = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? "PuskulAdmin123";
-    authSeed.EnsureVerifiedTeacher("Admin", adminEmail, adminPass, requireLoginCode: false);
+    string? configuredAdminPass = Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
+    if (string.IsNullOrWhiteSpace(configuredAdminPass) && !app.Environment.IsDevelopment())
+    {
+        app.Logger.LogWarning("ADMIN_PASSWORD environment variable is not set; using prototype default admin password. Set ADMIN_PASSWORD before production deployment.");
+    }
+    string adminPass = string.IsNullOrWhiteSpace(configuredAdminPass) ? "PuskulAdmin123" : configuredAdminPass;
+    authSeed.EnsureVerifiedTeacher(
+        "Admin",
+        adminEmail,
+        adminPass,
+        requireLoginCode: false,
+        role: "Admin",
+        syncPasswordAndRole: true);
 }
 
 app.UseForwardedHeaders();

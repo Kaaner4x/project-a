@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="~/css/adventure-path.css" asp-append-version="true" />
 }
 
-<div class="panorama-root" id="adventurePageRoot" data-chapter-id="0" data-progress-mode="academy">
+<div class="panorama-root" id="adventurePageRoot" data-chapter-id="0" data-progress-mode="academy" data-server-max-unlocked="@(ViewData["ServerMaxUnlocked"] ?? 1)">
     <h1 class="visually-hidden">Python Kodlama Akademisi</h1>
 
     <a href="/" class="panorama-home-btn" aria-label="Ana Sayfaya Dön" title="Ana Sayfa">
@@ -118,7 +118,7 @@
                                             <img src="~/img/firca-yuz.svg" alt="" class="puskul-marker-img" draggable="false" />
                                         </div>
 
-                                        <a href="/Akademi/Gorev/@task.Id" class="panorama-node-link text-decoration-none" id="taskCard-@task.Id" draggable="false" aria-label="Görev @task.Id: @task.Title">
+                                        <a href="/Akademi/Gorev/@task.Slug" class="panorama-node-link text-decoration-none" id="taskCard-@task.Id" draggable="false" aria-label="Görev @task.Id: @task.Title">
                                             <div class="node-badge-circle" style="--node-bg: @theme.Bg; --node-shade: @theme.Shade;">
                                                 <span class="node-icon" aria-hidden="true">@task.Icon</span>
                                                 <span class="node-number">@task.Id</span>

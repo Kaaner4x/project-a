@@ -44,9 +44,9 @@ public sealed class ClassroomAnalyticsService : IClassroomAnalyticsService
         {
             var stStats = statsByStudent.TryGetValue(st.Id, out var found) ? found : new();
             int completed = stStats.Count(x => x.IsCompleted);
-            int ch1 = stStats.Count(x => x.IsCompleted && x.TaskId >= 1 && x.TaskId <= 15);
-            int ch2 = stStats.Count(x => x.IsCompleted && x.TaskId >= 16 && x.TaskId <= 30);
-            int ch3 = stStats.Count(x => x.IsCompleted && x.TaskId >= 31 && x.TaskId <= 50);
+            int ch1 = stStats.Count(x => x.IsCompleted && x.TaskId >= 1 && x.TaskId <= totalCurriculumTasks);
+            int ch2 = 0;
+            int ch3 = 0;
             int attempts = stStats.Sum(x => x.AttemptCount);
             int synErr = stStats.Sum(x => x.SyntaxErrorCount);
             int logErr = stStats.Sum(x => x.LogicErrorCount);

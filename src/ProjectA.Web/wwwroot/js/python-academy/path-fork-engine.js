@@ -35,6 +35,7 @@
             this.stageIndex = 0;
             this.stepsBeforeFork = 0;
             this.branches = [];
+            this.doors = [];
             this.goalStep = 0;
             this.goalBranch = null;
             this.expectedStep = null;
@@ -73,6 +74,7 @@
 
             this.stepsBeforeFork = Number.isInteger(v.stepsBeforeFork) ? Math.max(0, v.stepsBeforeFork) : 0;
             this.branches = Array.isArray(v.branches) ? v.branches.slice() : [];
+            this.doors = Array.isArray(v.doors) ? v.doors.map((d) => ({ id: d.id, step: d.step, side: d.side })) : [];
             this.goalStep = v.goalStep !== undefined ? v.goalStep : this.stepsBeforeFork;
             this.goalBranch = v.goalBranch !== undefined ? v.goalBranch : null;
             this.expectedStep = v.expectedStep !== undefined
@@ -152,11 +154,25 @@
             }
 
             if (actionName === 'sola_git()' || actionName === 'saga_git()') {
-                const branch = actionName === 'sola_git()' ? 'left' : 'right';
-                if (this.step < this.stepsBeforeFork) { this._playSound('err'); this._syncLove('error'); return { ok: false, reason: 'earlyFork' }; }
-                if (!this.branches.includes(branch)) { this._playSound('err'); this._syncLove('error'); return { ok: false, reason: 'invalidBranch' }; }
+                const side = actionName === 'sola_git()' ? 'left' : 'right';
                 if (this.chosenBranch !== null) { this._playSound('err'); this._syncLove('error'); return { ok: false, reason: 'alreadyForked' }; }
-                this.chosenBranch = branch;
+
+                if (this.doors.length > 0) {
+                    const door = this.doors.find((d) => d.step === this.step && d.side === side);
+                    if (!door) {
+                        this._playSound('err');
+                        this._syncLove('error');
+                        return { ok: false, reason: this.step === 0 ? 'earlyFork' : 'invalidBranch' };
+                    }
+                    this.chosenBranch = door.id;
+                    this._playSound('fork');
+                    this.render('fork');
+                    return { ok: true };
+                }
+
+                if (this.step < this.stepsBeforeFork) { this._playSound('err'); this._syncLove('error'); return { ok: false, reason: 'earlyFork' }; }
+                if (!this.branches.includes(side)) { this._playSound('err'); this._syncLove('error'); return { ok: false, reason: 'invalidBranch' }; }
+                this.chosenBranch = side;
                 this._playSound('fork');
                 this.render('fork');
                 return { ok: true };
@@ -207,35 +223,56 @@
             this.render();
         }
 
+        selectPrediction(branch) {
+            this._selectPrediction(branch);
+        }
+
         matchesPrediction(pred) {
             return !!pred
                 && this.chosenBranch === pred.branch
-                && (this.expectedStep == null || this.step === this.expectedStep);
+                && (this.expectedStep == null || this.step === this.expectedStep)
+                && this.collectedStars.size >= this.stars.size;
+        }
+
+        _isValidChoice(choice) {
+            if (this.doors.length > 0) {
+                return this.doors.some((d) => d.id === choice);
+            }
+            return this.branches.includes(choice);
         }
 
         _selectPrediction(branch) {
-            if (!this.predictMode || !this.branches.includes(branch)) return;
+            if (!this.predictMode || !this._isValidChoice(branch)) return;
             this.predictedBranch = branch;
             this._playSound('fork');
             this.render('predict');
             if (this.onPredictSelect) {
-                this.onPredictSelect({ branch, label: BRANCH_META[branch] ? BRANCH_META[branch].label : branch });
+                const isDoor = this.doors.some((d) => d.id === branch);
+                const label = isDoor ? `${branch} Kapısı` : (BRANCH_META[branch] ? BRANCH_META[branch].label : branch);
+                this.onPredictSelect({ branch, label });
             }
         }
 
         _computeGeometry() {
             const centerH = 180;
-            const forkV = this.branches.length > 0 ? 110 : 54;
-            const startV = 206;
+            const hasDoors = this.doors.length > 0;
+            const forkV = hasDoors ? 36 : (this.branches.length > 0 ? 110 : 54);
+            const startV = hasDoors ? 216 : 206;
             const total = Math.max(0, this.stepsBeforeFork);
             const stonePoints = [];
             for (let i = 0; i <= total; i++) {
                 const ratio = total === 0 ? 1 : i / total;
                 stonePoints.push({ step: i, h: centerH, v: startV - ratio * (startV - forkV) });
             }
+            const branchTargets = { left: { h: 72, v: 46 }, straight: { h: centerH, v: 38 }, right: { h: 288, v: 46 } };
+            const doorTargets = {};
+            this.doors.forEach((d) => {
+                const stPt = stonePoints[Math.min(d.step, stonePoints.length - 1)] || { h: centerH, v: forkV };
+                doorTargets[d.id] = { h: d.side === 'left' ? 76 : 284, v: stPt.v, step: d.step, side: d.side };
+            });
             return {
                 width: 360, height: 256, viewTop: -12, centerH, forkV, startV, stonePoints,
-                branchTargets: { left: { h: 72, v: 46 }, straight: { h: centerH, v: 38 }, right: { h: 288, v: 46 } }
+                branchTargets, doorTargets
             };
         }
 
@@ -251,15 +288,28 @@
 
             drawRoad(g.centerH, g.startV, g.centerH, g.forkV, '#DDD7EA', '#6A3A9A', true);
 
-            this.branches.forEach((branch) => {
-                const end = g.branchTargets[branch];
-                if (!end) return;
-                const isChosen = this.chosenBranch === branch;
-                const isPred = this.predictMode && this.predictedBranch === branch;
-                drawRoad(g.centerH, g.forkV, end.h, end.v,
-                    isChosen ? '#A7F3D0' : (isPred ? '#FBCFE8' : '#DDD7EA'),
-                    isChosen ? '#0F9D76' : (isPred ? '#FF1A7A' : '#8B5BC0'), false);
-            });
+            if (this.doors.length > 0) {
+                this.doors.forEach((door) => {
+                    const end = g.doorTargets[door.id];
+                    const stPt = g.stonePoints[Math.min(door.step, g.stonePoints.length - 1)];
+                    if (!end || !stPt) return;
+                    const isChosen = this.chosenBranch === door.id;
+                    const isPred = this.predictMode && this.predictedBranch === door.id;
+                    drawRoad(stPt.h, stPt.v, end.h, end.v,
+                        isChosen ? '#A7F3D0' : (isPred ? '#FBCFE8' : '#DDD7EA'),
+                        isChosen ? '#0F9D76' : (isPred ? '#FF1A7A' : '#8B5BC0'), false);
+                });
+            } else {
+                this.branches.forEach((branch) => {
+                    const end = g.branchTargets[branch];
+                    if (!end) return;
+                    const isChosen = this.chosenBranch === branch;
+                    const isPred = this.predictMode && this.predictedBranch === branch;
+                    drawRoad(g.centerH, g.forkV, end.h, end.v,
+                        isChosen ? '#A7F3D0' : (isPred ? '#FBCFE8' : '#DDD7EA'),
+                        isChosen ? '#0F9D76' : (isPred ? '#FF1A7A' : '#8B5BC0'), false);
+                });
+            }
 
             g.stonePoints.forEach((pt) => {
                 const isFork = pt.step === this.stepsBeforeFork;
@@ -277,29 +327,48 @@
                 }
             });
 
-            this.branches.forEach((branch) => {
-                const end = g.branchTargets[branch];
-                if (!end) return;
-                const isGoal = !this.predictMode && this.goalBranch === branch;
-                const isPred = this.predictMode && this.predictedBranch === branch;
-                svg.appendChild(createSvgEl('circle', {
-                    cx: end.h, cy: end.v, r: 20,
-                    fill: isGoal ? '#ECFDF5' : (isPred ? '#FFF1F5' : '#FFFFFF'),
-                    stroke: isGoal ? '#0F9D76' : (isPred ? '#FF1A7A' : '#6A3A9A'), 'stroke-width': 3
-                }));
-                svg.appendChild(createSvgEl('text', { x: end.h, y: end.v + 5, 'text-anchor': 'middle', 'font-size': '15', 'font-weight': '800', fill: '#241A32' },
-                    isGoal ? '🏁' : (isPred ? '🔮' : BRANCH_META[branch].icon)));
-                svg.appendChild(createSvgEl('text', { x: end.h, y: end.v - 25, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '800', fill: '#241A32' },
-                    BRANCH_META[branch].label));
-            });
+            if (this.doors.length > 0) {
+                this.doors.forEach((door) => {
+                    const end = g.doorTargets[door.id];
+                    if (!end) return;
+                    const isChosen = this.chosenBranch === door.id;
+                    const isPred = this.predictMode && this.predictedBranch === door.id;
+                    svg.appendChild(createSvgEl('circle', {
+                        cx: end.h, cy: end.v, r: 19,
+                        fill: isChosen ? '#ECFDF5' : (isPred ? '#FFF1F5' : '#FFFFFF'),
+                        stroke: isChosen ? '#0F9D76' : (isPred ? '#FF1A7A' : '#6A3A9A'), 'stroke-width': 3
+                    }));
+                    svg.appendChild(createSvgEl('text', { x: end.h, y: end.v + 6, 'text-anchor': 'middle', 'font-size': '15', 'font-weight': '900', fill: isPred ? '#FF1A7A' : '#241A32' },
+                        door.id));
+                });
+            } else {
+                this.branches.forEach((branch) => {
+                    const end = g.branchTargets[branch];
+                    if (!end) return;
+                    const isGoal = !this.predictMode && this.goalBranch === branch;
+                    const isPred = this.predictMode && this.predictedBranch === branch;
+                    svg.appendChild(createSvgEl('circle', {
+                        cx: end.h, cy: end.v, r: 20,
+                        fill: isGoal ? '#ECFDF5' : (isPred ? '#FFF1F5' : '#FFFFFF'),
+                        stroke: isGoal ? '#0F9D76' : (isPred ? '#FF1A7A' : '#6A3A9A'), 'stroke-width': 3
+                    }));
+                    svg.appendChild(createSvgEl('text', { x: end.h, y: end.v + 5, 'text-anchor': 'middle', 'font-size': '15', 'font-weight': '800', fill: '#241A32' },
+                        isGoal ? '🏁' : (isPred ? '🔮' : BRANCH_META[branch].icon)));
+                    svg.appendChild(createSvgEl('text', { x: end.h, y: end.v - 25, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '800', fill: '#241A32' },
+                        BRANCH_META[branch].label));
+                });
+            }
 
-            if (this.branches.length === 0 && !this.predictMode && this.goalStep > 0) {
+            if (this.doors.length === 0 && this.branches.length === 0 && !this.predictMode && this.goalStep > 0) {
                 const goalPt = g.stonePoints[Math.min(this.goalStep, g.stonePoints.length - 1)];
                 if (goalPt) svg.appendChild(createSvgEl('text', { x: goalPt.h, y: goalPt.v - 20, 'text-anchor': 'middle', 'font-size': '18' }, '🏁'));
             }
 
             let pPt = g.stonePoints[Math.min(this.step, g.stonePoints.length - 1)] || { h: g.centerH, v: g.startV };
-            if (this.chosenBranch && g.branchTargets[this.chosenBranch]) pPt = g.branchTargets[this.chosenBranch];
+            if (this.chosenBranch) {
+                if (g.doorTargets[this.chosenBranch]) pPt = g.doorTargets[this.chosenBranch];
+                else if (g.branchTargets[this.chosenBranch]) pPt = g.branchTargets[this.chosenBranch];
+            }
             svg.appendChild(createSvgEl('circle', { cx: pPt.h, cy: pPt.v, r: 15, fill: '#241A32' }));
             svg.appendChild(createSvgEl('circle', { cx: pPt.h, cy: pPt.v, r: 12, fill: '#6A3A9A' }));
             svg.appendChild(createSvgEl('circle', { cx: pPt.h - 4, cy: pPt.v - 2, r: 2.3, fill: '#FFFFFF' }));
@@ -312,6 +381,7 @@
                 taskId: this.taskId,
                 stepsBeforeFork: this.stepsBeforeFork,
                 branches: this.branches,
+                doors: this.doors,
                 goalStep: this.goalStep,
                 goalBranch: this.goalBranch,
                 stars: Array.from(this.stars),
@@ -392,8 +462,22 @@
             }
 
             this._branchesEl.textContent = '';
-            if (this.predictMode && this.branches.length > 0) {
+            if (this.predictMode && this.doors.length > 0) {
                 this._branchesEl.style.display = '';
+                this._branchesEl.className = 'py-pathfork-branches py-door-grid';
+                this.doors.forEach((door) => {
+                    const isPred = this.predictedBranch === door.id;
+                    const isChosen = this.chosenBranch === door.id;
+                    const btn = createDomEl('button', `py-pathfork-branch-btn py-door-btn${isPred ? ' is-predicted' : ''}${isChosen ? ' is-chosen' : ''}`, `🚪 ${door.id}`);
+                    btn.type = 'button';
+                    btn.dataset.branch = door.id;
+                    btn.setAttribute('aria-pressed', isPred ? 'true' : 'false');
+                    btn.addEventListener('click', () => this._selectPrediction(door.id));
+                    this._branchesEl.appendChild(btn);
+                });
+            } else if (this.predictMode && this.branches.length > 0) {
+                this._branchesEl.style.display = '';
+                this._branchesEl.className = 'py-pathfork-branches';
                 this.branches.forEach((branch) => {
                     const meta = BRANCH_META[branch] || { label: branch, icon: '⬆️' };
                     const isPred = this.predictedBranch === branch;

@@ -17,7 +17,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Püskül Akademi — 7–14 yaş öğrenciler için sürükle-bırak eğlenceli kodlama macerası ve öğretmen sınıf takip platformu." />
+    <meta name="description" content="Püskül Python Akademi — 5–8. sınıf ve BİLSEM öğrencileri için 10 görevlik görsel Python 3 kod okuma, tahmin etme ve kıyaslamalı araştırma platformu." />
     <meta name="theme-color" content="#6A3A9A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -33,6 +33,7 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="@(ViewData["IsTaskPage"] as bool? == true ? "task-page-body" : "")" data-dev-mode="@(isDevMode ? "true" : "false")">
+    <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 btn btn-sm btn-primary z-3" href="#mainContent">Ana içeriğe geç</a>
     @if (ViewData["IsTaskPage"] as bool? != true)
     {
         <header class="site-header">
@@ -80,7 +81,7 @@
         </header>
     }
 
-    <main role="main" class="flex-grow-1 d-flex flex-column">
+    <main id="mainContent" role="main" class="flex-grow-1 d-flex flex-column">
         @RenderBody()
     </main>
 

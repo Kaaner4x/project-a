@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /Admin
+Disallow: /Ogretmen
+Disallow: /api/
+Disallow: /health/

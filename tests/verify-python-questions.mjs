@@ -105,18 +105,19 @@ function collectLevelStrings(level) {
 
 function parseRepoTasks(csText) {
     const tasks = [];
-    const rx = /Create\(\s*(\d+)\s*,\s*(\d+)\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
+    const rx = /Create\(\s*(\d+)\s*,\s*"([^"]*)"\s*,\s*(\d+)\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
     let m;
     while ((m = rx.exec(csText)) !== null) {
         tasks.push({
             id: Number(m[1]),
-            chapterId: Number(m[2]),
-            chapterTitle: m[3],
-            title: m[4],
-            concept: m[5],
-            icon: m[6],
-            instruction: m[7],
-            hint: m[8]
+            slug: m[2],
+            chapterId: Number(m[3]),
+            chapterTitle: m[4],
+            title: m[5],
+            concept: m[6],
+            icon: m[7],
+            instruction: m[8],
+            hint: m[9]
         });
     }
     return tasks;
@@ -251,8 +252,12 @@ async function main() {
                     assert.equal(res.status, 'won', `Task ${id} stage ${s + 1} expected prediction '${st.expectedBranch}' to win, got ${JSON.stringify(res)}`);
                     assert.equal(world.isWon(), true, `Task ${id} stage ${s + 1} world.isWon() must be true`);
                     assert.equal(world.matchesPrediction({ branch: st.expectedBranch }), true, `Task ${id} stage ${s + 1} matchesPrediction(expected) must be true`);
-                    for (const wrongBranch of st.variant.branches.filter((b) => b !== st.expectedBranch)) {
-                        assert.equal(world.matchesPrediction({ branch: wrongBranch }), false, `Task ${id} stage ${s + 1} matchesPrediction('${wrongBranch}') must be false`);
+                    const allChoices = (Array.isArray(st.variant.doors) && st.variant.doors.length > 0)
+                        ? st.variant.doors.map((d) => d.id)
+                        : st.variant.branches;
+                    assert(allChoices.length >= 2, `Task ${id} stage ${s + 1} must expose at least 2 choices`);
+                    for (const wrongChoice of allChoices.filter((b) => b !== st.expectedBranch)) {
+                        assert.equal(world.matchesPrediction({ branch: wrongChoice }), false, `Task ${id} stage ${s + 1} matchesPrediction('${wrongChoice}') must be false`);
                     }
                 }
             } else {
@@ -298,7 +303,10 @@ async function main() {
             for (let si = 0; si < lvl.stages.length; si++) {
                 const st = lvl.stages[si];
                 const { world } = await runSingle(lvl, si, renderLinesFromParts(st.lines, {}));
-                const wrongBranches = st.variant.branches.filter((b) => b !== st.expectedBranch);
+                const choices = (st.variant.doors && st.variant.doors.length > 0)
+                    ? st.variant.doors.map((d) => d.id)
+                    : st.variant.branches;
+                const wrongBranches = choices.filter((b) => b !== st.expectedBranch);
                 assert(wrongBranches.length > 0, `Task ${id} stage ${si + 1} must have at least one distractor branch`);
                 for (const wrong of wrongBranches) {
                     assert.equal(world.matchesPrediction({ branch: wrong }), false,
@@ -328,7 +336,7 @@ async function main() {
         };
         try {
             const engine = new PathForkEngine(null);
-            engine.loadLevel(PYTHON_CH1_LEVELS[4], 0);
+            engine.loadLevel(PYTHON_CH1_LEVELS[3], 0);
             const svg = engine._renderSvgScene();
             assert.equal(svg.attrs.viewBox, '0 -12 360 256', `Expected viewBox "0 -12 360 256", got "${svg.attrs.viewBox}"`);
             const duzLabel = svg.children.find((c) => c.tag === 'text' && c.textContent === 'Düz Yol');
@@ -499,10 +507,168 @@ async function main() {
             assert(payload.includes(expectedLine), `Bridge payload missing '${expectedLine}'`);
         }
 
+        const doorPayload = serializeBridgeState({
+            taskId: 8,
+            stepsBeforeFork: 3,
+            branches: [],
+            doors: [
+                { id: 'A', step: 1, side: 'left' },
+                { id: 'B', step: 1, side: 'right' },
+                { id: 'C', step: 2, side: 'left' }
+            ],
+            goalStep: 2,
+            goalBranch: 'C',
+            stars: [],
+            step: 2,
+            chosenBranch: 'C',
+            collectedStars: [],
+            predictMode: true,
+            predictedBranch: 'C'
+        }, 8, 'win');
+        assert(doorPayload.includes('doors=A:1:left,B:1:right,C:2:left'), 'Bridge payload missing serialized A-F doors');
+        assert(doorPayload.includes('predictedBranch=C'), 'Bridge payload missing door predictedBranch=C');
+
         const luaStateSrc = fs.readFileSync(path.join(ROOT, 'game', 'love', 'src', 'path_fork_state.lua'), 'utf8');
         const bridgeJsSrc = fs.readFileSync(path.join(PY_DIR, 'love-stage-bridge.js'), 'utf8');
         assertNoCoordTerms(luaStateSrc, 'game/love/src/path_fork_state.lua');
         assertNoCoordTerms(bridgeJsSrc, 'love-stage-bridge.js');
+    });
+
+    // 11. Regression: stage-boot.js boots window.Love(Module) even when executed during document.readyState === 'loading'
+    await check('Regression: stage-boot.js defers wiring until DOMContentLoaded and invokes window.Love(Module)', () => {
+        const bootSrc = fs.readFileSync(path.join(ROOT, 'src', 'ProjectA.Web', 'wwwroot', 'love', 'stage-boot.js'), 'utf8');
+        const stageHtml = fs.readFileSync(path.join(ROOT, 'src', 'ProjectA.Web', 'wwwroot', 'love', 'stage.html'), 'utf8');
+        assert(!stageHtml.includes('async src="love.js"'), 'stage.html must not load love.js async ahead of game.js');
+
+        const docListeners = {};
+        let loveBootCount = 0;
+        const fakeCanvas = { addEventListener() {} };
+        const fakeLoveScript = {
+            listeners: {},
+            addEventListener(ev, fn) { this.listeners[ev] = fn; }
+        };
+        let domParsed = false;
+        const fakeDoc = {
+            readyState: 'loading',
+            getElementById(id) {
+                if (id === 'canvas') return fakeCanvas;
+                if (id === 'loadingBadge') return { classList: { add() {} }, textContent: '' };
+                if (id === 'loveEngineScript') return domParsed ? fakeLoveScript : null;
+                return null;
+            },
+            addEventListener(ev, fn) { docListeners[ev] = fn; }
+        };
+        const fakeWin = {
+            parent: null,
+            location: { origin: 'http://localhost' },
+            addEventListener() {}
+        };
+        fakeWin.parent = fakeWin;
+        const sandbox = { window: fakeWin, document: fakeDoc, console, TextEncoder, Object };
+        vm.createContext(sandbox);
+        vm.runInContext(bootSrc, sandbox);
+
+        assert(typeof fakeWin.Module === 'object', 'stage-boot.js must initialize window.Module');
+        assert(typeof docListeners.DOMContentLoaded === 'function', 'stage-boot.js must listen for DOMContentLoaded');
+
+        // Simulate HTML parsing completing and love.js defining window.Love
+        domParsed = true;
+        fakeDoc.readyState = 'interactive';
+        fakeWin.Love = (mod) => {
+            assert(mod === fakeWin.Module, 'window.Love must receive window.Module');
+            loveBootCount++;
+        };
+        docListeners.DOMContentLoaded();
+        assert(loveBootCount === 1, `Expected window.Love to be invoked once on DOMContentLoaded, got ${loveBootCount}`);
+    });
+
+    // 12. Regression: Task 1 PuskulGuide keeps Predict Mode intact and live demo selects 'left'
+    await check('Regression: Task 1 PuskulGuide preserves predictMode across reset and live demo wins', async () => {
+        const guideSrc = fs.readFileSync(path.join(PY_DIR, 'python-puskul-guide.js'), 'utf8');
+        assert(!guideSrc.includes('#pyPredictArea'), 'python-puskul-guide.js must not reference non-existent #pyPredictArea');
+
+        const makeEl = (tag) => {
+            const el = {
+                tagName: tag.toUpperCase(),
+                id: '',
+                className: '',
+                textContent: '',
+                children: [],
+                parentNode: null,
+                style: {},
+                classList: {
+                    add() {},
+                    remove() {},
+                    toggle() {},
+                    contains() { return false; }
+                },
+                setAttribute() {},
+                addEventListener() {},
+                appendChild(child) {
+                    child.parentNode = el;
+                    el.children.push(child);
+                    return child;
+                },
+                removeChild(child) {
+                    const idx = el.children.indexOf(child);
+                    if (idx >= 0) el.children.splice(idx, 1);
+                    child.parentNode = null;
+                }
+            };
+            return el;
+        };
+
+        const eng = new PathForkEngine('pyMiniSceneArea');
+        eng.loadLevel(PYTHON_CH1_LEVELS[1], 0);
+        eng.enablePredictMode(() => {});
+
+        const fakeDoc = {
+            body: makeEl('body'),
+            querySelector() { return null; },
+            querySelectorAll() { return []; },
+            createElement(tag) { return makeEl(tag); }
+        };
+        const fakeWin = { innerWidth: 1280, setTimeout: (fn) => { fn(); return 1; } };
+        const guideCtx = { window: fakeWin, document: fakeDoc, localStorage: { getItem: () => null, setItem() {} }, console };
+        vm.createContext(guideCtx);
+        vm.runInContext(guideSrc, guideCtx);
+
+        let demoResult = null;
+        const fakeController = {
+            taskId: 1,
+            mode: 'predict',
+            world: eng,
+            stageSnapshot: eng.getSnapshot(),
+            editor: { clear() {} },
+            stopProgram() {},
+            _bindPredictMode() { eng.enablePredictMode(() => {}); },
+            _updateStatus() {},
+            _setDrawerOpen() {},
+            async runProgram(opts) {
+                const pred = eng.getPrediction();
+                assert(opts && opts.isDemo === true, 'Guide must call runProgram({ isDemo: true })');
+                assert(pred && pred.branch === 'left', `Expected guide demo to select 'left', got ${JSON.stringify(pred)}`);
+                const codeLines = renderLinesFromParts(PYTHON_CH1_LEVELS[1].stages[0].lines);
+                const runner = new PythonAstRunner(eng, { stepDelayMs: 0 });
+                demoResult = await runner.run(codeLines, {
+                    instant: true,
+                    predictCheck: (w) => w.matchesPrediction(pred) ? { status: 'stage_won' } : { status: 'failed', reason: 'wrongPrediction' }
+                });
+                return demoResult;
+            }
+        };
+
+        const guide = new fakeWin.PuskulGuide(fakeController);
+        guide.start(true);
+        assert(eng.predictMode === true, 'PuskulGuide.start() must preserve world.predictMode === true');
+
+        const demoStep = guide.steps.find((s) => s.autoDemo);
+        await guide._runLiveDemo(demoStep, null);
+        assert(demoResult && demoResult.status === 'stage_won', `Expected guide live demo to win, got ${JSON.stringify(demoResult)}`);
+
+        guide.close(true);
+        assert(eng.predictMode === true, 'PuskulGuide.close(true) must preserve world.predictMode === true');
+        assert(eng.getPrediction() === null, 'PuskulGuide.close(true) must clear demo prediction for student');
     });
 
     console.log('========================================');

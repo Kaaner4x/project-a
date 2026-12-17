@@ -6,6 +6,9 @@
 (function () {
     function serializeBridgeState(state, rev, eventName) {
         const branches = Array.isArray(state.branches) ? state.branches.join(',') : '';
+        const doors = Array.isArray(state.doors)
+            ? state.doors.map((d) => `${d.id}:${d.step}:${d.side}`).join(',')
+            : '';
         const stars = Array.isArray(state.stars) ? state.stars.join(',') : '';
         const collected = Array.isArray(state.collectedStars) ? state.collectedStars.join(',') : '';
         return [
@@ -13,6 +16,7 @@
             `taskId=${state.taskId || 1}`,
             `stepsBeforeFork=${Number.isInteger(state.stepsBeforeFork) ? state.stepsBeforeFork : 0}`,
             `branches=${branches}`,
+            `doors=${doors}`,
             `goalStep=${Number.isInteger(state.goalStep) ? state.goalStep : 0}`,
             `goalBranch=${state.goalBranch || ''}`,
             `stars=${stars}`,
@@ -50,6 +54,7 @@
             this.hasFailed = false;
             this.rev = 0;
             this.lastPayload = null;
+            this._loadTimer = null;
             this._boundOnMessage = this._handleMessage.bind(this);
         }
 
@@ -67,6 +72,7 @@
             iframe.src = this.stageUrl;
             iframe.title = 'Püskül LÖVE2D Oyun Sahnesi';
             iframe.setAttribute('loading', 'eager');
+            iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
             iframe.setAttribute('aria-label', 'LÖVE2D yol ayrımı oyun sahnesi');
             iframe.addEventListener('load', () => {
                 if (this.lastPayload) {
@@ -79,6 +85,11 @@
 
             this.iframe = iframe;
             hostEl.appendChild(iframe);
+            this._loadTimer = window.setTimeout(() => {
+                if (!this.isReady && !this.hasFailed) {
+                    this._triggerError('iframe_ready_timeout');
+                }
+            }, 8000);
             return true;
         }
 
@@ -110,6 +121,10 @@
 
             if (data.type === 'ready') {
                 this.isReady = true;
+                if (this._loadTimer) {
+                    window.clearTimeout(this._loadTimer);
+                    this._loadTimer = null;
+                }
                 if (this.lastPayload) {
                     this._postPayload(this.lastPayload);
                 }
@@ -125,10 +140,18 @@
             if (this.hasFailed) return;
             this.hasFailed = true;
             this.isReady = false;
+            if (this._loadTimer) {
+                window.clearTimeout(this._loadTimer);
+                this._loadTimer = null;
+            }
             if (this.onError) this.onError(detail);
         }
 
         destroy() {
+            if (this._loadTimer) {
+                window.clearTimeout(this._loadTimer);
+                this._loadTimer = null;
+            }
             if (typeof window !== 'undefined') {
                 window.removeEventListener('message', this._boundOnMessage);
             }

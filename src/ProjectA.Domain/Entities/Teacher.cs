@@ -7,9 +7,10 @@ public sealed class Teacher
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public bool EmailVerified { get; set; }
+    public string Role { get; set; } = "Teacher";
     public string VerificationCodeHash { get; set; } = string.Empty;
     public DateTime? VerificationExpiresAtUtc { get; set; }
-    public bool RequireLoginCode { get; set; } = true;
+    public bool RequireLoginCode { get; set; } = false;
     public string SecurityStamp { get; set; } = string.Empty;
     public DateTime? LastLoginAtUtc { get; set; }
     public string LoginCodeHash { get; set; } = string.Empty;

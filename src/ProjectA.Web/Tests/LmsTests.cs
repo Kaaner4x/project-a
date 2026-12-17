@@ -51,18 +51,34 @@ public static class LmsTests
             var regDup = authService.RegisterAsync("Başka Öğretmen", "AYSE@okul.edu.tr", "Sifre456").GetAwaiter().GetResult();
             assert(!regDup.Success, "LMS: Duplicate verified teacher email is rejected (case-insensitive)");
 
-            // Login 2FA default enabled
+            // Prototype default: Login 2FA is OFF by default (direct single-step login)
+            var loginDirectDefault = authService.BeginLoginAsync("ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
+            assert(loginDirectDefault.Success && loginDirectDefault.Data != null && !loginDirectDefault.Data.RequiresLoginCode && loginDirectDefault.Data.Teacher.LastLoginAtUtc.HasValue, "Prototype Auth: Verified teacher logs in directly without mandatory 2FA");
+            assert(loginDirectDefault.Data!.Teacher.Role == "Teacher", "Security: Newly registered teacher receives Teacher role (not Admin)");
+
+            // Opt-in Login 2FA still works if explicitly enabled with current password
+            assert(!authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "YanlisSifre", true).Success, "Security: Enabling 2FA requires valid current password");
+            assert(authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "GucluSifre123", true).Success, "Security: Teacher can opt-in to 2FA with valid current password");
             var login2Fa = authService.BeginLoginAsync("ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
-            assert(login2Fa.Success && login2Fa.Data != null && login2Fa.Data.RequiresLoginCode && !string.IsNullOrEmpty(login2Fa.Data.DevCode), "Security: Verified teacher login requires 6-digit 2FA code by default");
+            assert(login2Fa.Success && login2Fa.Data != null && login2Fa.Data.RequiresLoginCode && !string.IsNullOrEmpty(login2Fa.Data.DevCode), "Security: Opted-in teacher login requires 6-digit 2FA code");
             assert(!authService.VerifyLoginCode("ayse@okul.edu.tr", "000000").Success, "Security: Wrong 2FA login code is rejected");
             var login2FaOk = authService.VerifyLoginCode("ayse@okul.edu.tr", login2Fa.Data!.DevCode!);
             assert(login2FaOk.Success && login2FaOk.Data != null && login2FaOk.Data.LastLoginAtUtc.HasValue, "Security: Valid 2FA login code completes login and updates LastLoginAtUtc");
-
-            // Toggle Login 2FA requires current password
-            assert(!authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "YanlisSifre", false).Success, "Security: Disabling 2FA requires valid current password");
             assert(authService.ToggleRequireLoginCode(reg1.Data.Teacher.Id, "GucluSifre123", false).Success, "Security: Teacher can disable 2FA with valid current password");
-            var loginDirect = authService.BeginLoginAsync("ayse@okul.edu.tr", "GucluSifre123").GetAwaiter().GetResult();
-            assert(loginDirect.Success && loginDirect.Data != null && !loginDirect.Data.RequiresLoginCode, "Security: Login skips 2FA when teacher opted out");
+
+            // Admin role seeding & password rotation sync + Brute-force account lockout
+            var seededAdmin = authService.EnsureVerifiedTeacher("Admin", "admin@puskul.local", "AdminPass123", requireLoginCode: false, role: "Admin", syncPasswordAndRole: true);
+            assert(seededAdmin.Role == "Admin", "Security: Seeded admin receives Admin role");
+            var rotatedAdmin = authService.EnsureVerifiedTeacher("Admin", "admin@puskul.local", "RotatedPass456", requireLoginCode: false, role: "Admin", syncPasswordAndRole: true);
+            assert(!authService.Authenticate("admin@puskul.local", "AdminPass123", out _).Success, "Security: Old admin password rejected after rotation");
+            assert(authService.Authenticate("admin@puskul.local", "RotatedPass456", out _).Success, "Security: New admin password accepted after rotation");
+
+            for (int f = 0; f < 5; f++)
+            {
+                authService.Authenticate("lockout-test@puskul.local", "WrongPass", out _);
+            }
+            var lockedRes = authService.Authenticate("lockout-test@puskul.local", "WrongPass", out _);
+            assert(!lockedRes.Success && (lockedRes.ErrorMessage?.Contains("dakika", StringComparison.OrdinalIgnoreCase) ?? false), "Security: 5 consecutive failed logins trigger temporary lockout");
 
             // Profile update
             var profRes = authService.UpdateProfile(reg1.Data.Teacher.Id, "Ayşe Yılmaz Öğretmen");
@@ -282,32 +298,46 @@ public static class LmsTests
             byte[] xlsxBytes = excelService.ExportResearchWorkbook(dash);
             assert(xlsxBytes.Length > 500 && xlsxBytes[0] == (byte)'P' && xlsxBytes[1] == (byte)'K', "Research: Excel export produces valid OpenXML .xlsx ZIP workbook");
 
+            var formulaDash = new ResearchDashboardDto
+            {
+                TotalTasks = 10,
+                Students =
+                [
+                    new StudentComparativeSummaryDto
+                    {
+                        StudentId = 99,
+                        FullName = " +1+1",
+                        GradeSection = "\t=CMD()",
+                        FieldArea = "Genel Yetenek"
+                    }
+                ]
+            };
+            byte[] formulaXlsx = excelService.ExportResearchWorkbook(formulaDash);
+            using (var ms = new MemoryStream(formulaXlsx))
+            using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Read))
+            {
+                var sheet1 = zip.GetEntry("xl/worksheets/sheet1.xml");
+                assert(sheet1 != null, "Security P1: Excel workbook contains sheet1.xml");
+                using var reader = new StreamReader(sheet1!.Open());
+                string xml = reader.ReadToEnd();
+                assert(xml.Contains("&apos; +1+1", StringComparison.Ordinal) && xml.Contains("&apos;\t=CMD()", StringComparison.Ordinal),
+                    "Security P1: Excel export neutralizes leading-whitespace and control-char formula injection");
+            }
+
             string cwd = Directory.GetCurrentDirectory();
             string root = Directory.Exists(Path.Combine(cwd, "Views"))
                 ? cwd
                 : Path.Combine(cwd, "src", "ProjectA.Web");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Login.cshtml")), "LMS: Views/Teacher/Login.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "VerifyLogin.cshtml")), "LMS: Views/Teacher/VerifyLogin.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Register.cshtml")), "LMS: Views/Teacher/Register.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "VerifyEmail.cshtml")), "LMS: Views/Teacher/VerifyEmail.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Settings.cshtml")), "LMS: Views/Teacher/Settings.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ForgotPassword.cshtml")), "LMS: Views/Teacher/ForgotPassword.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ResetPassword.cshtml")), "LMS: Views/Teacher/ResetPassword.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Dashboard.cshtml")), "LMS: Views/Teacher/Dashboard.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "ClassroomDetail.cshtml")), "LMS: Views/Teacher/ClassroomDetail.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "StudentDetail.cshtml")), "LMS: Views/Teacher/StudentDetail.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "BulkCertificates.cshtml")), "LMS: Views/Teacher/BulkCertificates.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Leaderboard.cshtml")), "LMS: Views/Teacher/Leaderboard.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "PrintableReport.cshtml")), "LMS: Views/Teacher/PrintableReport.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "Teacher", "Certificate.cshtml")), "LMS: Views/Teacher/Certificate.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "Views", "StudentJoin", "Index.cshtml")), "LMS: Views/StudentJoin/Index.cshtml exists");
-            assert(File.Exists(Path.Combine(root, "wwwroot", "css", "teacher-panel.css")), "LMS: wwwroot/css/teacher-panel.css exists");
-            assert(File.Exists(Path.Combine(root, "wwwroot", "js", "qr-generator.js")), "LMS: wwwroot/js/qr-generator.js exists");
+            assert(!Directory.Exists(Path.Combine(root, "Views", "Teacher")), "Legacy Views/Teacher removed (Admin + Student only)");
+            assert(File.Exists(Path.Combine(root, "Views", "Admin", "Login.cshtml")), "Admin: Views/Admin/Login.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Admin", "Dashboard.cshtml")), "Admin: Views/Admin/Dashboard.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "Admin", "StudentDetail.cshtml")), "Admin: Views/Admin/StudentDetail.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "Views", "StudentJoin", "Index.cshtml")), "Student: Views/StudentJoin/Index.cshtml exists");
+            assert(File.Exists(Path.Combine(root, "wwwroot", "css", "teacher-panel.css")), "Admin: wwwroot/css/teacher-panel.css exists");
             assert(File.Exists(Path.Combine(root, "wwwroot", "js", "teacher-actions.js")), "Security P0: wwwroot/js/teacher-actions.js exists");
-            assert(File.Exists(Path.Combine(root, "wwwroot", "js", "teacher-live.js")), "LMS: wwwroot/js/teacher-live.js exists");
-            assert(File.Exists(Path.Combine(root, "wwwroot", "js", "student-telemetry.js")), "LMS: wwwroot/js/student-telemetry.js exists");
-            string detailRazor = File.ReadAllText(Path.Combine(root, "Views", "Teacher", "ClassroomDetail.cshtml"));
-            assert(!detailRazor.Contains("onsubmit=\"return confirm("), "Security P0: ClassroomDetail.cshtml has zero inline onsubmit confirm XSS vectors");
+            assert(File.Exists(Path.Combine(root, "wwwroot", "js", "student-telemetry.js")), "Student: wwwroot/js/student-telemetry.js exists");
+            string adminRazor = File.ReadAllText(Path.Combine(root, "Views", "Admin", "Dashboard.cshtml"));
+            assert(!adminRazor.Contains("onsubmit=\"return confirm("), "Security P0: Admin/Dashboard.cshtml has zero inline onsubmit confirm XSS vectors");
         }
         finally
         {

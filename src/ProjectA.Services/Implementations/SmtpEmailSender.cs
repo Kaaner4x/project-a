@@ -103,7 +103,14 @@ public sealed class SmtpEmailSender : IEmailSender
 
         if (!IsSmtpConfigured)
         {
-            Console.WriteLine($"[PÜSKÜL {tag}] {toEmail} ({teacherName}) -> Kod: {code}");
+            bool isDevelopment = string.Equals(
+                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+                "Development",
+                StringComparison.OrdinalIgnoreCase);
+            if (isDevelopment)
+            {
+                Console.WriteLine($"[PÜSKÜL DEV {tag}] {toEmail} ({teacherName}) -> Kod: {code}");
+            }
             return true;
         }
 

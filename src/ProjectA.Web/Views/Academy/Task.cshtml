@@ -29,15 +29,15 @@
                     <span class="d-none d-md-inline">Püskül Anlatsın</span>
                 </button>
             }
-            @if (Model.PreviousId > 0)
+            @if (!string.IsNullOrEmpty(Model.PreviousSlug))
             {
-                <a href="/Akademi/Gorev/@Model.PreviousId" class="task-header-btn" title="Önceki Görev" aria-label="Önceki Görev">
+                <a href="/Akademi/Gorev/@Model.PreviousSlug" class="task-header-btn" title="Önceki Görev" aria-label="Önceki Görev">
                     <span>◀</span>
                 </a>
             }
-            @if (Model.NextId > 0)
+            @if (!string.IsNullOrEmpty(Model.NextSlug))
             {
-                <a href="/Akademi/Gorev/@Model.NextId" id="pyNextNavBtn" data-next-id="@Model.NextId" class="task-header-btn" title="Sonraki Görev" aria-label="Sonraki Görev">
+                <a href="/Akademi/Gorev/@Model.NextSlug" id="pyNextNavBtn" data-next-id="@Model.NextId" class="task-header-btn" title="Sonraki Görev" aria-label="Sonraki Görev">
                     <span>▶</span>
                 </a>
             }
@@ -80,7 +80,8 @@
 
         <section class="py-panel-card py-stage-panel" aria-label="Yol Ayrımı Sahnesi">
             <div class="py-panel-head py-stage-head">
-                <h2 class="py-stage-title">@Model.Icon @Model.Title</h2>
+                <h1 class="py-stage-title">@Model.Icon @Model.Title</h1>
+                <div id="pyStageStepper" class="py-stage-stepper d-none" aria-live="polite" aria-label="Soru ilerlemesi"></div>
             </div>
 
             <div id="pyTaskStatus" class="py-status-bar d-none" role="status" aria-live="polite"></div>
@@ -94,6 +95,7 @@
             <div class="py-stage-wrap">
                 <canvas id="pyGridCanvas" width="480" height="480" aria-label="@Model.Title Python oyun sahnesi"></canvas>
                 <div id="pyMiniSceneArea" class="py-mini-scene-area d-none" aria-label="@Model.Title etkileşimli sahne"></div>
+                <div id="pyStageTransitionBanner" class="py-stage-transition-banner d-none" role="status" aria-live="assertive"></div>
             </div>
 
             <div class="py-stage-actions">
@@ -129,9 +131,9 @@
                     <span class="btn-line-2">Dene</span>
                 </span>
             </button>
-            @if (Model.NextId > 0)
+            @if (!string.IsNullOrEmpty(Model.NextSlug))
             {
-                <a href="/Akademi/Gorev/@Model.NextId" class="btn-celebration-next">
+                <a href="/Akademi/Gorev/@Model.NextSlug" class="btn-celebration-next">
                     <span class="btn-next-text-group">
                         <span class="btn-line-1">Sonraki Göreve</span>
                         <span class="btn-line-2">Geç</span>

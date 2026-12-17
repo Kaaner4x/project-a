@@ -10,11 +10,16 @@ public sealed class StudentJoinController : Controller
 {
     private const string StudentCookieName = "puskul_student_session";
     private readonly IStudentSessionService _studentService;
+    private readonly ICurriculumService _curriculumService;
     private readonly IDataProtector _protector;
 
-    public StudentJoinController(IStudentSessionService studentService, IDataProtectionProvider dataProtectionProvider)
+    public StudentJoinController(
+        IStudentSessionService studentService,
+        ICurriculumService curriculumService,
+        IDataProtectionProvider dataProtectionProvider)
     {
         _studentService = studentService;
+        _curriculumService = curriculumService;
         _protector = dataProtectionProvider.CreateProtector("Puskul.StudentSession.v1");
     }
 
@@ -46,6 +51,7 @@ public sealed class StudentJoinController : Controller
     }
 
     [HttpGet("/Katil")]
+    [HttpGet("/teste-katil")]
     public IActionResult Index()
     {
         var activeId = ReadSignedStudentId();
@@ -104,7 +110,7 @@ public sealed class StudentJoinController : Controller
             joinCode = state.JoinCode,
             maxUnlockedChapter = state.MaxUnlockedChapter,
             completedTaskIds = state.CompletedTaskIds,
-            totalTasks = 10,
+            totalTasks = _curriculumService.GetTotalTaskCount(),
             announcementText = state.AnnouncementText,
             targetStartTask = state.TargetStartTask,
             targetEndTask = state.TargetEndTask,

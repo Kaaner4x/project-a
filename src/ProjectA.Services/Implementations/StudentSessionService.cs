@@ -23,18 +23,23 @@ public sealed partial class StudentSessionService : IStudentSessionService
     private readonly IStudentRepository _students;
     private readonly IStudentProgressRepository _progress;
     private readonly ITeacherRepository? _teachers;
+    private readonly IPythonTaskRepository? _tasks;
 
     public StudentSessionService(
         IClassroomRepository classrooms,
         IStudentRepository students,
         IStudentProgressRepository progress,
-        ITeacherRepository? teachers = null)
+        ITeacherRepository? teachers = null,
+        IPythonTaskRepository? tasks = null)
     {
         _classrooms = classrooms;
         _students = students;
         _progress = progress;
         _teachers = teachers;
+        _tasks = tasks;
     }
+
+    private int GetTotalTaskCount() => _tasks?.GetTotalTaskCount() ?? 10;
 
     public ServiceResult<StudentJoinResultDto> StartResearchSession(
         string? fullName,
@@ -192,17 +197,30 @@ public sealed partial class StudentSessionService : IStudentSessionService
 
     public bool IsTaskUnlockedForStudent(int studentId, int taskId)
     {
-        if (taskId < 1 || taskId > 10) return false;
+        if (taskId < 1 || taskId > GetTotalTaskCount()) return false;
         var student = _students.GetById(studentId);
-        if (student == null) return true;
+        if (student == null) return taskId == 1;
 
         var classroom = _classrooms.GetById(student.ClassroomId);
-        return classroom != null && classroom.IsActive;
+        if (classroom == null || !classroom.IsActive) return false;
+
+        if (taskId == 1) return true;
+
+        var completedIds = _progress.GetByStudentId(studentId)
+            .Where(s => s.IsCompleted)
+            .Select(s => s.TaskId)
+            .ToHashSet();
+
+        for (int prev = 1; prev < taskId; prev++)
+        {
+            if (!completedIds.Contains(prev)) return false;
+        }
+        return true;
     }
 
     public bool RecordTelemetry(int studentId, TelemetryEventDto telemetry)
     {
-        if (telemetry == null || telemetry.TaskId < 1 || telemetry.TaskId > 10) return false;
+        if (telemetry == null || telemetry.TaskId < 1 || telemetry.TaskId > GetTotalTaskCount()) return false;
 
         var student = _students.GetById(studentId);
         if (student == null) return false;
@@ -239,7 +257,15 @@ public sealed partial class StudentSessionService : IStudentSessionService
 
         if (_teachers == null) return null;
 
-        var admin = _teachers.GetByEmail("admin@puskul.local") ?? _teachers.GetByEmail("test@puskul.edu.tr");
+        var admin = _teachers.GetFirstAdmin();
+        if (admin == null)
+        {
+            string envAdmin = (Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin").Trim().ToLowerInvariant();
+            string envAdminEmail = envAdmin.Contains('@') ? envAdmin : $"{envAdmin}@puskul.local";
+            admin = _teachers.GetByEmail(envAdminEmail)
+                ?? _teachers.GetByEmail("admin@puskul.local")
+                ?? _teachers.GetByEmail("test@puskul.edu.tr");
+        }
         if (admin == null)
         {
             admin = _teachers.Create(new Teacher
@@ -248,6 +274,7 @@ public sealed partial class StudentSessionService : IStudentSessionService
                 Email = "admin@puskul.local",
                 PasswordHash = string.Empty,
                 EmailVerified = true,
+                Role = "Admin",
                 RequireLoginCode = false,
                 SecurityStamp = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
                 CreatedAtUtc = DateTime.UtcNow

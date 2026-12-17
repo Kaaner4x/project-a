@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using ProjectA.Data.Repositories.Abstractions;
@@ -13,8 +14,20 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
     private const int KeySize = 32;
     private const int Iterations = 100_000;
     private const int CodeIterations = 30_000;
+    private const int MaxFailedLoginAttempts = 5;
+    private const int MaxFailedCodeAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan LoginCodeLifetime = TimeSpan.FromMinutes(10);
+
+    private sealed class AttemptTracker
+    {
+        public int FailedCount;
+        public DateTime? LockedUntilUtc;
+    }
+
+    private readonly ConcurrentDictionary<string, AttemptTracker> _loginLockouts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, int> _codeFailureCounts = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly ITeacherRepository _teachers;
     private readonly IEmailSender _emailSender;
@@ -58,9 +71,10 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             Email = email,
             PasswordHash = HashSecret(password, Iterations, "v1"),
             EmailVerified = false,
+            Role = "Teacher",
             VerificationCodeHash = HashSecret(code, CodeIterations, "c1"),
             VerificationExpiresAtUtc = expiresAt,
-            RequireLoginCode = true,
+            RequireLoginCode = false,
             SecurityStamp = GenerateSecurityStamp(),
             CreatedAtUtc = DateTime.UtcNow
         };
@@ -79,9 +93,17 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
         email = NormalizeEmail(email);
         password ??= string.Empty;
 
+        if (IsAccountLockedOut(email, out int remainingMinutes))
+            return ServiceResult<Teacher>.Fail($"Çok fazla hatalı giriş denemesi. Lütfen {remainingMinutes} dakika sonra tekrar deneyin.");
+
         var teacher = _teachers.GetByEmail(email);
         if (teacher == null || !VerifySecret(password, teacher.PasswordHash, "v1"))
+        {
+            RecordFailedLogin(email);
             return ServiceResult<Teacher>.Fail("E-posta veya şifre hatalı.");
+        }
+
+        ClearFailedLogin(email);
 
         if (!teacher.EmailVerified)
         {
@@ -154,8 +176,18 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             return ServiceResult<Teacher>.Fail("Giriş kodunun süresi dolmuş. Lütfen yeni kod isteyin.");
 
         if (!VerifySecret(code, teacher.LoginCodeHash, "l1"))
+        {
+            int fails = IncrementCodeFailures($"login:{email}");
+            if (fails >= MaxFailedCodeAttempts)
+            {
+                _teachers.SetLoginCode(teacher.Id, string.Empty, DateTime.UtcNow.AddSeconds(-1));
+                ClearCodeFailures($"login:{email}");
+                return ServiceResult<Teacher>.Fail("Çok fazla hatalı kod denemesi. Kod iptal edildi, lütfen yeni kod isteyin.");
+            }
             return ServiceResult<Teacher>.Fail("Giriş kodu hatalı. Lütfen kontrol edip tekrar deneyin.");
+        }
 
+        ClearCodeFailures($"login:{email}");
         teacher = EnsureSecurityStamp(teacher);
         var now = DateTime.UtcNow;
         _teachers.ClearLoginCodeAndTouchLastLogin(teacher.Id, now);
@@ -434,11 +466,38 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
         return ServiceResult<bool>.Ok(true);
     }
 
-    public Teacher EnsureVerifiedTeacher(string fullName, string email, string password, bool requireLoginCode = false)
+    public Teacher EnsureVerifiedTeacher(
+        string fullName,
+        string email,
+        string password,
+        bool requireLoginCode = false,
+        string role = "Teacher",
+        bool syncPasswordAndRole = false)
     {
         email = NormalizeEmail(email);
+        string normalizedRole = string.IsNullOrWhiteSpace(role) ? "Teacher" : role.Trim();
         var existing = _teachers.GetByEmail(email);
-        if (existing != null) return existing;
+        if (existing != null)
+        {
+            if (syncPasswordAndRole)
+            {
+                if (!string.Equals(existing.Role, normalizedRole, StringComparison.Ordinal))
+                {
+                    _teachers.UpdateRole(existing.Id, normalizedRole);
+                    existing.Role = normalizedRole;
+                }
+
+                if (!string.IsNullOrWhiteSpace(password) && !VerifySecret(password, existing.PasswordHash, "v1"))
+                {
+                    string newHash = HashSecret(password, Iterations, "v1");
+                    string newStamp = GenerateSecurityStamp();
+                    _teachers.UpdatePasswordAndRotateStamp(existing.Id, newHash, newStamp);
+                    existing.PasswordHash = newHash;
+                    existing.SecurityStamp = newStamp;
+                }
+            }
+            return existing;
+        }
 
         var teacher = new Teacher
         {
@@ -446,12 +505,60 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             Email = email,
             PasswordHash = HashSecret(password, Iterations, "v1"),
             EmailVerified = true,
+            Role = normalizedRole,
             RequireLoginCode = requireLoginCode,
             SecurityStamp = GenerateSecurityStamp(),
             CreatedAtUtc = DateTime.UtcNow
         };
         return _teachers.Create(teacher);
     }
+
+    private bool IsAccountLockedOut(string email, out int remainingMinutes)
+    {
+        remainingMinutes = 0;
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        if (!_loginLockouts.TryGetValue(email, out var state)) return false;
+        lock (state)
+        {
+            if (state.LockedUntilUtc.HasValue && state.LockedUntilUtc.Value > DateTime.UtcNow)
+            {
+                remainingMinutes = Math.Max(1, (int)Math.Ceiling((state.LockedUntilUtc.Value - DateTime.UtcNow).TotalMinutes));
+                return true;
+            }
+            if (state.LockedUntilUtc.HasValue)
+            {
+                state.FailedCount = 0;
+                state.LockedUntilUtc = null;
+            }
+            return false;
+        }
+    }
+
+    private void RecordFailedLogin(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return;
+        var state = _loginLockouts.GetOrAdd(email, _ => new AttemptTracker());
+        lock (state)
+        {
+            state.FailedCount++;
+            if (state.FailedCount >= MaxFailedLoginAttempts)
+            {
+                state.LockedUntilUtc = DateTime.UtcNow.Add(LockoutDuration);
+            }
+        }
+    }
+
+    private void ClearFailedLogin(string email)
+    {
+        if (!string.IsNullOrWhiteSpace(email))
+            _loginLockouts.TryRemove(email, out _);
+    }
+
+    private int IncrementCodeFailures(string key) =>
+        _codeFailureCounts.AddOrUpdate(key, 1, (_, current) => current + 1);
+
+    private void ClearCodeFailures(string key) =>
+        _codeFailureCounts.TryRemove(key, out _);
 
     public Teacher? GetById(int teacherId) => _teachers.GetById(teacherId);
 

@@ -10,34 +10,32 @@
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Merhaba! Ben Püskül 🐾',
-                text: 'Yol ayrımı sınavına hoş geldin! Soldaki kod alanında koşullar ve döngülerle beni doğru yoldaki bayrağa ulaştıracaksın. Her satırın Türkçe anlamı da hemen altında!',
+                text: 'Kod okuma yolculuğuna hoş geldin! Soldaki Python kodunu okuyup benim hangi yola gideceğimi tahmin edeceksin. İstersen 💬 Anlam butonundan satırların Türkçe açıklamasını açabilirsin!',
                 target: '#pyCodeEditorArea',
                 mobileDrawer: true
             },
             {
                 mascot: '/img/firca-yuz.svg',
-                title: 'Karşılaştırma Doğruysa Çalışır 🧩',
-                text: 'Sol yola sapmam için sola_git() komutu çalışmalı! Yani if boşluğuna sonucu DOĞRU (True) olan karşılaştırmayı seçmelisin.',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true
+                title: 'Koşul Doğruysa Çalışır 🧩',
+                text: 'if 5 > 2: koşulu DOĞRU (True) olduğu için içindeki sola_git() komutu çalışır! Aşağıdaki yön butonlarından ya da doğrudan sahnedeki yoldan tahminini seçebilirsin.',
+                target: '#pyMiniSceneArea .py-pathfork-actions',
+                mobileDrawer: false
             },
             {
                 mascot: '/img/firca-yuz.svg',
                 title: 'Şimdi Beni İzle! 🎬',
-                text: '"5 > 2" doğru olduğu için boşluğa yerleştirip çalıştırıyorum — sol yola sapışımı izle!',
-                target: '#pyCodeEditorArea',
-                mobileDrawer: true,
+                text: '"Sol Yol" tahminini seçip çalıştırıyorum — kodun satır satır çalışmasını ve yoluma gidişimi izle!',
+                target: '#pyMiniSceneArea',
+                mobileDrawer: false,
                 autoDemo: true,
-                demoPlacements: [
-                    { slotId: 's1', text: '5 > 2' }
-                ]
+                demoPrediction: 'left'
             },
             {
                 mascot: '/img/firca-fikir.svg',
                 title: 'Şimdi Sıra Sende! 🚀',
-                text: 'Tahtayı senin için temizledim! Şimdi parçayı kendin yerleştirip ▶ Çalıştır butonuna basarak sınava başla!',
-                target: '#pyTokenBankArea',
-                mobileDrawer: true,
+                text: 'Sahneyi senin için sıfırladım! Şimdi doğru yolu kendin seçip 🔮 Kontrol Et butonuna basarak sınava başla!',
+                target: '#pyMiniSceneArea .py-pathfork-actions',
+                mobileDrawer: false,
                 resetForStudent: true
             }
         ]
@@ -93,6 +91,13 @@
             } else if (this.controller.stageSnapshot && typeof this.controller.world.restoreSnapshot === 'function') {
                 this.controller.world.restoreSnapshot(this.controller.stageSnapshot);
             }
+            if (this.controller.mode === 'predict') {
+                if (typeof this.controller._bindPredictMode === 'function') {
+                    this.controller._bindPredictMode();
+                } else if (typeof this.controller.world.clearPrediction === 'function') {
+                    this.controller.world.clearPrediction();
+                }
+            }
         }
 
         start(forceReplay = true) {
@@ -123,7 +128,10 @@
                 this.controller.stopProgram();
                 this.controller.editor.clear();
                 this._resetWorld();
-                this.controller._updateStatus('Şimdi sıra sende! Parçayı boşluğa yerleştir ve ▶ Çalıştır’a bas.', 'info', false);
+                const readyMsg = this.controller.mode === 'predict'
+                    ? 'Şimdi sıra sende! Doğru yolu seçip 🔮 Kontrol Et butonuna bas.'
+                    : 'Şimdi sıra sende! Parçayı boşluğa yerleştir ve ▶ Çalıştır’a bas.';
+                this.controller._updateStatus(readyMsg, 'info', false);
             }
         }
 
@@ -167,13 +175,13 @@
                 this.controller._setDrawerOpen(step.mobileDrawer);
             }
 
-            this._applySpotlight(step.target);
-
             if (step.resetForStudent) {
                 this.controller.stopProgram();
                 this.controller.editor.clear();
                 this._resetWorld();
             }
+
+            this._applySpotlight(step.target);
 
             const isLast = this.currentStep === this.steps.length - 1;
             const nextLabel = step.autoDemo
@@ -253,6 +261,11 @@
 
             this.controller.editor.clear();
             this._resetWorld();
+
+            if (step.demoPrediction && typeof this.controller.world.selectPrediction === 'function') {
+                this.controller.world.selectPrediction(step.demoPrediction);
+                await this._sleep(360);
+            }
 
             for (const p of (step.demoPlacements || [])) {
                 if (!this.isRunning) return;

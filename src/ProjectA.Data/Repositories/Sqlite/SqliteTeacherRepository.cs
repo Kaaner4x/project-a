@@ -9,7 +9,7 @@ namespace ProjectA.Data.Repositories.Sqlite;
 public sealed class SqliteTeacherRepository : ITeacherRepository
 {
     private const string SelectColumns =
-        "Id, FullName, Email, PasswordHash, EmailVerified, VerificationCodeHash, VerificationExpiresAtUtc, " +
+        "Id, FullName, Email, PasswordHash, EmailVerified, Role, VerificationCodeHash, VerificationExpiresAtUtc, " +
         "RequireLoginCode, SecurityStamp, LastLoginAtUtc, LoginCodeHash, LoginCodeExpiresAtUtc, " +
         "PendingEmail, PendingEmailCodeHash, PendingEmailExpiresAtUtc, ResetCodeHash, ResetCodeExpiresAtUtc, CreatedAtUtc";
 
@@ -41,17 +41,26 @@ public sealed class SqliteTeacherRepository : ITeacherRepository
         return reader.Read() ? Map(reader) : null;
     }
 
+    public Teacher? GetFirstAdmin()
+    {
+        using var conn = _factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"SELECT {SelectColumns} FROM Teachers WHERE Role = 'Admin' ORDER BY Id ASC LIMIT 1;";
+        using var reader = cmd.ExecuteReader();
+        return reader.Read() ? Map(reader) : null;
+    }
+
     public Teacher Create(Teacher teacher)
     {
         using var conn = _factory.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             INSERT INTO Teachers
-                (FullName, Email, PasswordHash, EmailVerified, VerificationCodeHash, VerificationExpiresAtUtc,
+                (FullName, Email, PasswordHash, EmailVerified, Role, VerificationCodeHash, VerificationExpiresAtUtc,
                  RequireLoginCode, SecurityStamp, LastLoginAtUtc, LoginCodeHash, LoginCodeExpiresAtUtc,
                  PendingEmail, PendingEmailCodeHash, PendingEmailExpiresAtUtc, ResetCodeHash, ResetCodeExpiresAtUtc, CreatedAtUtc)
             VALUES
-                ($name, $email, $hash, $verified, $codeHash, $expires,
+                ($name, $email, $hash, $verified, $role, $codeHash, $expires,
                  $reqLoginCode, $stamp, $lastLogin, $loginCodeHash, $loginCodeExp,
                  $pendingEmail, $pendingHash, $pendingExp, $resetHash, $resetExp, $created);
             SELECT last_insert_rowid();
@@ -60,6 +69,7 @@ public sealed class SqliteTeacherRepository : ITeacherRepository
         cmd.Parameters.AddWithValue("$email", teacher.Email.Trim().ToLowerInvariant());
         cmd.Parameters.AddWithValue("$hash", teacher.PasswordHash);
         cmd.Parameters.AddWithValue("$verified", teacher.EmailVerified ? 1 : 0);
+        cmd.Parameters.AddWithValue("$role", string.IsNullOrWhiteSpace(teacher.Role) ? "Teacher" : teacher.Role.Trim());
         cmd.Parameters.AddWithValue("$codeHash", teacher.VerificationCodeHash ?? string.Empty);
         cmd.Parameters.AddWithValue("$expires", FormatNullableUtc(teacher.VerificationExpiresAtUtc));
         cmd.Parameters.AddWithValue("$reqLoginCode", teacher.RequireLoginCode ? 1 : 0);
@@ -75,6 +85,16 @@ public sealed class SqliteTeacherRepository : ITeacherRepository
         cmd.Parameters.AddWithValue("$created", teacher.CreatedAtUtc.ToString("O", CultureInfo.InvariantCulture));
         teacher.Id = Convert.ToInt32(cmd.ExecuteScalar());
         return teacher;
+    }
+
+    public void UpdateRole(int teacherId, string role)
+    {
+        using var conn = _factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE Teachers SET Role = $role WHERE Id = $id;";
+        cmd.Parameters.AddWithValue("$role", string.IsNullOrWhiteSpace(role) ? "Teacher" : role.Trim());
+        cmd.Parameters.AddWithValue("$id", teacherId);
+        cmd.ExecuteNonQuery();
     }
 
     public void SetVerificationCode(int teacherId, string codeHash, DateTime expiresAtUtc)
@@ -309,18 +329,19 @@ public sealed class SqliteTeacherRepository : ITeacherRepository
         Email = r.GetString(2),
         PasswordHash = r.GetString(3),
         EmailVerified = !r.IsDBNull(4) && r.GetInt32(4) == 1,
-        VerificationCodeHash = r.IsDBNull(5) ? string.Empty : r.GetString(5),
-        VerificationExpiresAtUtc = ParseNullableUtc(r, 6),
-        RequireLoginCode = r.IsDBNull(7) || r.GetInt32(7) == 1,
-        SecurityStamp = r.IsDBNull(8) ? string.Empty : r.GetString(8),
-        LastLoginAtUtc = ParseNullableUtc(r, 9),
-        LoginCodeHash = r.IsDBNull(10) ? string.Empty : r.GetString(10),
-        LoginCodeExpiresAtUtc = ParseNullableUtc(r, 11),
-        PendingEmail = r.IsDBNull(12) ? string.Empty : r.GetString(12),
-        PendingEmailCodeHash = r.IsDBNull(13) ? string.Empty : r.GetString(13),
-        PendingEmailExpiresAtUtc = ParseNullableUtc(r, 14),
-        ResetCodeHash = r.IsDBNull(15) ? string.Empty : r.GetString(15),
-        ResetCodeExpiresAtUtc = ParseNullableUtc(r, 16),
-        CreatedAtUtc = DateTime.Parse(r.GetString(17), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        Role = r.IsDBNull(5) || string.IsNullOrWhiteSpace(r.GetString(5)) ? "Teacher" : r.GetString(5),
+        VerificationCodeHash = r.IsDBNull(6) ? string.Empty : r.GetString(6),
+        VerificationExpiresAtUtc = ParseNullableUtc(r, 7),
+        RequireLoginCode = !r.IsDBNull(8) && r.GetInt32(8) == 1,
+        SecurityStamp = r.IsDBNull(9) ? string.Empty : r.GetString(9),
+        LastLoginAtUtc = ParseNullableUtc(r, 10),
+        LoginCodeHash = r.IsDBNull(11) ? string.Empty : r.GetString(11),
+        LoginCodeExpiresAtUtc = ParseNullableUtc(r, 12),
+        PendingEmail = r.IsDBNull(13) ? string.Empty : r.GetString(13),
+        PendingEmailCodeHash = r.IsDBNull(14) ? string.Empty : r.GetString(14),
+        PendingEmailExpiresAtUtc = ParseNullableUtc(r, 15),
+        ResetCodeHash = r.IsDBNull(16) ? string.Empty : r.GetString(16),
+        ResetCodeExpiresAtUtc = ParseNullableUtc(r, 17),
+        CreatedAtUtc = DateTime.Parse(r.GetString(18), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 }

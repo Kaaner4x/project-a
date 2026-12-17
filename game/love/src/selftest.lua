@@ -154,6 +154,41 @@ function SelfTest.run()
         end
     end)
 
+    check("PathForkState & Renderer support A-F corridor doors mode", function()
+        local state = PathForkState.new()
+        state:loadVariant({
+            taskId = 8,
+            stepsBeforeFork = 3,
+            branches = {},
+            doors = {
+                { id = "A", step = 1, side = "left" },
+                { id = "B", step = 1, side = "right" },
+                { id = "C", step = 2, side = "left" },
+                { id = "D", step = 2, side = "right" },
+                { id = "E", step = 3, side = "left" },
+                { id = "F", step = 3, side = "right" }
+            },
+            goalStep = 2,
+            goalBranch = "C",
+            stars = {}
+        })
+        assert(#state.doors == 6, "Expected 6 doors A-F")
+        state.predictMode = true
+        assert(state:selectPrediction("C") == true, "selectPrediction('C') must succeed")
+        assert(state:selectPrediction("Z") == false, "selectPrediction('Z') must be rejected")
+        assert(state:executeAction("duz_git()") == true, "step 1 must succeed")
+        assert(state:executeAction("duz_git()") == true, "step 2 must succeed")
+        local ok = state:executeAction("sola_git()")
+        assert(ok == true, "sola_git() at step 2 must succeed")
+        assert(state.chosenBranch == "C", "Expected chosenBranch to resolve to door C, got " .. tostring(state.chosenBranch))
+        assert(state:isWon() == true, "state:isWon() must be true at door C")
+
+        local renderer = PathForkRenderer.new()
+        local particles = ParticleSystem.new()
+        renderer:syncActorTarget(state, true, particles)
+        renderer:draw(state, particles)
+    end)
+
     print("========================================")
     print(string.format("LUA LOVE2D SELFTEST: TOTAL=%d | PASSED=%d | FAILED=%d", passed + failed, passed, failed))
     print("========================================")

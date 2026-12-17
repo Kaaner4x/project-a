@@ -119,7 +119,7 @@ function buildStageHtml() {
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Püskül Yol Ayrımı — LÖVE2D</title>
   <style>
     html, body {
@@ -166,119 +166,12 @@ function buildStageHtml() {
 <body>
   <div id="stageWrap">
     <div id="loadingBadge">LÖVE2D sahnesi yükleniyor...</div>
-    <canvas id="canvas" width="640" height="440" oncontextmenu="event.preventDefault()"></canvas>
+    <canvas id="canvas" width="640" height="440"></canvas>
   </div>
 
-  <script>
-    (function () {
-      var EVENT_PREFIX = '__LOVE_EVT__:';
-      var fsReady = false;
-      var pendingPayload = null;
-      var loadingBadge = document.getElementById('loadingBadge');
-      var canvasEl = document.getElementById('canvas');
-
-      function postToParent(type, extra) {
-        if (!window.parent || window.parent === window) return;
-        var msg = Object.assign({ source: 'puskul-love', type: type }, extra || {});
-        window.parent.postMessage(msg, window.location.origin);
-      }
-
-      function writeBridgeState(payload) {
-        if (!payload || typeof payload !== 'string') return;
-        if (!fsReady || typeof Module.FS_createDataFile !== 'function') {
-          pendingPayload = payload;
-          return;
-        }
-        try {
-          if (typeof Module.FS_unlink === 'function') {
-            try { Module.FS_unlink('/bridge/state.txt'); } catch (_) {}
-          }
-          var bytes = new TextEncoder().encode(payload);
-          Module.FS_createDataFile('/bridge', 'state.txt', bytes, true, true, false);
-        } catch (err) {
-          console.warn('LÖVE2D bridge write failed:', err);
-        }
-      }
-
-      window.addEventListener('message', function (ev) {
-        if (ev.origin !== window.location.origin) return;
-        var data = ev.data;
-        if (!data || data.source !== 'puskul-web') return;
-        if (data.type === 'state' && typeof data.payload === 'string') {
-          writeBridgeState(data.payload);
-        }
-      });
-
-      canvasEl.addEventListener('webglcontextlost', function (e) {
-        e.preventDefault();
-        postToParent('error', { detail: 'webglcontextlost' });
-      }, false);
-
-      window.Module = {
-        arguments: ['./game.love'],
-        INITIAL_MEMORY: 33554432,
-        canvas: canvasEl,
-        print: function (line) {
-          var text = String(line || '');
-          if (text.indexOf(EVENT_PREFIX) === 0) {
-            var body = text.slice(EVENT_PREFIX.length);
-            var sep = body.indexOf(':');
-            var evType = sep >= 0 ? body.slice(0, sep) : body;
-            var evVal = sep >= 0 ? body.slice(sep + 1) : '';
-            if (evType === 'ready') {
-              if (loadingBadge) loadingBadge.classList.add('is-hidden');
-              postToParent('ready', { runtime: evVal || 'love11' });
-            } else if (evType === 'predict') {
-              postToParent('predict', { branch: evVal });
-            }
-          }
-        },
-        printErr: function (text) {
-          console.warn('[LOVE2D]', text);
-        },
-        preRun: [function () {
-          try {
-            if (typeof Module.FS_createPath === 'function') {
-              Module.FS_createPath('/', 'bridge', true, true);
-              fsReady = true;
-              if (pendingPayload) {
-                var queued = pendingPayload;
-                pendingPayload = null;
-                writeBridgeState(queued);
-              }
-            }
-          } catch (err) {
-            console.warn('LÖVE2D bridge preRun failed:', err);
-          }
-        }],
-        setStatus: function (text) {
-          if (!text && loadingBadge && Module.remainingDependencies === 0) {
-            loadingBadge.textContent = 'LÖVE2D başlatılıyor...';
-          }
-        },
-        totalDependencies: 0,
-        remainingDependencies: 0,
-        monitorRunDependencies: function (left) {
-          this.remainingDependencies = left;
-          this.totalDependencies = Math.max(this.totalDependencies, left);
-        }
-      };
-
-      window.onerror = function (msg) {
-        postToParent('error', { detail: String(msg || 'runtime_error') });
-      };
-
-      window.applicationLoad = function () {
-        try {
-          Love(window.Module);
-        } catch (err) {
-          postToParent('error', { detail: String(err && err.message ? err.message : err) });
-        }
-      };
-    })();
-  </script>
+  <script src="stage-boot.js"></script>
   <script src="game.js"></script>
-  <script async src="love.js" onload="window.applicationLoad()"></script>
+  <script id="loveEngineScript" src="love.js"></script>
 </body>
 </html>
 `;
@@ -299,7 +192,10 @@ function main() {
     fs.writeFileSync(LOVE_ARCHIVE, zipBuf);
     console.log(`[love-build] Packaged ${files.length} files -> ${path.relative(ROOT, LOVE_ARCHIVE)} (${zipBuf.length} bytes)`);
 
-    // 3. Build WebAssembly bundle using love.js compatibility build (no COEP/SharedArrayBuffer needed)
+    // 3. Preserve stage-boot.js before rebuilding WebAssembly bundle
+    const stageBootPath = path.join(WEB_LOVE_DIR, 'stage-boot.js');
+    const stageBootContent = fs.existsSync(stageBootPath) ? fs.readFileSync(stageBootPath, 'utf8') : null;
+
     fs.rmSync(WEB_LOVE_DIR, { recursive: true, force: true });
     fs.mkdirSync(WEB_LOVE_DIR, { recursive: true });
     execFileSync(
@@ -308,10 +204,13 @@ function main() {
         { stdio: 'inherit' }
     );
 
-    // 4. Replace stock love.js template with our frameless bridged stage.html
+    // 4. Replace stock love.js template with our frameless bridged stage.html + stage-boot.js
     fs.rmSync(path.join(WEB_LOVE_DIR, 'index.html'), { force: true });
     fs.rmSync(path.join(WEB_LOVE_DIR, 'theme'), { recursive: true, force: true });
     fs.writeFileSync(path.join(WEB_LOVE_DIR, 'stage.html'), buildStageHtml(), 'utf8');
+    if (stageBootContent) {
+        fs.writeFileSync(stageBootPath, stageBootContent, 'utf8');
+    }
 
     console.log(`[love-build] WebAssembly LOVE2D stage ready in ${path.relative(ROOT, WEB_LOVE_DIR)}`);
 }

@@ -16,9 +16,6 @@
 
   <ItemGroup>
     <Content Remove="wwwroot/lib/**/*.map" />
-    <Content Remove="wwwroot/lib/jquery/**" />
-    <Content Remove="wwwroot/lib/jquery-validation/**" />
-    <Content Remove="wwwroot/lib/jquery-validation-unobtrusive/**" />
   </ItemGroup>
 
 </Project>

@@ -34,6 +34,19 @@ local function splitCsvNumbers(str)
     return out
 end
 
+local function splitDoors(str)
+    local out = {}
+    local raw = splitCsv(str)
+    for i = 1, #raw do
+        local id, stepStr, side = raw[i]:match("^([^:]+):(%d+):([^:]+)$")
+        local stepNum = tonumber(stepStr)
+        if id and stepNum and (side == "left" or side == "right") then
+            out[#out + 1] = { id = id, step = stepNum, side = side }
+        end
+    end
+    return out
+end
+
 function Bridge.parsePayload(content)
     if type(content) ~= "string" or content == "" then
         return nil
@@ -57,6 +70,7 @@ function Bridge.parsePayload(content)
         taskId = tonumber(kv.taskId) or 1,
         stepsBeforeFork = tonumber(kv.stepsBeforeFork) or 0,
         branches = splitCsv(kv.branches),
+        doors = splitDoors(kv.doors),
         goalStep = tonumber(kv.goalStep) or 0,
         goalBranch = (kv.goalBranch ~= "" and kv.goalBranch) or nil,
         stars = splitCsvNumbers(kv.stars),

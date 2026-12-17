@@ -52,9 +52,10 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                     Email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     PasswordHash TEXT NOT NULL,
                     EmailVerified INTEGER NOT NULL DEFAULT 0,
+                    Role TEXT NOT NULL DEFAULT 'Teacher',
                     VerificationCodeHash TEXT NOT NULL DEFAULT '',
                     VerificationExpiresAtUtc TEXT NULL,
-                    RequireLoginCode INTEGER NOT NULL DEFAULT 1,
+                    RequireLoginCode INTEGER NOT NULL DEFAULT 0,
                     SecurityStamp TEXT NOT NULL DEFAULT '',
                     LastLoginAtUtc TEXT NULL,
                     LoginCodeHash TEXT NOT NULL DEFAULT '',
@@ -102,6 +103,15 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                 CREATE UNIQUE INDEX IF NOT EXISTS IX_Students_Class_Name_Grade
                     ON Students(ClassroomId, FullName COLLATE NOCASE, GradeSection COLLATE NOCASE);
 
+                CREATE INDEX IF NOT EXISTS IX_Students_Classroom_LastActive
+                    ON Students(ClassroomId, LastActiveAtUtc DESC);
+
+                CREATE INDEX IF NOT EXISTS IX_Students_GradeSection
+                    ON Students(GradeSection);
+
+                CREATE INDEX IF NOT EXISTS IX_Students_FieldArea
+                    ON Students(FieldArea);
+
                 CREATE TABLE IF NOT EXISTS StudentTaskStats (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     StudentId INTEGER NOT NULL,
@@ -117,6 +127,9 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
                     FOREIGN KEY (StudentId) REFERENCES Students(Id) ON DELETE CASCADE,
                     UNIQUE (StudentId, TaskId)
                 );
+
+                CREATE INDEX IF NOT EXISTS IX_StudentTaskStats_TaskId
+                    ON StudentTaskStats(TaskId);
                 """;
             cmd.ExecuteNonQuery();
             EnsureTeacherColumns(conn);
@@ -140,9 +153,10 @@ public sealed class SqliteConnectionFactory : ISqliteConnectionFactory
         var migrations = new (string Column, string Sql)[]
         {
             ("EmailVerified", "ALTER TABLE Teachers ADD COLUMN EmailVerified INTEGER NOT NULL DEFAULT 1;"),
+            ("Role", "ALTER TABLE Teachers ADD COLUMN Role TEXT NOT NULL DEFAULT 'Teacher';"),
             ("VerificationCodeHash", "ALTER TABLE Teachers ADD COLUMN VerificationCodeHash TEXT NOT NULL DEFAULT '';"),
             ("VerificationExpiresAtUtc", "ALTER TABLE Teachers ADD COLUMN VerificationExpiresAtUtc TEXT NULL;"),
-            ("RequireLoginCode", "ALTER TABLE Teachers ADD COLUMN RequireLoginCode INTEGER NOT NULL DEFAULT 1;"),
+            ("RequireLoginCode", "ALTER TABLE Teachers ADD COLUMN RequireLoginCode INTEGER NOT NULL DEFAULT 0;"),
             ("SecurityStamp", "ALTER TABLE Teachers ADD COLUMN SecurityStamp TEXT NOT NULL DEFAULT '';"),
             ("LastLoginAtUtc", "ALTER TABLE Teachers ADD COLUMN LastLoginAtUtc TEXT NULL;"),
             ("LoginCodeHash", "ALTER TABLE Teachers ADD COLUMN LoginCodeHash TEXT NOT NULL DEFAULT '';"),
