@@ -253,6 +253,15 @@ namespace ProjectA.Web.Tests
                 Assert(!File.Exists(Path.Combine(webRoot, "Controllers", "TeacherController.cs")), "Legacy TeacherController removed (Admin + Student only)");
             }
 
+            {
+                string normalized = ProjectA.Data.Postgres.PostgresConnectionFactory.NormalizeConnectionString(
+                    "postgresql://neondb_owner:my%3Apass@ep-cool-123.eu-central-1.aws.neon.tech/neondb?sslmode=require");
+                Assert(normalized.Contains("Host=ep-cool-123.eu-central-1.aws.neon.tech", StringComparison.OrdinalIgnoreCase), "PostgresConnectionFactory parses Neon URI host");
+                Assert(normalized.Contains("Database=neondb", StringComparison.OrdinalIgnoreCase), "PostgresConnectionFactory parses Neon URI database");
+                Assert(normalized.Contains("Username=neondb_owner", StringComparison.OrdinalIgnoreCase), "PostgresConnectionFactory parses Neon URI username");
+                Assert(normalized.Contains("SSL Mode=Require", StringComparison.OrdinalIgnoreCase), "PostgresConnectionFactory enforces SSL Mode=Require for Neon");
+            }
+
             if (File.Exists(siteCss))
             {
                 string cssContent = File.ReadAllText(siteCss);

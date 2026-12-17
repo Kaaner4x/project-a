@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
+using ProjectA.Data.Postgres;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Data.Repositories.InMemory;
+using ProjectA.Data.Repositories.Postgres;
 using ProjectA.Data.Repositories.Sqlite;
 using ProjectA.Data.Sqlite;
 using ProjectA.Web.Configuration;
@@ -40,13 +42,29 @@ builder.WebHost.ConfigureKestrel(options =>
 });
 
 builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
-var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
-    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
-builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
-builder.Services.AddSingleton<ITeacherRepository, SqliteTeacherRepository>();
-builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>();
-builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
-builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
+
+string? postgresUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? builder.Configuration.GetConnectionString("Postgres");
+bool usePostgres = !string.IsNullOrWhiteSpace(postgresUrl);
+
+if (usePostgres)
+{
+    builder.Services.AddSingleton<IPostgresConnectionFactory>(_ => new PostgresConnectionFactory(postgresUrl!));
+    builder.Services.AddSingleton<ITeacherRepository, PostgresTeacherRepository>();
+    builder.Services.AddSingleton<IClassroomRepository, PostgresClassroomRepository>();
+    builder.Services.AddSingleton<IStudentRepository, PostgresStudentRepository>();
+    builder.Services.AddSingleton<IStudentProgressRepository, PostgresStudentProgressRepository>();
+}
+else
+{
+    var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
+        ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
+    builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
+    builder.Services.AddSingleton<ITeacherRepository, SqliteTeacherRepository>();
+    builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>();
+    builder.Services.AddSingleton<IStudentRepository, SqliteStudentRepository>();
+    builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
+}
 
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ICurriculumService, CurriculumService>();
@@ -166,9 +184,12 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-builder.Services.AddHealthChecks()
-    .AddCheck<CurriculumHealthCheck>("curriculum", tags: ["ready"])
-    .AddCheck<SqliteHealthCheck>("sqlite", tags: ["ready"]);
+var healthChecks = builder.Services.AddHealthChecks()
+    .AddCheck<CurriculumHealthCheck>("curriculum", tags: ["ready"]);
+if (usePostgres)
+    healthChecks.AddCheck<PostgresHealthCheck>("postgres", tags: ["ready"]);
+else
+    healthChecks.AddCheck<SqliteHealthCheck>("sqlite", tags: ["ready"]);
 
 var app = builder.Build();
 
