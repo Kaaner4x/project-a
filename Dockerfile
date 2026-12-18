@@ -17,7 +17,8 @@ ENV PORT=8080 \
     PUSKUL_DB_PATH=/app/App_Data/puskul.db \
     PUSKUL_KEYS_PATH=/app/App_Data/keys
 COPY --from=build /app/publish .
-RUN mkdir -p /app/App_Data/keys && chown -R $APP_UID:$APP_UID /app/App_Data
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/App_Data/keys && chown -R $APP_UID:$APP_UID /app/App_Data
 USER $APP_UID
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD ["dotnet", "ProjectA.Web.dll", "--healthcheck"]
