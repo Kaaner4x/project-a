@@ -1,77 +1,54 @@
 @{
-    ViewData["Title"] = "Gizlilik Politikası ve KVKK Aydınlatma Metni";
-    ViewData["MetaDescription"] = "Püskül Python Akademi 6698 sayılı KVKK aydınlatma metni, çerez politikası, Neon PostgreSQL / Render Frankfurt barındırma ve çocuk güvenliği bilgileri.";
+    ViewData["Title"] = "Gizlilik - Püskül Python Akademi";
+    ViewData["MetaDescription"] = "Püskül Python Akademi sade gizlilik bilgilendirmesi.";
 }
 
 <div class="container py-4 py-md-5">
     <div class="row justify-content-center">
-        <div class="col-lg-9">
+        <div class="col-lg-8">
             <div class="ritmik-card p-4 p-md-5">
                 <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
-                    <img src="~/img/firca-yuz.svg" alt="Püskül" style="width: 56px; height: auto;" />
+                    <img src="~/img/firca-yuz.svg" alt="Püskül" style="width: 52px; height: auto;" />
                     <div>
-                        <h1 class="h2 fw-bold text-dark mb-1">Gizlilik Politikası ve Çocuk Güvenliği</h1>
-                        <p class="text-muted mb-0 small">6698 Sayılı KVKK Aydınlatma Metni ve 5–8. Sınıf / BİLSEM Öğrencileri İçin Sade Gizlilik Özeti</p>
+                        <h1 class="h3 fw-bold text-dark mb-1">🔒 Gizlilik Bilgilendirmesi</h1>
+                        <p class="text-muted mb-0 small">Bilgilerin nasıl korunur?</p>
                     </div>
                 </div>
 
-                <section class="mb-4 p-3 p-md-4 rounded-3" style="background: #ECFDF5; border: 2px solid #0F9D76;">
-                    <h2 class="h5 fw-bold text-success mb-2">🌟 Çocuklar İçin Kısa Özet</h2>
-                    <ul class="mb-0 text-dark">
-                        <li>Bireysel (misafir) oyunda ad-soyad veya kişisel bilgi istenmez; sıralı görev kilidi için yalnızca cihaz içi depolama ve imzalı oturum çerezi kullanılır.</li>
-                        <li>Teste katılırken gerçek ad-soyad vermek zorunda değilsin; sınıf ve alan bilginle anonim olarak da katılabilirsin. <strong>E-posta, telefon veya TCKN asla istenmez</strong>.</li>
-                        <li>Kamera, mikrofon veya konum bilgilerini <strong>asla kullanmaz</strong>; içinde reklam veya üçüncü taraf takipçi yoktur.</li>
-                    </ul>
-                </section>
-
                 <section class="mb-4">
-                    <h2 class="h5 fw-bold text-dark mb-2">1. Veri Sorumlusu ve Kapsam (KVKK m.10)</h2>
+                    <h2 class="h6 fw-bold text-dark mb-2">1. Hangi Bilgiler Alınır?</h2>
                     <p class="text-secondary mb-0">
-                        <strong>Püskül Python Akademi</strong>, 5–8. sınıf ve BİLSEM öğrencilerine Python 3 kod okuma ve algoritmik düşünme becerileri kazandırmak amacıyla
-                        veri minimizasyonu (<em>Privacy by Design</em>) ilkesiyle geliştirilmiştir. Araştırma veya sınıf uygulaması düzenleyen okul ve yöneticiler,
-                        öğrencilerin platforma katılımı öncesinde gerekli kurum ve veli bilgilendirmelerini sağlamakla yükümlüdür.
+                        Teste katılırken gerçek ad-soyad yazmak zorunlu değildir; istersen isimsiz olarak katılabilirsin.
+                        Yalnızca seçtiğin sınıf, alan bilgisi ve görevlerdeki ilerlemen (tamamladığın görevler, deneme sayısı ve süre) eğitim değerlendirmesi amacıyla kaydedilir.
+                        <strong>E-posta, telefon, adres veya kimlik numarası asla istenmez.</strong>
                     </p>
                 </section>
 
                 <section class="mb-4">
-                    <h2 class="h5 fw-bold text-dark mb-2">2. İşlenen Veriler, Amaç ve Hukuki Sebep</h2>
-                    <ul class="text-secondary mb-2">
-                        <li><strong>Bireysel (Misafir) Kullanım:</strong> Görev ilerlemesi ve ses tercihi tarayıcı depolamasında (<code>localStorage</code>) saklanır; sıralı görev kilidini sunucu tarafında korumak için görev tamamlandığında yalnızca görev numarası (<code>/api/academy/complete</code>) imzalı <code>puskul_academy_progress</code> çerezine işlenir, kişisel veri toplanmaz.</li>
-                        <li><strong>Yönetici (Admin) Hesabı:</strong> Araştırma paneline erişim için yalnızca tek yetkili yönetici hesabı bulunur; kimlik doğrulama bilgisi tek yönlü özetlenmiş (PBKDF2-SHA256) parola olarak veritabanında saklanır. Herkese açık öğretmen/kullanıcı kaydı yoktur.</li>
-                        <li><strong>Öğrenci Araştırma Katılımı (<code>/Katil</code>):</strong> Eğitim araştırması ve görev analizi amacıyla yalnızca isteğe bağlı ad/rumuz, sınıf düzeyi, BİLSEM/alan bilgisi ve 10 görevlik etkileşim telemetrisi (tamamlanma, deneme/hata/anlam desteği sayısı, çalışma süresi) işlenir. E-posta, telefon, doğum tarihi, adres veya TCKN toplanmaz.</li>
-                        <li><strong>Zorunlu Çerezler:</strong> Yalnızca güvenlik ve sıralı görev işlevi için zorunlu, <code>HttpOnly</code> ve DataProtection ile şifrelenmiş çerezler (<code>puskul_teacher_auth</code>, <code>puskul_student_session</code>, <code>puskul_academy_progress</code>) ile CSRF koruma çerezi kullanılır; reklam veya analiz çerezi yoktur.</li>
-                    </ul>
-                </section>
-
-                <section class="mb-4">
-                    <h2 class="h5 fw-bold text-dark mb-2">3. Altyapı, Yurt Dışı Barındırma (KVKK m.9), Saklama ve Silme</h2>
+                    <h2 class="h6 fw-bold text-dark mb-2">2. Güvenli ve Reklamsız Ortam</h2>
                     <p class="text-secondary mb-0">
-                        Canlı ortamda uygulama sunucusu <strong>Render (Frankfurt, AB)</strong> üzerinde, kalıcı veritabanı ise TLS/SSL şifreli <strong>Neon PostgreSQL</strong> (yerel geliştirmede SQLite) üzerinde barındırılmaktadır.
-                        Bu kapsamda <code>/Katil</code> üzerinden isteğe bağlı paylaşılan araştırma kayıtları Avrupa Birliği bölgesindeki bulut altyapısında işlenir (KVKK m.9).
-                        Platform; reklam ağı, harici CDN veya üçüncü taraf izleme betiği kullanmaz. Kamera, mikrofon ve konum erişimleri tarayıcı güvenlik başlığı (<code>Permissions-Policy</code>) ile engellenmiştir.
-                        Yönetici panelinden herhangi bir öğrencinin ilerlemesi sıfırlanabilir veya kaydı tüm ilişkili verilerle birlikte kalıcı olarak (<code>ON DELETE CASCADE</code>) silinebilir.
+                        Uygulamada reklam veya dış takip sistemi bulunmaz.
+                        Kamera, mikrofon ve konum bilgilerine kesinlikle erişilmez.
+                        Bilgilerin başka kişi ya da kurumlarla paylaşılmaz.
                     </p>
                 </section>
 
                 <section class="mb-4">
-                    <h2 class="h5 fw-bold text-dark mb-2">4. Saklama Süresi, İmha Politikası ve İletişim (KVKK m.7 &amp; m.11)</h2>
-                    <p class="text-secondary mb-2">
-                        Veliler ve katılımcılar, 6698 sayılı KVKK'nın 11. maddesi uyarınca verilerin işlenip işlenmediğini öğrenme, düzeltme ve silinmesini talep etme haklarına sahiptir.
-                        Araştırma oturumuna ait etkileşim verileri yalnızca ilgili eğitim-öğretim dönemi ve akademik analiz süresi boyunca (en fazla 12 ay) saklanır; amaç ortadan kalktığında yönetici panelinden kalıcı olarak imha edilir.
-                    </p>
+                    <h2 class="h6 fw-bold text-dark mb-2">3. Bilgilerini İstediğin Zaman Silebilirsin</h2>
                     <p class="text-secondary mb-0">
-                        <strong>Veri Sorumlusu Başvuru Kanalı:</strong> Silme, anonimleştirme veya bilgi talepleri için uygulamayı yürüten okul/BİLSEM araştırma sorumlusu ile doğrudan iletişime geçebilir veya yönetici panelinden anında silme talep edebilirsiniz; cihaz içi yerel veriler ise aşağıdaki düğmeyle tek tıkla temizlenebilir.
+                        Kaydedilen ilerleme verileri yalnızca eğitim ve değerlendirme süresince tutulur.
+                        Bu cihazdaki ilerlemeni aşağıdaki butonla tek tıkla temizleyebilir, kayıtlı bilgilerinin tamamen silinmesi için uygulama yöneticisiyle iletişime geçebilirsin.
                     </p>
                 </section>
 
                 <div class="pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="/" class="btn btn-primary rounded-pill px-4 fw-bold">🏠 Ana Sayfaya Dön</a>
-                        <a href="/Akademi" class="btn btn-outline-primary rounded-pill px-4 fw-bold">🗺️ Python Akademi Haritası</a>
+                        <a href="/" class="btn btn-primary rounded-pill px-4 fw-bold">🏠 Ana Sayfa</a>
+                        <a href="/Akademi" class="btn btn-outline-primary rounded-pill px-4 fw-bold">🐍 Görevler</a>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <button type="button" id="resetLocalProgressBtn" class="btn btn-outline-danger rounded-pill px-3 fw-bold">
-                            🗑️ Yerel İlerlemeyi Sıfırla
+                            🗑️ Cihazdaki İlerlemeyi Temizle
                         </button>
                         <span id="resetLocalProgressStatus" class="small text-success fw-bold" role="status" aria-live="polite"></span>
                     </div>

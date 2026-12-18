@@ -1142,3 +1142,45 @@ button:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+.site-footer {
+  margin-top: auto;
+  padding: 0.9rem 0;
+  background: #FAF8FD;
+  border-top: 2px solid #E2DCEB;
+  color: #5C4F6E;
+  font-size: 0.88rem;
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.site-footer-brand {
+  color: #3B2E4F;
+}
+
+.site-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.site-footer-link {
+  color: #6A3A9A;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.site-footer-link:hover,
+.site-footer-link:focus-visible {
+  background: #EDE7F6;
+  color: #4E2776;
+}

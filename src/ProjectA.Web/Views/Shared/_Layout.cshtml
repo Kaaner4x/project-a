@@ -6,7 +6,6 @@
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
     bool isAcademy = string.Equals(currentController, "Academy", StringComparison.OrdinalIgnoreCase);
     bool isJoin = string.Equals(currentController, "StudentJoin", StringComparison.OrdinalIgnoreCase);
-    bool isAdmin = string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase);
     bool isDevMode = HostEnv.IsDevelopment();
     var rawTitle = ViewData["Title"]?.ToString() ?? "Püskül";
     var pageTitle = rawTitle.Contains("Püskül", StringComparison.OrdinalIgnoreCase) ? rawTitle : $"{rawTitle} - Püskül";
@@ -83,9 +82,6 @@
                             <li class="nav-item">
                                 <a class="nav-pill-link @(isAcademy ? "active" : "")" href="/Akademi" aria-current="@(isAcademy ? "page" : null)">🐍 Görevler</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-pill-link @(isAdmin ? "active" : "")" href="/Admin/Panel" aria-current="@(isAdmin ? "page" : null)">🔐 Admin</a>
-                            </li>
                         </ul>
 
                         <div class="d-flex align-items-center gap-2">
@@ -111,10 +107,12 @@
 
     @if (ViewData["IsTaskPage"] as bool? != true && ViewData["HideFooter"] as bool? != true)
     {
-        <footer>
-            <div class="container text-center small text-muted">
-                <strong>Püskül Python Akademi</strong> &copy; 2026 •
-                <a href="/Home/Privacy" class="text-decoration-none text-muted fw-semibold">Gizlilik</a>
+        <footer class="site-footer">
+            <div class="container site-footer-inner">
+                <span class="site-footer-brand">🐍 <strong>Püskül Python Akademi</strong> &copy; 2026</span>
+                <nav class="site-footer-links" aria-label="Alt Menü">
+                    <a href="/gizlilik" class="site-footer-link">🔒 Gizlilik</a>
+                </nav>
             </div>
         </footer>
     }
