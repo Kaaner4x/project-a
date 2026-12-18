@@ -14,6 +14,7 @@ public static class CookieSignInHelper
             new(ClaimTypes.NameIdentifier, teacher.Id.ToString()),
             new(ClaimTypes.Name, teacher.FullName),
             new(ClaimTypes.Email, teacher.Email),
+            new(ClaimTypes.Role, string.IsNullOrWhiteSpace(teacher.Role) ? "Teacher" : teacher.Role),
             new("SecurityStamp", teacher.SecurityStamp ?? string.Empty)
         };
 

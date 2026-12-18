@@ -32,7 +32,7 @@ public sealed class AdminController : Controller
     [HttpGet("/yonetim/giris")]
     public IActionResult Login()
     {
-        if (User.Identity?.IsAuthenticated == true)
+        if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
             return RedirectToAction(nameof(Dashboard));
         return View();
     }
@@ -73,7 +73,7 @@ public sealed class AdminController : Controller
         return RedirectToAction(nameof(Login));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [HttpGet("/Admin/Panel")]
     [HttpGet("/yonetim/panel")]
@@ -84,7 +84,7 @@ public sealed class AdminController : Controller
         return View(dashboard);
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     [HttpGet("/Admin/Ogrenci/{studentId:int}")]
     public IActionResult StudentDetail(int studentId)
@@ -94,21 +94,23 @@ public sealed class AdminController : Controller
         return View(detail);
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [HttpGet("/Admin/ExportExcel")]
-    public IActionResult ExportExcel()
+    public IActionResult ExportExcel([FromQuery] int anon = 0)
     {
+        bool anonymize = anon == 1;
         var dashboard = _researchService.BuildResearchDashboard();
-        byte[] bytes = _excelService.ExportResearchWorkbook(dashboard);
+        byte[] bytes = _excelService.ExportResearchWorkbook(dashboard, anonymize);
         string stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmm");
-        _logger.LogInformation("Admin {Admin} exported research Excel workbook ({StudentCount} students)", User.Identity?.Name, dashboard.Students.Count);
+        string prefix = anonymize ? "puskul-istatistik-anonim" : "puskul-istatistik";
+        _logger.LogInformation("Admin {Admin} exported research Excel workbook (anonymized={Anonymized}, {StudentCount} students)", User.Identity?.Name, anonymize, dashboard.Students.Count);
         return File(
             bytes,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            $"puskul-istatistik-{stamp}.xlsx");
+            $"{prefix}-{stamp}.xlsx");
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [HttpPost("/Admin/Ogrenci/{studentId:int}/Sifirla")]
     public IActionResult ResetStudentProgress(int studentId)
     {
@@ -120,7 +122,7 @@ public sealed class AdminController : Controller
         return RedirectToAction(nameof(Dashboard));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [HttpPost("/Admin/Ogrenci/{studentId:int}/Sil")]
     public IActionResult DeleteStudent(int studentId)
     {

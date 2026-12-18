@@ -31,6 +31,7 @@
 
     function canRunLoveWebGL() {
         if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+        if (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData === true) return false;
         if (!window.location || !window.location.origin || window.location.origin === 'null') return false;
         if (typeof window.WebGLRenderingContext === 'undefined') return false;
         try {

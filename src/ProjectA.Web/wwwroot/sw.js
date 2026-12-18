@@ -1,7 +1,16 @@
-const CACHE_VERSION = 'puskul-python-pwa-v28';
+const CACHE_VERSION = 'puskul-python-pwa-v31';
 const OFFLINE_URL = '/offline.html';
 
 const NO_CACHE_PREFIXES = ['/health', '/admin', '/katil', '/akademi', '/academy', '/api/'];
+
+const LAZY_LOVE_ASSETS = new Set([
+    '/love/stage.html',
+    '/love/stage-boot.js',
+    '/love/game.js',
+    '/love/game.data',
+    '/love/love.js',
+    '/love/love.wasm'
+]);
 
 const PRECACHE_ASSETS = [
     '/',
@@ -21,12 +30,6 @@ const PRECACHE_ASSETS = [
     '/js/python-academy/levels-ch1.js',
     '/js/python-academy/love-stage-bridge.js',
     '/js/python-academy/path-fork-engine.js',
-    '/love/stage.html',
-    '/love/stage-boot.js',
-    '/love/game.js',
-    '/love/game.data',
-    '/love/love.js',
-    '/love/love.wasm',
     '/js/python-academy/python-parsons-editor.js',
     '/js/python-academy/python-code-glossary.js',
     '/js/python-academy/python-slot-editor.js',
@@ -91,6 +94,22 @@ self.addEventListener('fetch', (event) => {
                     if (cached) return cached;
                     return caches.match(OFFLINE_URL);
                 })
+        );
+        return;
+    }
+
+    if (LAZY_LOVE_ASSETS.has(lowerPath) || lowerPath.startsWith('/love/')) {
+        event.respondWith(
+            caches.match(request).then((cachedResponse) => {
+                if (cachedResponse) return cachedResponse;
+                return fetch(request).then((networkResponse) => {
+                    if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+                        const copy = networkResponse.clone();
+                        caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+                    }
+                    return networkResponse;
+                });
+            })
         );
         return;
     }

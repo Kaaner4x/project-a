@@ -148,11 +148,7 @@ class ProgressManager {
     }
 
     static getChapterRange(chapterId) {
-        if (chapterId === 1) return { startId: 1, endId: 10 };
-        if (chapterId === 2) return { startId: 11, endId: 22 };
-        if (chapterId === 3) return { startId: 23, endId: 30 };
-        if (chapterId === 4) return { startId: 31, endId: 38 };
-        return { startId: 1, endId: 38 };
+        return { startId: 1, endId: 10 };
     }
 
     /**

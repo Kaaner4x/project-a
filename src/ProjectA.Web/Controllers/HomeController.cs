@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Mvc;
 using ProjectA.Web.Models;
 using ProjectA.Services.Abstractions;
@@ -27,6 +29,29 @@ public class HomeController : Controller
     public IActionResult Privacy()
     {
         return View();
+    }
+
+    [HttpGet("/sitemap.xml")]
+    [ResponseCache(Duration = 3600)]
+    public IActionResult Sitemap()
+    {
+        string baseUrl = $"{Request.Scheme}://{Request.Host}";
+        XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+        var urls = new List<XElement>
+        {
+            new(ns + "url", new XElement(ns + "loc", $"{baseUrl}/")),
+            new(ns + "url", new XElement(ns + "loc", $"{baseUrl}/Katil")),
+            new(ns + "url", new XElement(ns + "loc", $"{baseUrl}/Akademi")),
+            new(ns + "url", new XElement(ns + "loc", $"{baseUrl}/Home/Privacy"))
+        };
+
+        foreach (var task in _curriculumService.GetAllTasks())
+        {
+            urls.Add(new XElement(ns + "url", new XElement(ns + "loc", $"{baseUrl}/Akademi/Gorev/{task.Slug}")));
+        }
+
+        var doc = new XDocument(new XDeclaration("1.0", "utf-8", null), new XElement(ns + "urlset", urls));
+        return Content(doc.ToString(), "application/xml", Encoding.UTF8);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

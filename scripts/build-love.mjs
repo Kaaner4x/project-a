@@ -192,9 +192,12 @@ function main() {
     fs.writeFileSync(LOVE_ARCHIVE, zipBuf);
     console.log(`[love-build] Packaged ${files.length} files -> ${path.relative(ROOT, LOVE_ARCHIVE)} (${zipBuf.length} bytes)`);
 
-    // 3. Preserve stage-boot.js before rebuilding WebAssembly bundle
+    // 3. Read canonical stage-boot.js template before rebuilding WebAssembly bundle
+    const stageBootTemplate = path.join(ROOT, 'scripts', 'love-stage-boot.js');
     const stageBootPath = path.join(WEB_LOVE_DIR, 'stage-boot.js');
-    const stageBootContent = fs.existsSync(stageBootPath) ? fs.readFileSync(stageBootPath, 'utf8') : null;
+    const stageBootContent = fs.existsSync(stageBootTemplate)
+        ? fs.readFileSync(stageBootTemplate, 'utf8')
+        : (fs.existsSync(stageBootPath) ? fs.readFileSync(stageBootPath, 'utf8') : null);
 
     fs.rmSync(WEB_LOVE_DIR, { recursive: true, force: true });
     fs.mkdirSync(WEB_LOVE_DIR, { recursive: true });

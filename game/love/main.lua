@@ -14,6 +14,8 @@ local bridge = nil
 local particles = nil
 local renderer = nil
 local standaloneTaskId = 1
+local bridgePollElapsed = 0
+local BRIDGE_POLL_INTERVAL = 0.05
 
 local function hasArg(args, flag)
     if type(args) ~= "table" then
@@ -59,14 +61,18 @@ function love.update(dt)
     end
     local safeDt = math.min(dt, 0.05)
 
-    local incoming = bridge:poll()
-    if incoming then
-        local isInstant = (incoming.event == "load" or incoming.event == "reset")
-        if isInstant then
-            particles:clear()
+    bridgePollElapsed = bridgePollElapsed + safeDt
+    if bridgePollElapsed >= BRIDGE_POLL_INTERVAL then
+        bridgePollElapsed = 0
+        local incoming = bridge:poll()
+        if incoming then
+            local isInstant = (incoming.event == "load" or incoming.event == "reset")
+            if isInstant then
+                particles:clear()
+            end
+            state:applyBridgeSnapshot(incoming)
+            renderer:syncActorTarget(state, isInstant, particles)
         end
-        state:applyBridgeSnapshot(incoming)
-        renderer:syncActorTarget(state, isInstant, particles)
     end
 
     renderer:update(safeDt, state)

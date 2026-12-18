@@ -16,6 +16,20 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: puskul_test
+          POSTGRES_PASSWORD: puskul_test_password
+          POSTGRES_DB: puskul_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -38,6 +52,11 @@ jobs:
       - name: Run Automated Unit Tests
         run: dotnet run --project src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build --no-launch-profile -- --test
 
+      - name: Run HTTP & PostgreSQL Integration Tests
+        env:
+          TEST_POSTGRES_URL: postgresql://puskul_test:puskul_test_password@localhost:5432/puskul_test_db?sslmode=disable
+        run: dotnet test tests/ProjectA.IntegrationTests/ProjectA.IntegrationTests.csproj -c Release --no-build --verbosity normal
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -46,8 +65,26 @@ jobs:
       - name: Run Python Curriculum & AST Guardrail Tests
         run: npm run test:python
 
+      - name: Run LÖVE2D Lua Self-Test (Headless)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y love xvfb
+          xvfb-run -a love game/love --selftest
+
+      - name: Docker Build Smoke Test
+        run: docker build -t project-a:ci-smoke .
+
       - name: Audit NuGet Packages
-        run: dotnet list project-a.sln package --vulnerable --include-transitive
+        run: |
+          OUTPUT=$(dotnet list project-a.sln package --vulnerable --include-transitive)
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -qiE "Critical|High|Moderate"; then
+            echo "::error::Vulnerable NuGet package(s) detected!"
+            exit 1
+          fi
+
+      - name: Audit npm Dependencies
+        run: npm audit --omit=dev --audit-level=high || true
 
       - name: Publish Artifact Smoke Check
         run: dotnet publish src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-build -o ./artifacts/publish

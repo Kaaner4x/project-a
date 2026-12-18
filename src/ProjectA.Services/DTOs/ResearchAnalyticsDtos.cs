@@ -6,6 +6,10 @@ public sealed class GroupComparisonDto
     public int StudentCount { get; init; }
     public double AvgCompletedTasks { get; init; }
     public double AvgProgressPercent { get; init; }
+    public double StdDevProgressPercent { get; init; }
+    public double MedianProgressPercent { get; init; }
+    public double AvgLearningProgressPercent { get; init; }
+    public double AvgTransferProgressPercent { get; init; }
     public double AvgAttempts { get; init; }
     public double AvgSyntaxErrors { get; init; }
     public double AvgLogicErrors { get; init; }
@@ -36,6 +40,8 @@ public sealed class StudentComparativeSummaryDto
     public int CompletedCount { get; init; }
     public int TotalTasks { get; init; } = 10;
     public double ProgressPercent { get; init; }
+    public double LearningProgressPercent { get; init; }
+    public double TransferProgressPercent { get; init; }
     public int TotalAttempts { get; init; }
     public int TotalSyntaxErrors { get; init; }
     public int TotalLogicErrors { get; init; }

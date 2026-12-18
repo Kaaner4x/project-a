@@ -1,13 +1,19 @@
+using System.IO.Compression;
+using System.Net;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using ProjectA.Data.Postgres;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Data.Repositories.InMemory;
@@ -26,7 +32,29 @@ if (args.Contains("--test"))
     return;
 }
 
-DotEnvLoader.LoadIfPresent();
+if (args.Contains("--healthcheck"))
+{
+    var hcPort = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+    using var hcClient = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+    try
+    {
+        using var resp = await hcClient.GetAsync($"http://127.0.0.1:{hcPort}/health/live");
+        Environment.ExitCode = resp.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch
+    {
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
+var bootEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+    ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+    ?? "Development";
+if (string.Equals(bootEnv, "Development", StringComparison.OrdinalIgnoreCase))
+{
+    DotEnvLoader.LoadIfPresent();
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,13 +71,13 @@ builder.WebHost.ConfigureKestrel(options =>
 
 builder.Services.AddSingleton<IPythonTaskRepository, InMemoryPythonTaskRepository>();
 
-string? postgresUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
+string? postgresUrl = builder.Configuration["DATABASE_URL"]
     ?? builder.Configuration.GetConnectionString("Postgres");
 bool usePostgres = !string.IsNullOrWhiteSpace(postgresUrl);
 
 if (usePostgres)
 {
-    builder.Services.AddSingleton<IPostgresConnectionFactory>(_ => new PostgresConnectionFactory(postgresUrl!));
+    builder.Services.AddSingleton<IPostgresConnectionFactory>(_ => new PostgresConnectionFactory(postgresUrl!, builder.Environment.IsProduction()));
     builder.Services.AddSingleton<ITeacherRepository, PostgresTeacherRepository>();
     builder.Services.AddSingleton<IClassroomRepository, PostgresClassroomRepository>();
     builder.Services.AddSingleton<IStudentRepository, PostgresStudentRepository>();
@@ -57,8 +85,11 @@ if (usePostgres)
 }
 else
 {
-    var dbPath = Environment.GetEnvironmentVariable("PUSKUL_DB_PATH")
-        ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
+    var dbPath = builder.Configuration["PUSKUL_DB_PATH"];
+    if (string.IsNullOrWhiteSpace(dbPath))
+    {
+        dbPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "puskul.db");
+    }
     builder.Services.AddSingleton<ISqliteConnectionFactory>(_ => new SqliteConnectionFactory(dbPath));
     builder.Services.AddSingleton<ITeacherRepository, SqliteTeacherRepository>();
     builder.Services.AddSingleton<IClassroomRepository, SqliteClassroomRepository>();
@@ -66,7 +97,7 @@ else
     builder.Services.AddSingleton<IStudentProgressRepository, SqliteStudentProgressRepository>();
 }
 
-builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<IEmailSender>(_ => new SmtpEmailSender(isProduction: builder.Environment.IsProduction()));
 builder.Services.AddSingleton<ICurriculumService, CurriculumService>();
 builder.Services.AddSingleton<ITeacherAuthService, TeacherAuthService>();
 builder.Services.AddSingleton<IClassroomService, ClassroomService>();
@@ -75,13 +106,30 @@ builder.Services.AddSingleton<IClassroomAnalyticsService, ClassroomAnalyticsServ
 builder.Services.AddSingleton<IResearchAnalyticsService, ResearchAnalyticsService>();
 builder.Services.AddSingleton<IExcelExportService, ExcelExportService>();
 builder.Services.AddSingleton<IReportExportService, ReportExportService>();
+builder.Services.AddSingleton<IStudentCookieAccessor, StudentCookieAccessor>();
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(15));
 
-var keysPath = Environment.GetEnvironmentVariable("PUSKUL_KEYS_PATH")
-    ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
-Directory.CreateDirectory(keysPath);
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("PuskulPythonAkademi");
+
+if (usePostgres)
+{
+    builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
+        new ConfigureOptions<KeyManagementOptions>(options =>
+        {
+            options.XmlRepository = new PostgresXmlRepository(sp.GetRequiredService<IPostgresConnectionFactory>());
+        }));
+}
+else
+{
+    var keysPath = builder.Configuration["PUSKUL_KEYS_PATH"];
+    if (string.IsNullOrWhiteSpace(keysPath))
+    {
+        keysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys");
+    }
+    Directory.CreateDirectory(keysPath);
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -176,12 +224,49 @@ builder.Services.AddHsts(options =>
     options.Preload = true;
 });
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+    [
+        "application/wasm",
+        "application/octet-stream",
+        "image/svg+xml"
+    ]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+
+    string? trustedProxies = builder.Configuration["TRUSTED_PROXIES"];
+    bool isRenderHosted = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("RENDER"));
+
+    if (string.Equals(trustedProxies, "*", StringComparison.Ordinal) || isRenderHosted)
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+    else if (!string.IsNullOrWhiteSpace(trustedProxies))
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        foreach (string entry in trustedProxies.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (IPAddress.TryParse(entry, out var ip))
+            {
+                options.KnownProxies.Add(ip);
+            }
+        }
+    }
+    else
+    {
+        options.ForwardedHeaders = ForwardedHeaders.None;
+    }
 });
 
 var healthChecks = builder.Services.AddHealthChecks()
@@ -195,21 +280,7 @@ var app = builder.Build();
 
 {
     var authSeed = app.Services.GetRequiredService<ITeacherAuthService>();
-    string adminUser = Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin";
-    string adminEmail = adminUser.Contains('@') ? adminUser : $"{adminUser}@puskul.local";
-    string? configuredAdminPass = Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
-    if (string.IsNullOrWhiteSpace(configuredAdminPass) && !app.Environment.IsDevelopment())
-    {
-        app.Logger.LogWarning("ADMIN_PASSWORD environment variable is not set; using prototype default admin password. Set ADMIN_PASSWORD before production deployment.");
-    }
-    string adminPass = string.IsNullOrWhiteSpace(configuredAdminPass) ? "PuskulAdmin123" : configuredAdminPass;
-    authSeed.EnsureVerifiedTeacher(
-        "Admin",
-        adminEmail,
-        adminPass,
-        requireLoginCode: false,
-        role: "Admin",
-        syncPasswordAndRole: true);
+    AdminBootstrapHelper.EnsureAdminAccount(authSeed, app.Configuration, app.Environment, app.Logger);
 }
 
 app.UseForwardedHeaders();
@@ -226,15 +297,26 @@ if (string.IsNullOrWhiteSpace(portEnv))
 }
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseResponseCompression();
 
-var staticContentTypes = new FileExtensionContentTypeProvider();
-staticContentTypes.Mappings[".wasm"] = "application/wasm";
-staticContentTypes.Mappings[".data"] = "application/octet-stream";
-staticContentTypes.Mappings[".love"] = "application/zip";
-app.UseStaticFiles(new StaticFileOptions
+var loveRoot = Path.Combine(app.Environment.WebRootPath, "love");
+if (Directory.Exists(loveRoot))
 {
-    ContentTypeProvider = staticContentTypes
-});
+    var loveContentTypes = new FileExtensionContentTypeProvider();
+    loveContentTypes.Mappings[".wasm"] = "application/wasm";
+    loveContentTypes.Mappings[".data"] = "application/octet-stream";
+    loveContentTypes.Mappings[".love"] = "application/zip";
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(loveRoot),
+        RequestPath = "/love",
+        ContentTypeProvider = loveContentTypes,
+        OnPrepareResponse = ctx =>
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=604800";
+        }
+    });
+}
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

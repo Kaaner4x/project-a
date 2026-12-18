@@ -97,6 +97,7 @@ public sealed class PostgresStudentProgressRepository : IStudentProgressReposito
                 TimeSpentSeconds = StudentTaskStats.TimeSpentSeconds + EXCLUDED.TimeSpentSeconds,
                 CompletedAtUtc = COALESCE(StudentTaskStats.CompletedAtUtc, EXCLUDED.CompletedAtUtc),
                 UpdatedAtUtc = EXCLUDED.UpdatedAtUtc;
+            UPDATE Students SET LastActiveAtUtc = @now WHERE Id = @sid;
             """;
         cmd.Parameters.AddWithValue("@sid", studentId);
         cmd.Parameters.AddWithValue("@tid", taskId);

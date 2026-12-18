@@ -221,23 +221,101 @@
                 this._syncNextNav = syncNext;
             }
 
-            document.addEventListener('keydown', (e) => {
+            this._onKeyDown = (e) => {
+                const modal = document.getElementById('celebrationModal');
+                const isModalOpen = modal && modal.style.display === 'flex';
+                if (isModalOpen) {
+                    if (e.key === 'Escape') {
+                        modal.style.display = 'none';
+                        return;
+                    }
+                    if (e.key === 'Tab') {
+                        const focusables = modal.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+                        if (focusables.length > 0) {
+                            const first = focusables[0];
+                            const last = focusables[focusables.length - 1];
+                            if (e.shiftKey && document.activeElement === first) {
+                                e.preventDefault();
+                                last.focus();
+                            } else if (!e.shiftKey && document.activeElement === last) {
+                                e.preventDefault();
+                                first.focus();
+                            }
+                        }
+                        return;
+                    }
+                }
                 if (e.key === 'Escape' && this.workspaceRoot?.classList.contains('is-drawer-open')) {
                     this._setDrawerOpen(false);
+                    return;
                 }
-            });
+                if (!isModalOpen && this.mode === 'predict' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                    const key = (e.key || '').toUpperCase();
+                    const doors = (this.world && Array.isArray(this.world.doors)) ? this.world.doors : [];
+                    if (doors.length > 0) {
+                        const numIdx = /^[1-6]$/.test(key) ? parseInt(key, 10) - 1 : -1;
+                        const matchDoor = numIdx >= 0 ? doors[numIdx] : doors.find((d) => d.id.toUpperCase() === key);
+                        if (matchDoor && typeof this.world.selectPrediction === 'function') {
+                            e.preventDefault();
+                            this.world.selectPrediction(matchDoor.id);
+                            return;
+                        }
+                    } else if (this.world && Array.isArray(this.world.branches)) {
+                        const arrowMap = { ARROWLEFT: 'left', ARROWUP: 'straight', ARROWRIGHT: 'right', '1': 'left', '2': 'straight', '3': 'right' };
+                        const mapped = arrowMap[key];
+                        if (mapped && this.world.branches.includes(mapped) && typeof this.world.selectPrediction === 'function') {
+                            e.preventDefault();
+                            this.world.selectPrediction(mapped);
+                            return;
+                        }
+                    }
+                    if (e.key === 'Enter' && tag !== 'button' && tag !== 'a' && this.runBtn && !this.runBtn.disabled) {
+                        if (typeof this.world?.getPrediction === 'function' && this.world.getPrediction()) {
+                            e.preventDefault();
+                            this.runProgram();
+                        }
+                    }
+                }
+            };
+            document.addEventListener('keydown', this._onKeyDown);
 
-            window.addEventListener('pagehide', () => this.destroy());
+            this._onViewportResize = () => {
+                if (typeof window !== 'undefined' && window.innerWidth > 991.98 && this.workspaceRoot?.classList.contains('is-drawer-open')) {
+                    this._setDrawerOpen(false);
+                }
+            };
+            this._onPageHide = () => this.destroy();
+            this._onRuntimeError = () => {
+                this._setRunningUI(false);
+                this._updateStatus('Beklenmeyen bir tarayıcı hatası oluştu. Sayfayı yenileyip tekrar deneyebilirsin.', 'error');
+            };
+            window.addEventListener('resize', this._onViewportResize);
+            window.addEventListener('pagehide', this._onPageHide);
+            window.addEventListener('error', this._onRuntimeError);
         }
 
         _setDrawerOpen(open) {
             if (!this.workspaceRoot) return;
-            this.workspaceRoot.classList.toggle('is-drawer-open', open);
+            const isMobileDrawer = typeof window !== 'undefined' && window.innerWidth <= 991.98;
+            const shouldLockStage = open && isMobileDrawer;
+            this.workspaceRoot.classList.toggle('is-drawer-open', shouldLockStage);
             if (this.editorDrawer) {
-                this.editorDrawer.classList.toggle('is-open', open);
+                this.editorDrawer.classList.toggle('is-open', shouldLockStage);
             }
             if (this.openDrawerBtn) {
-                this.openDrawerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                this.openDrawerBtn.setAttribute('aria-expanded', shouldLockStage ? 'true' : 'false');
+            }
+            const stagePanel = this.workspaceRoot.querySelector('.py-stage-panel');
+            if (stagePanel) {
+                if (shouldLockStage) {
+                    stagePanel.setAttribute('aria-hidden', 'true');
+                    stagePanel.inert = true;
+                } else {
+                    stagePanel.removeAttribute('aria-hidden');
+                    stagePanel.inert = false;
+                }
             }
         }
 
@@ -497,7 +575,9 @@
             }
 
             if (effectiveStatus !== 'won') {
-                const msg = FAILURE_MESSAGES[result.reason] || 'Henüz olmadı, tekrar dene!';
+                const msg = result.reason === 'wrongPrediction'
+                    ? this._buildWrongPredictionFeedback()
+                    : (FAILURE_MESSAGES[result.reason] || 'Henüz olmadı, tekrar dene!');
                 this._updateStatus(msg, 'error');
                 if (window.RhythmMixer) window.RhythmMixer.playErrorSoft();
                 if (window.StudentTelemetry) window.StudentTelemetry.sendEvent(this.taskId, 'logic_error', elapsedSec);
@@ -505,11 +585,33 @@
                 return;
             }
 
-            if (window.StudentTelemetry) window.StudentTelemetry.sendEvent(this.taskId, 'complete', elapsedSec);
-            this._triggerComplete();
+            const telemetryPromise = window.StudentTelemetry
+                ? window.StudentTelemetry.sendEvent(this.taskId, 'complete', elapsedSec)
+                : Promise.resolve(null);
+            await this._triggerComplete(telemetryPromise);
         }
 
-        _triggerComplete() {
+        _buildWrongPredictionFeedback() {
+            const stage = this.stages[this.stageIndex];
+            const doors = stage?.variant?.doors;
+            const predicted = this.world?.predictedBranch;
+            const expected = stage?.expectedBranch;
+            if (Array.isArray(doors) && doors.length > 0 && predicted && expected) {
+                const predDoor = doors.find((d) => d.id === predicted);
+                const expDoor = doors.find((d) => d.id === expected);
+                if (predDoor && expDoor) {
+                    if (predDoor.step !== expDoor.step && predDoor.side === expDoor.side) {
+                        return 'Yönün doğru ama adım sayısı farklı! for döngüsünün kaç kez tekrar ettiğini tekrar say.';
+                    }
+                    if (predDoor.step === expDoor.step && predDoor.side !== expDoor.side) {
+                        return 'Adım sayın doğru ama yön farklı! if / elif / else koşulunun sonucunu tekrar kontrol et.';
+                    }
+                }
+            }
+            return FAILURE_MESSAGES.wrongPrediction;
+        }
+
+        async _triggerComplete(telemetryPromise = null) {
             if (this.isCompleted) return;
             this.isCompleted = true;
 
@@ -517,14 +619,27 @@
                 this.world.notifyWin();
             }
             if (window.AcademyProgress) window.AcademyProgress.completeTask(this.taskId);
+
+            const pending = [];
+            if (telemetryPromise) pending.push(telemetryPromise);
             if (typeof fetch === 'function') {
-                fetch('/api/academy/complete', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ taskId: this.taskId })
-                }).catch(() => {});
+                pending.push(
+                    fetch('/api/academy/complete', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ taskId: this.taskId })
+                    }).catch(() => null)
+                );
             }
+
+            if (pending.length > 0) {
+                await Promise.race([
+                    Promise.allSettled(pending),
+                    new Promise((resolve) => setTimeout(resolve, 2500))
+                ]);
+            }
+
             if (typeof this._syncNextNav === 'function') this._syncNextNav();
             if (window.RhythmMixer && typeof window.RhythmMixer.playSuccess === 'function') {
                 window.RhythmMixer.playSuccess();
@@ -534,9 +649,14 @@
 
             const desc = document.getElementById('celebrationDesc');
             if (desc) {
-                desc.textContent = this.taskId === 10
-                    ? 'Tebrikler! 10 bölümlük Python öğrenme ve transfer sınavını başarıyla tamamladın!'
-                    : 'Süpersin! Kodun hatasız çalıştı, bir sonraki bölüme geçebilirsin!';
+                if (this.taskId === 10) {
+                    const completedCount = window.AcademyProgress
+                        ? window.AcademyProgress.getProgress().completed.length
+                        : 10;
+                    desc.textContent = `🏆 Final Karnesi: ${completedCount} / 10 görev tamamlandı! Öğrenme (Görev 1–8) ve Transfer Sınavını (Görev 9–10) başarıyla bitirdin!`;
+                } else {
+                    desc.textContent = 'Süpersin! Kodun hatasız çalıştı, bir sonraki bölüme geçebilirsin!';
+                }
             }
 
             const modal = document.getElementById('celebrationModal');
@@ -558,6 +678,22 @@
             if (typeof this._stageTransitionResolve === 'function') {
                 this._stageTransitionResolve(true);
                 this._stageTransitionResolve = null;
+            }
+            if (this._onKeyDown && typeof document !== 'undefined') {
+                document.removeEventListener('keydown', this._onKeyDown);
+                this._onKeyDown = null;
+            }
+            if (this._onViewportResize && typeof window !== 'undefined') {
+                window.removeEventListener('resize', this._onViewportResize);
+                this._onViewportResize = null;
+            }
+            if (this._onPageHide && typeof window !== 'undefined') {
+                window.removeEventListener('pagehide', this._onPageHide);
+                this._onPageHide = null;
+            }
+            if (this._onRuntimeError && typeof window !== 'undefined') {
+                window.removeEventListener('error', this._onRuntimeError);
+                this._onRuntimeError = null;
             }
             if (this.runner) this.runner.stop();
             if (this.world && typeof this.world.destroy === 'function') this.world.destroy();

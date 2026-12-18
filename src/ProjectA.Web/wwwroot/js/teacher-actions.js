@@ -28,5 +28,37 @@
                 }
             });
         });
+
+        const searchInput = document.getElementById('studentSearchInput');
+        const gradeFilter = document.getElementById('studentGradeFilter');
+        const fieldFilter = document.getElementById('studentFieldFilter');
+        const visibleCountEl = document.getElementById('studentVisibleCount');
+        const studentRows = Array.from(document.querySelectorAll('tr[data-student-row]'));
+
+        if (studentRows.length > 0 && (searchInput || gradeFilter || fieldFilter)) {
+            const applyFilters = () => {
+                const q = (searchInput ? searchInput.value : '').trim().toLocaleLowerCase('tr-TR');
+                const g = gradeFilter ? gradeFilter.value : '';
+                const f = fieldFilter ? fieldFilter.value : '';
+                let visible = 0;
+
+                studentRows.forEach((row) => {
+                    const name = row.getAttribute('data-student-name') || '';
+                    const grade = row.getAttribute('data-student-grade') || '';
+                    const field = row.getAttribute('data-student-field') || '';
+                    const matches = (!q || name.includes(q)) && (!g || grade === g) && (!f || field === f);
+                    row.classList.toggle('d-none', !matches);
+                    if (matches) visible++;
+                });
+
+                if (visibleCountEl) {
+                    visibleCountEl.textContent = String(visible);
+                }
+            };
+
+            if (searchInput) searchInput.addEventListener('input', applyFilters);
+            if (gradeFilter) gradeFilter.addEventListener('change', applyFilters);
+            if (fieldFilter) fieldFilter.addEventListener('change', applyFilters);
+        }
     });
 })();

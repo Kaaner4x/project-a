@@ -18,7 +18,7 @@
                 mascot: '/img/firca-yuz.svg',
                 title: 'Koşul Doğruysa Çalışır 🧩',
                 text: 'if 5 > 2: koşulu DOĞRU (True) olduğu için içindeki sola_git() komutu çalışır! Aşağıdaki yön butonlarından ya da doğrudan sahnedeki yoldan tahminini seçebilirsin.',
-                target: '#pyMiniSceneArea .py-pathfork-actions',
+                target: '#pyMiniSceneArea .py-pathfork-branches',
                 mobileDrawer: false
             },
             {
@@ -34,7 +34,7 @@
                 mascot: '/img/firca-fikir.svg',
                 title: 'Şimdi Sıra Sende! 🚀',
                 text: 'Sahneyi senin için sıfırladım! Şimdi doğru yolu kendin seçip 🔮 Kontrol Et butonuna basarak sınava başla!',
-                target: '#pyMiniSceneArea .py-pathfork-actions',
+                target: '#pyMiniSceneArea .py-pathfork-branches',
                 mobileDrawer: false,
                 resetForStudent: true
             }

@@ -9,15 +9,21 @@ namespace ProjectA.Services.Implementations;
 
 public sealed class ExcelExportService : IExcelExportService
 {
-    public byte[] ExportResearchWorkbook(ResearchDashboardDto dashboard)
+    public byte[] ExportResearchWorkbook(ResearchDashboardDto dashboard, bool anonymize = false)
     {
+        var anonMap = anonymize
+            ? dashboard.Students
+                .Select((s, idx) => (s.StudentId, Alias: $"Katılımcı #{idx + 1:D3}"))
+                .ToDictionary(x => x.StudentId, x => x.Alias)
+            : null;
+
         var sheets = new List<(string Name, List<object?[]> Rows)>
         {
-            ("Ogrenci_Kiyaslama", BuildStudentComparisonRows(dashboard)),
+            ("Ogrenci_Kiyaslama", BuildStudentComparisonRows(dashboard, anonMap)),
             ("Sinif_Gruplari", BuildGroupRows("Sınıf Grubu", dashboard.GradeGroups, dashboard.Overall)),
             ("Alan_Gruplari", BuildGroupRows("Alan Grubu", dashboard.FieldGroups, dashboard.Overall)),
             ("Gorev_Analizi", BuildTaskMetricRows(dashboard)),
-            ("Gorev_Detaylari", BuildGranularTaskRows(dashboard))
+            ("Gorev_Detaylari", BuildGranularTaskRows(dashboard, anonMap))
         };
 
         using var ms = new MemoryStream();
@@ -38,7 +44,7 @@ public sealed class ExcelExportService : IExcelExportService
         return ms.ToArray();
     }
 
-    private static List<object?[]> BuildStudentComparisonRows(ResearchDashboardDto d)
+    private static List<object?[]> BuildStudentComparisonRows(ResearchDashboardDto d, Dictionary<int, string>? anonMap)
     {
         var rows = new List<object?[]>
         {
@@ -46,6 +52,7 @@ public sealed class ExcelExportService : IExcelExportService
             {
                 "Öğrenci ID", "Ad Soyad", "Sınıf", "Alan",
                 "Tamamlanan", "Toplam Görev", "Başarı %",
+                "Öğrenme (G1-8) %", "Transfer (G9-10) %",
                 "Kendi Sınıf Ort %", "Sınıf Farkı %",
                 "Genel Ort %", "Genel Farkı %",
                 "Alan Ort %",
@@ -55,10 +62,12 @@ public sealed class ExcelExportService : IExcelExportService
 
         foreach (var s in d.Students)
         {
+            string displayName = anonMap != null && anonMap.TryGetValue(s.StudentId, out var alias) ? alias : s.FullName;
             rows.Add(new object?[]
             {
-                s.StudentId, s.FullName, s.GradeSection, s.FieldArea,
+                s.StudentId, displayName, s.GradeSection, s.FieldArea,
                 s.CompletedCount, s.TotalTasks, s.ProgressPercent,
+                s.LearningProgressPercent, s.TransferProgressPercent,
                 s.GradeGroupAvgPercent, s.DeltaVsGradePercent,
                 s.OverallAvgPercent, s.DeltaVsOverallPercent,
                 s.FieldGroupAvgPercent,
@@ -76,6 +85,7 @@ public sealed class ExcelExportService : IExcelExportService
             new object?[]
             {
                 headerTitle, "Öğrenci Sayısı", "Ort. Tamamlanan", "Ort. Başarı %",
+                "SD (Başarı %)", "Medyan (Başarı %)", "Öğrenme (G1-8) %", "Transfer (G9-10) %",
                 "Ort. Deneme", "Ort. Sözdizimi Hatası", "Ort. Mantık Hatası", "Ort. İpucu", "Ort. Süre (sn)"
             }
         };
@@ -85,6 +95,7 @@ public sealed class ExcelExportService : IExcelExportService
             rows.Add(new object?[]
             {
                 g.GroupName, g.StudentCount, g.AvgCompletedTasks, g.AvgProgressPercent,
+                g.StdDevProgressPercent, g.MedianProgressPercent, g.AvgLearningProgressPercent, g.AvgTransferProgressPercent,
                 g.AvgAttempts, g.AvgSyntaxErrors, g.AvgLogicErrors, g.AvgHints, g.AvgTimeSeconds
             });
         }
@@ -92,6 +103,7 @@ public sealed class ExcelExportService : IExcelExportService
         rows.Add(new object?[]
         {
             overall.GroupName, overall.StudentCount, overall.AvgCompletedTasks, overall.AvgProgressPercent,
+            overall.StdDevProgressPercent, overall.MedianProgressPercent, overall.AvgLearningProgressPercent, overall.AvgTransferProgressPercent,
             overall.AvgAttempts, overall.AvgSyntaxErrors, overall.AvgLogicErrors, overall.AvgHints, overall.AvgTimeSeconds
         });
 
@@ -120,7 +132,7 @@ public sealed class ExcelExportService : IExcelExportService
         return rows;
     }
 
-    private static List<object?[]> BuildGranularTaskRows(ResearchDashboardDto d)
+    private static List<object?[]> BuildGranularTaskRows(ResearchDashboardDto d, Dictionary<int, string>? anonMap)
     {
         var rows = new List<object?[]>
         {
@@ -135,11 +147,12 @@ public sealed class ExcelExportService : IExcelExportService
         foreach (var st in d.Students)
         {
             if (!d.StudentTaskRows.TryGetValue(st.StudentId, out var taskRows)) continue;
+            string displayName = anonMap != null && anonMap.TryGetValue(st.StudentId, out var alias) ? alias : st.FullName;
             foreach (var tr in taskRows)
             {
                 rows.Add(new object?[]
                 {
-                    st.StudentId, st.FullName, st.GradeSection, st.FieldArea,
+                    st.StudentId, displayName, st.GradeSection, st.FieldArea,
                     tr.TaskId, tr.Title, tr.IsCompleted ? 1 : 0, tr.AttemptCount,
                     tr.SyntaxErrorCount, tr.LogicErrorCount, tr.HintCount, tr.TimeSpentSeconds,
                     tr.GradeAvgAttempts, tr.OverallAvgAttempts, tr.GradeAvgTimeSeconds, tr.OverallAvgTimeSeconds

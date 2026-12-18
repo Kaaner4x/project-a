@@ -1,3 +1,4 @@
+using System.Globalization;
 using ProjectA.Data.Repositories.Abstractions;
 using ProjectA.Domain.Entities;
 using ProjectA.Services.Abstractions;
@@ -7,6 +8,8 @@ namespace ProjectA.Services.Implementations;
 
 public sealed class ResearchAnalyticsService : IResearchAnalyticsService
 {
+    private static readonly StringComparer TurkishIgnoreCase = StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+
     private static readonly string[] OrderedGrades = ["5. Sınıf", "6. Sınıf", "7. Sınıf", "8. Sınıf"];
     private static readonly string[] OrderedFields =
     [
@@ -50,14 +53,20 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
             statsByStudent.TryGetValue(st.Id, out var taskMap);
             taskMap ??= new Dictionary<int, StudentTaskStat>();
 
-            int completed = 0, attempts = 0, synErr = 0, logErr = 0, hints = 0, timeSec = 0;
+            int completed = 0, learningCompleted = 0, transferCompleted = 0;
+            int attempts = 0, synErr = 0, logErr = 0, hints = 0, timeSec = 0;
             var statusMap = new Dictionary<int, string>(totalTasks);
 
             foreach (var task in allTasks)
             {
                 if (taskMap.TryGetValue(task.Id, out var stat))
                 {
-                    if (stat.IsCompleted) completed++;
+                    if (stat.IsCompleted)
+                    {
+                        completed++;
+                        if (task.Id <= 8) learningCompleted++;
+                        else transferCompleted++;
+                    }
                     attempts += stat.AttemptCount;
                     synErr += stat.SyntaxErrorCount;
                     logErr += stat.LogicErrorCount;
@@ -72,11 +81,16 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
                 }
             }
 
+            int learningTotal = Math.Max(1, allTasks.Count(t => t.Id <= 8));
+            int transferTotal = Math.Max(1, allTasks.Count(t => t.Id > 8));
+
             rawSummaries.Add(new RawStudentMetrics
             {
                 Student = st,
                 Completed = completed,
                 ProgressPercent = Math.Round(completed * 100.0 / totalTasks, 1),
+                LearningProgressPercent = Math.Round(learningCompleted * 100.0 / learningTotal, 1),
+                TransferProgressPercent = Math.Round(transferCompleted * 100.0 / transferTotal, 1),
                 Attempts = attempts,
                 SyntaxErrors = synErr,
                 LogicErrors = logErr,
@@ -92,24 +106,24 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
 
         var allGradeNames = OrderedGrades
             .Concat(rawSummaries.Select(r => r.Student.GradeSection).Where(g => !string.IsNullOrWhiteSpace(g)))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(TurkishIgnoreCase)
             .ToList();
 
         var allFieldNames = OrderedFields
             .Concat(rawSummaries.Select(r => r.Student.FieldArea).Where(f => !string.IsNullOrWhiteSpace(f)))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(TurkishIgnoreCase)
             .ToList();
 
         var gradeGroups = allGradeNames
-            .Select(g => AggregateGroup(g, rawSummaries.Where(r => string.Equals(r.Student.GradeSection, g, StringComparison.OrdinalIgnoreCase)).ToList()))
+            .Select(g => AggregateGroup(g, rawSummaries.Where(r => TurkishIgnoreCase.Equals(r.Student.GradeSection, g)).ToList()))
             .ToList();
 
         var fieldGroups = allFieldNames
-            .Select(f => AggregateGroup(f, rawSummaries.Where(r => string.Equals(r.Student.FieldArea, f, StringComparison.OrdinalIgnoreCase)).ToList()))
+            .Select(f => AggregateGroup(f, rawSummaries.Where(r => TurkishIgnoreCase.Equals(r.Student.FieldArea, f)).ToList()))
             .ToList();
 
-        var gradeLookup = gradeGroups.ToDictionary(g => g.GroupName, StringComparer.OrdinalIgnoreCase);
-        var fieldLookup = fieldGroups.ToDictionary(f => f.GroupName, StringComparer.OrdinalIgnoreCase);
+        var gradeLookup = gradeGroups.ToDictionary(g => g.GroupName, TurkishIgnoreCase);
+        var fieldLookup = fieldGroups.ToDictionary(f => f.GroupName, TurkishIgnoreCase);
 
         var taskMetrics = new List<ResearchTaskMetricDto>(allTasks.Count);
         var overallTaskAvgAttempts = new Dictionary<int, double>();
@@ -150,7 +164,7 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
             foreach (var g in allGradeNames)
             {
                 var gTouched = rawSummaries
-                    .Where(r => string.Equals(r.Student.GradeSection, g, StringComparison.OrdinalIgnoreCase))
+                    .Where(r => TurkishIgnoreCase.Equals(r.Student.GradeSection, g))
                     .Select(r => r.TaskMap.TryGetValue(task.Id, out var s) ? s : null)
                     .Where(s => s != null)
                     .ToList();
@@ -178,6 +192,8 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
                 CompletedCount = r.Completed,
                 TotalTasks = totalTasks,
                 ProgressPercent = r.ProgressPercent,
+                LearningProgressPercent = r.LearningProgressPercent,
+                TransferProgressPercent = r.TransferProgressPercent,
                 TotalAttempts = r.Attempts,
                 TotalSyntaxErrors = r.SyntaxErrors,
                 TotalLogicErrors = r.LogicErrors,
@@ -240,9 +256,9 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
         var summary = dash.Students.FirstOrDefault(s => s.StudentId == studentId);
         if (summary == null) return null;
 
-        var gradeGroup = dash.GradeGroups.FirstOrDefault(g => string.Equals(g.GroupName, summary.GradeSection, StringComparison.OrdinalIgnoreCase))
+        var gradeGroup = dash.GradeGroups.FirstOrDefault(g => TurkishIgnoreCase.Equals(g.GroupName, summary.GradeSection))
             ?? new GroupComparisonDto { GroupName = summary.GradeSection };
-        var fieldGroup = dash.FieldGroups.FirstOrDefault(f => string.Equals(f.GroupName, summary.FieldArea, StringComparison.OrdinalIgnoreCase))
+        var fieldGroup = dash.FieldGroups.FirstOrDefault(f => TurkishIgnoreCase.Equals(f.GroupName, summary.FieldArea))
             ?? new GroupComparisonDto { GroupName = summary.FieldArea };
         var tasks = dash.StudentTaskRows.TryGetValue(studentId, out var rows)
             ? rows
@@ -278,12 +294,26 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
         if (items.Count == 0)
             return new GroupComparisonDto { GroupName = name };
 
+        var progresses = items.Select(x => x.ProgressPercent).OrderBy(v => v).ToList();
+        double mean = progresses.Average();
+        double variance = progresses.Count > 1
+            ? progresses.Sum(v => Math.Pow(v - mean, 2)) / (progresses.Count - 1)
+            : 0.0;
+        double stdDev = Math.Sqrt(variance);
+        double median = progresses.Count % 2 == 1
+            ? progresses[progresses.Count / 2]
+            : (progresses[progresses.Count / 2 - 1] + progresses[progresses.Count / 2]) / 2.0;
+
         return new GroupComparisonDto
         {
             GroupName = name,
             StudentCount = items.Count,
             AvgCompletedTasks = Math.Round(items.Average(x => x.Completed), 2),
-            AvgProgressPercent = Math.Round(items.Average(x => x.ProgressPercent), 1),
+            AvgProgressPercent = Math.Round(mean, 1),
+            StdDevProgressPercent = Math.Round(stdDev, 1),
+            MedianProgressPercent = Math.Round(median, 1),
+            AvgLearningProgressPercent = Math.Round(items.Average(x => x.LearningProgressPercent), 1),
+            AvgTransferProgressPercent = Math.Round(items.Average(x => x.TransferProgressPercent), 1),
             AvgAttempts = Math.Round(items.Average(x => x.Attempts), 1),
             AvgSyntaxErrors = Math.Round(items.Average(x => x.SyntaxErrors), 1),
             AvgLogicErrors = Math.Round(items.Average(x => x.LogicErrors), 1),
@@ -305,6 +335,8 @@ public sealed class ResearchAnalyticsService : IResearchAnalyticsService
         public Student Student { get; init; } = new();
         public int Completed { get; init; }
         public double ProgressPercent { get; init; }
+        public double LearningProgressPercent { get; init; }
+        public double TransferProgressPercent { get; init; }
         public int Attempts { get; init; }
         public int SyntaxErrors { get; init; }
         public int LogicErrors { get; init; }

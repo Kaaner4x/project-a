@@ -974,10 +974,10 @@ footer {
     display: none;
   }
   .task-header-btn {
-    min-width: 38px;
-    min-height: 38px;
-    padding: 0 0.45rem;
-    font-size: 0.82rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    font-size: 0.85rem;
   }
   .task-mission-pill {
     font-size: 0.8rem;
@@ -1007,6 +1007,94 @@ footer {
 
 .pwa-install-btn:hover {
   background: #582D84;
+}
+
+.pwa-update-banner {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 1090;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  background: #241A32;
+  color: #FFFFFF;
+  border: 2px solid #9333EA;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(36, 26, 50, 0.28);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.pwa-update-reload-btn {
+  border: none;
+  background: #10B981;
+  color: #FFFFFF;
+  font-weight: 800;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.classroom-announcement-bar {
+  background: #FFFFFF;
+  border: 2px solid #6A3A9A;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 #4E2776;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: #241A32;
+}
+
+.classroom-announcement-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.classroom-pill-primary {
+  text-decoration: none;
+  background: #6A3A9A;
+  color: #FFFFFF;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.classroom-pill-progress {
+  background: #F4F2F8;
+  color: #241A32;
+  border: 1px solid #B8B0C8;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.classroom-pill-target {
+  background: #F4F2F8;
+  color: #6A3A9A;
+  border: 1px solid #6A3A9A;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
+.classroom-banner-close {
+  border: none;
+  background: transparent;
+  font-weight: 800;
+  color: #6A5A7A;
+  cursor: pointer;
+  padding: 0 4px;
 }
 
 .pwa-install-btn:active {

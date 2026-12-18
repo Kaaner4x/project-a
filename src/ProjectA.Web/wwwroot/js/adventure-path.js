@@ -50,17 +50,31 @@ class AdventurePathUI {
             });
         }
 
-        window.addEventListener('resize', () => {
+        this._onResize = () => {
             clearTimeout(this.resizeTimer);
             this.resizeTimer = setTimeout(() => {
                 this.goToChapter(this.currentSlideIndex, false);
                 this.renderAllChapterRoads();
                 this.updateNavigationState();
             }, 120);
-        });
+        };
+        window.addEventListener('resize', this._onResize);
 
         if (this.isAcademy) {
-            window.addEventListener('puskul:student-state-synced', () => {
+            this._onStudentSynced = (ev) => {
+                const detail = ev && ev.detail ? ev.detail : null;
+                if (detail && Array.isArray(detail.completedTaskIds) && this.root) {
+                    const completedSet = new Set(detail.completedTaskIds.map((id) => parseInt(id, 10)).filter((n) => !Number.isNaN(n)));
+                    const total = parseInt(detail.totalTasks, 10) || this.nodes.length || 10;
+                    let computedMax = total;
+                    for (let id = 1; id <= total; id++) {
+                        if (!completedSet.has(id)) {
+                            computedMax = id;
+                            break;
+                        }
+                    }
+                    this.root.setAttribute('data-server-max-unlocked', String(computedMax));
+                }
                 const syncedActiveNode = this.applyNodeStates();
                 this.updateChapterGates();
                 if (!this.userNavigated && syncedActiveNode) {
@@ -68,8 +82,12 @@ class AdventurePathUI {
                 }
                 this.scheduleRoadRender();
                 this.updateNavigationState();
-            });
+            };
+            window.addEventListener('puskul:student-state-synced', this._onStudentSynced);
         }
+
+        this._onPageHide = () => this.destroy();
+        window.addEventListener('pagehide', this._onPageHide);
     }
 
     setupRoadResizeObserver() {
@@ -571,11 +589,17 @@ class AdventurePathUI {
         };
 
         closeBtn.addEventListener('click', closeModal);
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.style.display === 'flex') {
-                closeModal();
+        this._onCheerKeyDown = (e) => {
+            if (modal.style.display === 'flex') {
+                if (e.key === 'Escape') {
+                    closeModal();
+                } else if (e.key === 'Tab') {
+                    e.preventDefault();
+                    closeBtn.focus();
+                }
             }
-        });
+        };
+        document.addEventListener('keydown', this._onCheerKeyDown);
 
         const store = this.progressStore;
         if (!store) return;
@@ -624,6 +648,41 @@ class AdventurePathUI {
 
         if (window.RhythmMixer) {
             window.RhythmMixer.playNote('Re', 0.15, 'sawtooth', 0.15);
+        }
+    }
+
+    destroy() {
+        if (this.resizeTimer) {
+            clearTimeout(this.resizeTimer);
+            this.resizeTimer = null;
+        }
+        if (this.programmaticScrollTimer) {
+            clearTimeout(this.programmaticScrollTimer);
+            this.programmaticScrollTimer = null;
+        }
+        if (this.roadRafId) {
+            cancelAnimationFrame(this.roadRafId);
+            this.roadRafId = null;
+        }
+        if (this.roadObserver) {
+            this.roadObserver.disconnect();
+            this.roadObserver = null;
+        }
+        if (this._onResize) {
+            window.removeEventListener('resize', this._onResize);
+            this._onResize = null;
+        }
+        if (this._onStudentSynced) {
+            window.removeEventListener('puskul:student-state-synced', this._onStudentSynced);
+            this._onStudentSynced = null;
+        }
+        if (this._onPageHide) {
+            window.removeEventListener('pagehide', this._onPageHide);
+            this._onPageHide = null;
+        }
+        if (this._onCheerKeyDown) {
+            document.removeEventListener('keydown', this._onCheerKeyDown);
+            this._onCheerKeyDown = null;
         }
     }
 }

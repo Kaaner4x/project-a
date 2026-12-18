@@ -281,8 +281,12 @@ public static class LmsTests
             var namedJoin = studentService.StartResearchSession("Ece Kaya", "6. Sınıf", "Genel Yetenek + Müzik");
             assert(namedJoin.Success && namedJoin.Data != null && namedJoin.Data.FullName == "Ece Kaya" && namedJoin.Data.FieldArea == "Genel Yetenek + Müzik", "Research: Named student joins with BİLSEM area");
 
-            var customJoin = studentService.StartResearchSession("Mert Demir", "__other__", "__other__", "9", "Robotik");
-            assert(customJoin.Success && customJoin.Data != null && customJoin.Data.GradeSection == "9. Sınıf" && customJoin.Data.FieldArea == "Robotik", "Research: Student can enter custom grade and custom field cleanly");
+            var customJoin = studentService.StartResearchSession("Mert Demir", "__other__", "__other__", "  9.sınıf ", "  Robotik  ");
+            assert(customJoin.Success && customJoin.Data != null && customJoin.Data.GradeSection == "9. Sınıf" && customJoin.Data.FieldArea == "Robotik", "Research: Student can enter custom grade and custom field cleanly (normalized)");
+
+            var turkishUpperJoin = studentService.StartResearchSession("İrem Yılmaz", "__other__", "__other__", "  9.SINIF ", "  MÜZİK  ");
+            assert(turkishUpperJoin.Success && turkishUpperJoin.Data != null && turkishUpperJoin.Data.GradeSection == "9. Sınıf" && turkishUpperJoin.Data.FieldArea == "Müzik", "Research P2: Turkish uppercase custom grade/field (9.SINIF / MÜZİK) normalizes to canonical labels");
+            researchService.DeleteStudent(turkishUpperJoin.Data!.StudentId);
 
             studentService.RecordTelemetry(namedJoin.Data!.StudentId, new TelemetryEventDto { TaskId = 1, EventType = "complete", ElapsedSeconds = 25 });
             studentService.RecordTelemetry(namedJoin.Data.StudentId, new TelemetryEventDto { TaskId = 2, EventType = "complete", ElapsedSeconds = 40 });
@@ -291,12 +295,57 @@ public static class LmsTests
             var dash = researchService.BuildResearchDashboard();
             assert(dash.TotalTasks == 10 && dash.Overall.StudentCount == 3, "Research: Dashboard aggregates all students across grades");
             assert(dash.GradeGroups.Count == 5 && dash.FieldGroups.Count == 6 && dash.TaskMetrics.Count == 10, "Research: Standard + custom grade/field groups and 10-task comparisons computed");
+            assert(dash.Overall.MedianProgressPercent == 10.0 && dash.Overall.StdDevProgressPercent > 0 && dash.Overall.AvgLearningProgressPercent > 0,
+                "Research P2: Dashboard computes SD, Median, Learning (G1-8), and Transfer (G9-10) statistics");
 
             var eceDetail = researchService.BuildStudentComparativeDetail(namedJoin.Data.StudentId);
-            assert(eceDetail != null && eceDetail.Summary.CompletedCount == 2 && eceDetail.GradeGroup.StudentCount == 2 && eceDetail.OverallGroup.StudentCount == 3 && eceDetail.Tasks.Count == 10, "Research: 3-way student comparative detail (self vs grade vs overall) is accurate");
+            assert(eceDetail != null && eceDetail.Summary.CompletedCount == 2 && eceDetail.Summary.LearningProgressPercent == 25.0 && eceDetail.GradeGroup.StudentCount == 2 && eceDetail.OverallGroup.StudentCount == 3 && eceDetail.Tasks.Count == 10, "Research: 3-way student comparative detail (self vs grade vs overall) is accurate");
 
             byte[] xlsxBytes = excelService.ExportResearchWorkbook(dash);
             assert(xlsxBytes.Length > 500 && xlsxBytes[0] == (byte)'P' && xlsxBytes[1] == (byte)'K', "Research: Excel export produces valid OpenXML .xlsx ZIP workbook");
+            using (var msFull = new MemoryStream(xlsxBytes))
+            using (var zipFull = new System.IO.Compression.ZipArchive(msFull, System.IO.Compression.ZipArchiveMode.Read))
+            {
+                bool all5Sheets = Enumerable.Range(1, 5).All(i => zipFull.GetEntry($"xl/worksheets/sheet{i}.xml") != null);
+                assert(all5Sheets, "Research P2: Excel workbook contains all 5 worksheets (sheet1..sheet5)");
+            }
+
+            byte[] anonXlsx = excelService.ExportResearchWorkbook(dash, anonymize: true);
+            using (var msAnon = new MemoryStream(anonXlsx))
+            using (var zipAnon = new System.IO.Compression.ZipArchive(msAnon, System.IO.Compression.ZipArchiveMode.Read))
+            {
+                using var r1 = new StreamReader(zipAnon.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+                string anonSheet1 = r1.ReadToEnd();
+                using var r5 = new StreamReader(zipAnon.GetEntry("xl/worksheets/sheet5.xml")!.Open());
+                string anonSheet5 = r5.ReadToEnd();
+                assert(anonSheet1.Contains("Katılımcı #001", StringComparison.Ordinal) && !anonSheet1.Contains("Ece Kaya", StringComparison.Ordinal)
+                    && anonSheet5.Contains("Katılımcı #001", StringComparison.Ordinal) && !anonSheet5.Contains("Ece Kaya", StringComparison.Ordinal),
+                    "KVKK P2: Anonymous Excel export masks student real names with Katılımcı #001 across sheet1 and sheet5");
+            }
+
+            // 9b. OTP 5-attempt lockout on VerifyEmail, ConfirmEmailChange, CompletePasswordReset
+            var otpReg = authService.RegisterAsync("OTP Test", "otp-lock@puskul.edu.tr", "Sifre123").GetAwaiter().GetResult();
+            assert(otpReg.Success && otpReg.Data != null, "Security P2: OTP lockout test teacher registered");
+            string validVerifyCode = otpReg.Data!.DevVerificationCode!;
+            string wrongVerifyCode = validVerifyCode == "000001" ? "000002" : "000001";
+            for (int i = 0; i < 5; i++) authService.VerifyEmail("otp-lock@puskul.edu.tr", wrongVerifyCode);
+            assert(!authService.VerifyEmail("otp-lock@puskul.edu.tr", validVerifyCode).Success, "Security P2: 5 wrong VerifyEmail attempts invalidate the OTP code");
+
+            var resendVerify = authService.ResendVerificationCodeAsync("otp-lock@puskul.edu.tr").GetAwaiter().GetResult();
+            assert(authService.VerifyEmail("otp-lock@puskul.edu.tr", resendVerify.Data!.DevVerificationCode!).Success, "Security P2: Resent VerifyEmail code succeeds after lockout");
+
+            var otpTeacher = teacherRepo.GetByEmail("otp-lock@puskul.edu.tr")!;
+            var emailChgReq = authService.RequestEmailChangeAsync(otpTeacher.Id, "Sifre123", "otp-lock-new@puskul.edu.tr").GetAwaiter().GetResult();
+            string validEmailChgCode = emailChgReq.Data!.DevVerificationCode!;
+            string wrongEmailChgCode = validEmailChgCode == "000001" ? "000002" : "000001";
+            for (int i = 0; i < 5; i++) authService.ConfirmEmailChange(otpTeacher.Id, wrongEmailChgCode);
+            assert(!authService.ConfirmEmailChange(otpTeacher.Id, validEmailChgCode).Success, "Security P2: 5 wrong ConfirmEmailChange attempts invalidate the OTP code");
+
+            var resetReqOtp = authService.RequestPasswordResetAsync("otp-lock@puskul.edu.tr").GetAwaiter().GetResult();
+            string validResetCode = resetReqOtp.Data!.DevVerificationCode!;
+            string wrongResetCode = validResetCode == "000001" ? "000002" : "000001";
+            for (int i = 0; i < 5; i++) authService.CompletePasswordReset("otp-lock@puskul.edu.tr", wrongResetCode, "YeniSifre99");
+            assert(!authService.CompletePasswordReset("otp-lock@puskul.edu.tr", validResetCode, "YeniSifre99").Success, "Security P2: 5 wrong CompletePasswordReset attempts invalidate the OTP code");
 
             var formulaDash = new ResearchDashboardDto
             {

@@ -12,11 +12,13 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
 {
     private const int SaltSize = 16;
     private const int KeySize = 32;
-    private const int Iterations = 100_000;
+    private const int Iterations = 600_000;
     private const int CodeIterations = 30_000;
     private const int MaxFailedLoginAttempts = 5;
     private const int MaxFailedCodeAttempts = 5;
+    private const int LockoutPurgeThreshold = 256;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan LockoutEntryTtl = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan LoginCodeLifetime = TimeSpan.FromMinutes(10);
 
@@ -24,10 +26,17 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
     {
         public int FailedCount;
         public DateTime? LockedUntilUtc;
+        public DateTime LastAttemptUtc = DateTime.UtcNow;
+    }
+
+    private sealed class CodeFailureTracker
+    {
+        public int Count;
+        public DateTime LastAttemptUtc = DateTime.UtcNow;
     }
 
     private readonly ConcurrentDictionary<string, AttemptTracker> _loginLockouts = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, int> _codeFailureCounts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, CodeFailureTracker> _codeFailureCounts = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly ITeacherRepository _teachers;
     private readonly IEmailSender _emailSender;
@@ -237,7 +246,18 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             return ServiceResult<Teacher>.Fail("Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyin.");
 
         if (!VerifySecret(code, teacher.VerificationCodeHash, "c1"))
+        {
+            int fails = IncrementCodeFailures($"verify:{email}");
+            if (fails >= MaxFailedCodeAttempts)
+            {
+                _teachers.SetVerificationCode(teacher.Id, string.Empty, DateTime.UtcNow.AddSeconds(-1));
+                ClearCodeFailures($"verify:{email}");
+                return ServiceResult<Teacher>.Fail("Çok fazla hatalı kod denemesi. Kod iptal edildi, lütfen yeni kod isteyin.");
+            }
             return ServiceResult<Teacher>.Fail("Doğrulama kodu hatalı. Lütfen kontrol edip tekrar deneyin.");
+        }
+
+        ClearCodeFailures($"verify:{email}");
 
         teacher = EnsureSecurityStamp(teacher);
         var now = DateTime.UtcNow;
@@ -369,7 +389,18 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             return ServiceResult<Teacher>.Fail("Doğrulama kodunun süresi dolmuş. Lütfen tekrar e-posta değişikliği başlatın.");
 
         if (!VerifySecret(code, teacher.PendingEmailCodeHash, "e1"))
+        {
+            int fails = IncrementCodeFailures($"email:{teacherId}");
+            if (fails >= MaxFailedCodeAttempts)
+            {
+                _teachers.ClearPendingEmail(teacherId);
+                ClearCodeFailures($"email:{teacherId}");
+                return ServiceResult<Teacher>.Fail("Çok fazla hatalı kod denemesi. E-posta değişikliği iptal edildi, lütfen yeniden başlatın.");
+            }
             return ServiceResult<Teacher>.Fail("Doğrulama kodu hatalı.");
+        }
+
+        ClearCodeFailures($"email:{teacherId}");
 
         var existing = _teachers.GetByEmail(teacher.PendingEmail);
         if (existing != null && existing.Id != teacherId)
@@ -458,7 +489,18 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             return ServiceResult<bool>.Fail("Şifre sıfırlama kodunun süresi dolmuş. Lütfen yeni kod isteyin.");
 
         if (!VerifySecret(code, teacher.ResetCodeHash, "r1"))
+        {
+            int fails = IncrementCodeFailures($"reset:{email}");
+            if (fails >= MaxFailedCodeAttempts)
+            {
+                _teachers.SetResetCode(teacher.Id, string.Empty, DateTime.UtcNow.AddSeconds(-1));
+                ClearCodeFailures($"reset:{email}");
+                return ServiceResult<bool>.Fail("Çok fazla hatalı kod denemesi. Kod iptal edildi, lütfen yeni sıfırlama kodu isteyin.");
+            }
             return ServiceResult<bool>.Fail("Şifre sıfırlama kodu hatalı.");
+        }
+
+        ClearCodeFailures($"reset:{email}");
 
         string newHash = HashSecret(newPassword, Iterations, "v1");
         string newStamp = GenerateSecurityStamp();
@@ -499,6 +541,9 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             return existing;
         }
 
+        if (string.IsNullOrWhiteSpace(password))
+            throw new ArgumentException("Password cannot be empty when creating a verified account.", nameof(password));
+
         var teacher = new Teacher
         {
             FullName = fullName.Trim(),
@@ -518,32 +563,68 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
         remainingMinutes = 0;
         if (string.IsNullOrWhiteSpace(email)) return false;
         if (!_loginLockouts.TryGetValue(email, out var state)) return false;
+        bool shouldRemove = false;
         lock (state)
         {
-            if (state.LockedUntilUtc.HasValue && state.LockedUntilUtc.Value > DateTime.UtcNow)
+            DateTime now = DateTime.UtcNow;
+            if (state.LockedUntilUtc.HasValue && state.LockedUntilUtc.Value > now)
             {
-                remainingMinutes = Math.Max(1, (int)Math.Ceiling((state.LockedUntilUtc.Value - DateTime.UtcNow).TotalMinutes));
+                remainingMinutes = Math.Max(1, (int)Math.Ceiling((state.LockedUntilUtc.Value - now).TotalMinutes));
                 return true;
             }
-            if (state.LockedUntilUtc.HasValue)
+            if (state.LockedUntilUtc.HasValue || now - state.LastAttemptUtc > LockoutEntryTtl)
             {
                 state.FailedCount = 0;
                 state.LockedUntilUtc = null;
+                shouldRemove = true;
             }
-            return false;
         }
+        if (shouldRemove)
+        {
+            _loginLockouts.TryRemove(email, out _);
+        }
+        return false;
     }
 
     private void RecordFailedLogin(string email)
     {
         if (string.IsNullOrWhiteSpace(email)) return;
+        if (_loginLockouts.Count >= LockoutPurgeThreshold)
+        {
+            PurgeExpiredLockouts();
+        }
         var state = _loginLockouts.GetOrAdd(email, _ => new AttemptTracker());
         lock (state)
         {
+            DateTime now = DateTime.UtcNow;
+            if (now - state.LastAttemptUtc > LockoutEntryTtl)
+            {
+                state.FailedCount = 0;
+                state.LockedUntilUtc = null;
+            }
+            state.LastAttemptUtc = now;
             state.FailedCount++;
             if (state.FailedCount >= MaxFailedLoginAttempts)
             {
-                state.LockedUntilUtc = DateTime.UtcNow.Add(LockoutDuration);
+                state.LockedUntilUtc = now.Add(LockoutDuration);
+            }
+        }
+    }
+
+    private void PurgeExpiredLockouts()
+    {
+        DateTime now = DateTime.UtcNow;
+        foreach (var pair in _loginLockouts)
+        {
+            bool expired;
+            lock (pair.Value)
+            {
+                expired = (!pair.Value.LockedUntilUtc.HasValue || pair.Value.LockedUntilUtc.Value <= now)
+                          && (now - pair.Value.LastAttemptUtc > LockoutEntryTtl);
+            }
+            if (expired)
+            {
+                _loginLockouts.TryRemove(pair.Key, out _);
             }
         }
     }
@@ -554,8 +635,42 @@ public sealed partial class TeacherAuthService : ITeacherAuthService
             _loginLockouts.TryRemove(email, out _);
     }
 
-    private int IncrementCodeFailures(string key) =>
-        _codeFailureCounts.AddOrUpdate(key, 1, (_, current) => current + 1);
+    private int IncrementCodeFailures(string key)
+    {
+        if (_codeFailureCounts.Count >= LockoutPurgeThreshold)
+        {
+            PurgeExpiredCodeFailures();
+        }
+        var tracker = _codeFailureCounts.GetOrAdd(key, _ => new CodeFailureTracker());
+        lock (tracker)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (now - tracker.LastAttemptUtc > LockoutEntryTtl)
+            {
+                tracker.Count = 0;
+            }
+            tracker.LastAttemptUtc = now;
+            tracker.Count++;
+            return tracker.Count;
+        }
+    }
+
+    private void PurgeExpiredCodeFailures()
+    {
+        DateTime now = DateTime.UtcNow;
+        foreach (var pair in _codeFailureCounts)
+        {
+            bool expired;
+            lock (pair.Value)
+            {
+                expired = now - pair.Value.LastAttemptUtc > LockoutEntryTtl;
+            }
+            if (expired)
+            {
+                _codeFailureCounts.TryRemove(pair.Key, out _);
+            }
+        }
+    }
 
     private void ClearCodeFailures(string key) =>
         _codeFailureCounts.TryRemove(key, out _);

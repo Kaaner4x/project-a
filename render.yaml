@@ -13,6 +13,7 @@ services:
         sync: false
       - key: ADMIN_USERNAME
         sync: false
+      # Mandatory in Production (>= 8 chars, cannot be the dev fallback); startup fails closed if omitted.
       - key: ADMIN_PASSWORD
         sync: false
       - key: PUSKUL_KEYS_PATH

@@ -43,27 +43,26 @@
             slot.textContent = '';
             const bar = document.createElement('div');
             bar.className = 'classroom-announcement-bar';
-            bar.style.cssText = 'background:#FFFFFF;border:2px solid #6A3A9A;border-radius:6px;box-shadow:0 2px 0 #4E2776;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:0.84rem;color:#241A32;';
 
             const textWrap = document.createElement('div');
-            textWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+            textWrap.className = 'classroom-announcement-items';
 
             const classPill = document.createElement('a');
             classPill.href = '/Katil';
             classPill.title = 'Sınıf bilgileri';
-            classPill.style.cssText = 'text-decoration:none;background:#6A3A9A;color:#FFFFFF;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+            classPill.className = 'classroom-pill-primary';
             const totalTasks = data.totalTasks || 10;
             classPill.textContent = `🎒 ${data.fullName || 'Katılımcı'} (${data.gradeSection || ''})`;
             textWrap.appendChild(classPill);
 
             const progressPill = document.createElement('span');
-            progressPill.style.cssText = 'background:#F4F2F8;color:#241A32;border:1px solid #B8B0C8;font-weight:800;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+            progressPill.className = 'classroom-pill-progress';
             progressPill.textContent = `⭐ ${completedCount} / ${totalTasks}`;
             textWrap.appendChild(progressPill);
 
             if (hasTarget) {
                 const badge = document.createElement('span');
-                badge.style.cssText = 'background:#F4F2F8;color:#6A3A9A;border:1px solid #6A3A9A;font-weight:700;padding:2px 8px;border-radius:4px;font-size:0.78rem;';
+                badge.className = 'classroom-pill-target';
                 let targetLabel = `🎯 Görev ${data.targetStartTask}–${data.targetEndTask}`;
                 if (data.targetDueDateUtc) {
                     const d = new Date(data.targetDueDateUtc);
@@ -86,9 +85,9 @@
 
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
+            closeBtn.className = 'classroom-banner-close';
             closeBtn.textContent = '✕';
             closeBtn.setAttribute('aria-label', 'Ders özetini gizle');
-            closeBtn.style.cssText = 'border:none;background:transparent;font-weight:800;color:#6A5A7A;cursor:pointer;padding:0 4px;';
             closeBtn.addEventListener('click', () => slot.classList.add('d-none'));
 
             bar.appendChild(textWrap);
@@ -99,7 +98,7 @@
 
         sendEvent(taskId, eventType, elapsedSeconds = 0) {
             try {
-                fetch('/api/telemetry/event', {
+                return fetch('/api/telemetry/event', {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
@@ -108,9 +107,10 @@
                         eventType: String(eventType || 'attempt'),
                         elapsedSeconds: Math.max(0, Math.round(elapsedSeconds || 0))
                     })
-                }).catch(() => {});
+                }).catch(() => null);
             } catch {
                 // Non-blocking: offline or guest mode continues smoothly
+                return Promise.resolve(null);
             }
         }
     };

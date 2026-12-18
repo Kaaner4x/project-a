@@ -97,6 +97,7 @@ public sealed class SqliteStudentProgressRepository : IStudentProgressRepository
                 TimeSpentSeconds = StudentTaskStats.TimeSpentSeconds + excluded.TimeSpentSeconds,
                 CompletedAtUtc = COALESCE(StudentTaskStats.CompletedAtUtc, excluded.CompletedAtUtc),
                 UpdatedAtUtc = excluded.UpdatedAtUtc;
+            UPDATE Students SET LastActiveAtUtc = $now WHERE Id = $sid;
             """;
         cmd.Parameters.AddWithValue("$sid", studentId);
         cmd.Parameters.AddWithValue("$tid", taskId);

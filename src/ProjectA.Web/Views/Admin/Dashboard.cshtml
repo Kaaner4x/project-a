@@ -15,6 +15,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="/Admin/ExportExcel" class="btn btn-success fw-bold px-3">📥 Excel İndir (.xlsx)</a>
+            <a href="/Admin/ExportExcel?anon=1" class="btn btn-outline-success fw-bold px-3" title="Öğrenci adlarını Katılımcı #001 şeklinde anonimleştirir (KVKK)">🔒 Anonim Excel (.xlsx)</a>
             <form method="post" action="/Admin/Cikis" class="d-inline">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-outline-danger fw-bold px-3">Çıkış Yap</button>
@@ -82,9 +83,9 @@
                                 <th>Öğrenci</th>
                                 <th>Ort. Görev</th>
                                 <th>Başarı %</th>
-                                <th>Deneme</th>
+                                <th title="Standart Sapma / Medyan">SD / Med</th>
+                                <th title="Görev 1–8 Öğrenme / Görev 9–10 Transfer">Öğr / Trf</th>
                                 <th>Hata</th>
-                                <th>İpucu</th>
                                 <th>Süre</th>
                             </tr>
                         </thead>
@@ -96,9 +97,9 @@
                                     <td>@g.StudentCount</td>
                                     <td>@g.AvgCompletedTasks / @Model.TotalTasks</td>
                                     <td><span class="badge bg-primary">%@g.AvgProgressPercent</span></td>
-                                    <td>@g.AvgAttempts</td>
+                                    <td class="text-nowrap">@g.StdDevProgressPercent / %@g.MedianProgressPercent</td>
+                                    <td class="text-nowrap">%@g.AvgLearningProgressPercent / %@g.AvgTransferProgressPercent</td>
                                     <td>@Math.Round(g.AvgSyntaxErrors + g.AvgLogicErrors, 1)</td>
-                                    <td>@g.AvgHints</td>
                                     <td>@g.AvgTimeSeconds sn</td>
                                 </tr>
                             }
@@ -107,9 +108,9 @@
                                 <td>@Model.Overall.StudentCount</td>
                                 <td>@Model.Overall.AvgCompletedTasks / @Model.TotalTasks</td>
                                 <td>%@Model.Overall.AvgProgressPercent</td>
-                                <td>@Model.Overall.AvgAttempts</td>
+                                <td class="text-nowrap">@Model.Overall.StdDevProgressPercent / %@Model.Overall.MedianProgressPercent</td>
+                                <td class="text-nowrap">%@Model.Overall.AvgLearningProgressPercent / %@Model.Overall.AvgTransferProgressPercent</td>
                                 <td>@Math.Round(Model.Overall.AvgSyntaxErrors + Model.Overall.AvgLogicErrors, 1)</td>
-                                <td>@Model.Overall.AvgHints</td>
                                 <td>@Model.Overall.AvgTimeSeconds sn</td>
                             </tr>
                         </tbody>
@@ -129,9 +130,9 @@
                                 <th>Öğrenci</th>
                                 <th>Ort. Görev</th>
                                 <th>Başarı %</th>
-                                <th>Deneme</th>
+                                <th title="Standart Sapma / Medyan">SD / Med</th>
+                                <th title="Görev 1–8 Öğrenme / Görev 9–10 Transfer">Öğr / Trf</th>
                                 <th>Hata</th>
-                                <th>İpucu</th>
                                 <th>Süre</th>
                             </tr>
                         </thead>
@@ -143,9 +144,9 @@
                                     <td>@f.StudentCount</td>
                                     <td>@f.AvgCompletedTasks / @Model.TotalTasks</td>
                                     <td><span class="badge bg-success">%@f.AvgProgressPercent</span></td>
-                                    <td>@f.AvgAttempts</td>
+                                    <td class="text-nowrap">@f.StdDevProgressPercent / %@f.MedianProgressPercent</td>
+                                    <td class="text-nowrap">%@f.AvgLearningProgressPercent / %@f.AvgTransferProgressPercent</td>
                                     <td>@Math.Round(f.AvgSyntaxErrors + f.AvgLogicErrors, 1)</td>
-                                    <td>@f.AvgHints</td>
                                     <td>@f.AvgTimeSeconds sn</td>
                                 </tr>
                             }
@@ -202,7 +203,7 @@
 
     <div class="teacher-card p-4 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">👩‍🎓 Öğrenci Kıyaslama Tablosu (@Model.Students.Count)</h2>
+            <h2 class="h5 fw-bold mb-0">👩‍🎓 Öğrenci Kıyaslama Tablosu (<span id="studentVisibleCount">@Model.Students.Count</span> / @Model.Students.Count)</h2>
             <div class="small text-muted">
                 <span class="hm-legend-dot hm-done"></span>Tamamladı
                 <span class="hm-legend-dot hm-trying ms-2"></span>Deniyor
@@ -210,6 +211,32 @@
                 <span class="hm-legend-dot hm-none ms-2"></span>Başlamadı
             </div>
         </div>
+        @if (Model.Students.Any())
+        {
+            <div class="row g-2 mb-3" id="adminStudentFilterBar">
+                <div class="col-12 col-md-5">
+                    <input type="search" id="studentSearchInput" class="form-control form-control-sm" placeholder="Öğrenci adı ara..." aria-label="Öğrenci adı ara" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <select id="studentGradeFilter" class="form-select form-select-sm" aria-label="Sınıf filtresi">
+                        <option value="">Tüm Sınıflar</option>
+                        @foreach (var g in Model.GradeGroups.Where(x => x.StudentCount > 0))
+                        {
+                            <option value="@g.GroupName">@g.GroupName (@g.StudentCount)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-4">
+                    <select id="studentFieldFilter" class="form-select form-select-sm" aria-label="Alan filtresi">
+                        <option value="">Tüm Alanlar</option>
+                        @foreach (var f in Model.FieldGroups.Where(x => x.StudentCount > 0))
+                        {
+                            <option value="@f.GroupName">@f.GroupName (@f.StudentCount)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        }
         @if (!Model.Students.Any())
         {
             <div class="text-center text-muted py-4 small">
@@ -236,7 +263,7 @@
                     <tbody>
                         @foreach (var s in Model.Students)
                         {
-                            <tr>
+                            <tr data-student-row data-student-name="@s.FullName.ToLower(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))" data-student-grade="@s.GradeSection" data-student-field="@s.FieldArea">
                                 <td>
                                     <span class="live-dot @(s.IsOnlineNow ? "is-online" : "") me-1"></span>
                                     <a href="/Admin/Ogrenci/@s.StudentId" class="fw-bold text-decoration-none">@s.FullName</a>

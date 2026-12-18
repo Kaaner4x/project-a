@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using ProjectA.Data.Repositories.Abstractions;
@@ -9,6 +10,9 @@ namespace ProjectA.Services.Implementations;
 
 public sealed partial class StudentSessionService : IStudentSessionService
 {
+    private static readonly CultureInfo TurkishCulture = CultureInfo.GetCultureInfo("tr-TR");
+    private static readonly StringComparer TurkishIgnoreCaseComparer = StringComparer.Create(TurkishCulture, ignoreCase: true);
+
     public const string DefaultResearchJoinCode = "PSK-TEST";
     public static readonly string[] AllowedFieldAreas =
     [
@@ -195,6 +199,28 @@ public sealed partial class StudentSessionService : IStudentSessionService
         return BuildDto(student, classroom, completedIds, isReturning: true);
     }
 
+    public int GetMaxUnlockedTaskId(int studentId)
+    {
+        int total = GetTotalTaskCount();
+        var student = _students.GetById(studentId);
+        if (student == null) return 1;
+
+        var classroom = _classrooms.GetById(student.ClassroomId);
+        if (classroom == null || !classroom.IsActive) return 1;
+
+        var completedIds = _progress.GetByStudentId(studentId)
+            .Where(s => s.IsCompleted)
+            .Select(s => s.TaskId)
+            .ToHashSet();
+
+        for (int id = 1; id <= total; id++)
+        {
+            if (!completedIds.Contains(id))
+                return id;
+        }
+        return total;
+    }
+
     public bool IsTaskUnlockedForStudent(int studentId, int taskId)
     {
         if (taskId < 1 || taskId > GetTotalTaskCount()) return false;
@@ -246,7 +272,6 @@ public sealed partial class StudentSessionService : IStudentSessionService
             Math.Clamp(telemetry.ElapsedSeconds, 0, 1800),
             now);
 
-        _students.TouchLastActive(studentId, now);
         return true;
     }
 
@@ -312,38 +337,49 @@ public sealed partial class StudentSessionService : IStudentSessionService
         ShowLeaderboard = classroom.ShowLeaderboard
     };
 
+    private static string CollapseSpaces(string value) =>
+        MultiSpaceRegex().Replace((value ?? string.Empty).Trim(), " ");
+
     private static string? ResolveGradeSelection(string rawGrade, string customGrade)
     {
-        if (string.Equals(rawGrade, "__other__", StringComparison.OrdinalIgnoreCase))
+        string candidate = string.Equals(rawGrade, "__other__", StringComparison.OrdinalIgnoreCase)
+            ? CollapseSpaces(customGrade)
+            : CollapseSpaces(rawGrade);
+
+        if (string.IsNullOrWhiteSpace(candidate)) return null;
+
+        var compactGradeMatch = CompactGradeRegex().Match(candidate);
+        if (compactGradeMatch.Success &&
+            int.TryParse(compactGradeMatch.Groups[1].Value, out int matchedGrade) &&
+            matchedGrade >= 1 && matchedGrade <= 12)
         {
-            if (int.TryParse(customGrade, out int num) && num >= 1 && num <= 12)
-                return $"{num}. Sınıf";
-            return SafeLabelRegex().IsMatch(customGrade) ? customGrade : null;
+            return $"{matchedGrade}. Sınıf";
         }
 
-        var standard = NormalizeResearchGradeLevel(rawGrade);
+        var standard = NormalizeResearchGradeLevel(candidate);
         if (standard != null) return standard;
 
-        if (int.TryParse(rawGrade, out int directNum) && directNum >= 1 && directNum <= 12)
+        if (int.TryParse(candidate, out int directNum) && directNum >= 1 && directNum <= 12)
             return $"{directNum}. Sınıf";
 
-        return SafeLabelRegex().IsMatch(rawGrade) ? rawGrade : null;
+        return SafeLabelRegex().IsMatch(candidate) ? candidate : null;
     }
 
     private static string? ResolveFieldSelection(string rawField, string customField)
     {
-        if (string.Equals(rawField, "__other__", StringComparison.OrdinalIgnoreCase))
-        {
-            return SafeLabelRegex().IsMatch(customField) ? customField : null;
-        }
+        string candidate = string.Equals(rawField, "__other__", StringComparison.OrdinalIgnoreCase)
+            ? CollapseSpaces(customField)
+            : CollapseSpaces(rawField);
+
+        if (string.IsNullOrWhiteSpace(candidate)) return null;
 
         foreach (var allowed in AllowedFieldAreas)
         {
-            if (string.Equals(rawField, allowed, StringComparison.OrdinalIgnoreCase))
+            if (TurkishIgnoreCaseComparer.Equals(candidate, allowed))
                 return allowed;
         }
 
-        return SafeLabelRegex().IsMatch(rawField) ? rawField : null;
+        return SafeLabelRegex().IsMatch(candidate) ? candidate : null;
     }
 
     private static string? NormalizeResearchGradeLevel(string rawGrade)
@@ -385,4 +421,10 @@ public sealed partial class StudentSessionService : IStudentSessionService
 
     [GeneratedRegex(@"^[a-zA-Z0-9çğıöşüÇĞİÖŞÜ _.\-+/]{2,40}$", RegexOptions.CultureInvariant)]
     private static partial Regex SafeLabelRegex();
+
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex MultiSpaceRegex();
+
+    [GeneratedRegex(@"^(\d{1,2})\s*\.?\s*s[ıiİI]n[ıiİI]f$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CompactGradeRegex();
 }

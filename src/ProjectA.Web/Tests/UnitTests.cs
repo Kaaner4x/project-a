@@ -38,8 +38,22 @@ namespace ProjectA.Web.Tests
                 }
             }
 
+            void RunSection(string sectionName, Action body)
+            {
+                try
+                {
+                    body();
+                }
+                catch (Exception ex)
+                {
+                    Assert(false, $"Unhandled exception in {sectionName}: {ex.GetType().Name} - {ex.Message}");
+                }
+            }
+
             // Test 1: PythonTaskRepository integrity (10 challenging 5-8th grade tasks)
             var repo = new InMemoryPythonTaskRepository();
+            RunSection("RepositoryIntegrity", () =>
+            {
             var allTasks = repo.GetAllTasks();
             Assert(allTasks.Count == 10, "PythonTaskRepository contains exactly 10 tasks");
             Assert(repo.GetTotalTaskCount() == 10, "GetTotalTaskCount returns 10");
@@ -268,9 +282,10 @@ namespace ProjectA.Web.Tests
                 Assert(cssContent.Contains("position: fixed") && cssContent.Contains("inset: 0") && cssContent.Contains("z-index: 1000"), "celebration-overlay is fixed full-screen layer");
                 Assert(cssContent.Contains("100dvh"), "site.css supports 100dvh");
             }
+            });
 
             // Test 4: Multi-Layered Teacher & Classroom LMS End-to-End Tests
-            LmsTests.Run(Assert);
+            RunSection("LmsTests", () => LmsTests.Run(Assert));
 
             Console.WriteLine("========================================");
             Console.WriteLine($"TOTAL TESTS: {passed + failed} | PASSED: {passed} | FAILED: {failed}");

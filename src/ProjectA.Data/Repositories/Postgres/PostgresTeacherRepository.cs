@@ -122,7 +122,7 @@ public sealed class PostgresTeacherRepository : ITeacherRepository
             ("@e", expiresAtUtc.ToString("O", CultureInfo.InvariantCulture)), ("@id", teacherId));
 
     public void ConfirmPendingEmail(int teacherId, string newEmail, string newSecurityStamp) =>
-        Exec("UPDATE Teachers SET Email = @em, PendingEmail = NULL, PendingEmailCodeHash = NULL, PendingEmailExpiresAtUtc = NULL, SecurityStamp = @s WHERE Id = @id;",
+        Exec("UPDATE Teachers SET Email = @em, IsEmailVerified = 1, PendingEmail = NULL, PendingEmailCodeHash = NULL, PendingEmailExpiresAtUtc = NULL, SecurityStamp = @s WHERE Id = @id;",
             ("@em", newEmail.Trim().ToLowerInvariant()), ("@s", newSecurityStamp), ("@id", teacherId));
 
     public void ClearPendingEmail(int teacherId) =>
@@ -134,7 +134,7 @@ public sealed class PostgresTeacherRepository : ITeacherRepository
             ("@h", codeHash), ("@e", expiresAtUtc.ToString("O", CultureInfo.InvariantCulture)), ("@id", teacherId));
 
     public void CompletePasswordReset(int teacherId, string newPasswordHash, string newSecurityStamp) =>
-        Exec("UPDATE Teachers SET PasswordHash = @h, ResetCodeHash = NULL, ResetCodeExpiresAtUtc = NULL, SecurityStamp = @s WHERE Id = @id;",
+        Exec("UPDATE Teachers SET PasswordHash = @h, ResetCodeHash = NULL, ResetCodeExpiresAtUtc = NULL, LoginCodeHash = NULL, LoginCodeExpiresAtUtc = NULL, SecurityStamp = @s WHERE Id = @id;",
             ("@h", newPasswordHash), ("@s", newSecurityStamp), ("@id", teacherId));
 
     public bool Delete(int teacherId)

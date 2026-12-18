@@ -1,28 +1,24 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using ProjectA.Services.Abstractions;
+using ProjectA.Web.Configuration;
 
 namespace ProjectA.Web.Controllers;
 
 public class AcademyController : Controller
 {
-    private const string StudentCookieName = "puskul_student_session";
-    private const string GuestProgressCookieName = "puskul_academy_progress";
     private readonly ICurriculumService _curriculumService;
     private readonly IStudentSessionService? _studentService;
-    private readonly IDataProtector? _studentProtector;
-    private readonly IDataProtector? _progressProtector;
+    private readonly IStudentCookieAccessor? _cookieAccessor;
 
     public AcademyController(
         ICurriculumService curriculumService,
         IStudentSessionService? studentService = null,
-        IDataProtectionProvider? dataProtectionProvider = null)
+        IStudentCookieAccessor? cookieAccessor = null)
     {
         _curriculumService = curriculumService;
         _studentService = studentService;
-        _studentProtector = dataProtectionProvider?.CreateProtector("Puskul.StudentSession.v1");
-        _progressProtector = dataProtectionProvider?.CreateProtector("Puskul.AcademyProgress.v1");
+        _cookieAccessor = cookieAccessor;
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
@@ -42,6 +38,45 @@ public class AcademyController : Controller
     public IActionResult TaskRoot()
     {
         return RedirectToAction("Index");
+    }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [HttpGet("/Akademi/Sertifika")]
+    [HttpGet("/Academy/Certificate")]
+    public IActionResult Certificate()
+    {
+        int totalTasks = _curriculumService.GetTotalTaskCount();
+        bool isAdmin = User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+        bool hasCompletedAll = isAdmin;
+        string studentName = "Python Kaşifi";
+        string gradeSection = string.Empty;
+
+        int? activeStudentId = _cookieAccessor?.ReadSignedStudentId(Request);
+        if (activeStudentId.HasValue && _studentService != null)
+        {
+            var state = _studentService.GetStudentState(activeStudentId.Value);
+            if (state != null)
+            {
+                if (!string.IsNullOrWhiteSpace(state.FullName)) studentName = state.FullName;
+                gradeSection = state.GradeSection ?? string.Empty;
+                if (state.CompletedTaskIds.Count >= totalTasks) hasCompletedAll = true;
+            }
+        }
+        else if ((_cookieAccessor?.ReadSignedGuestMaxCompleted(Request) ?? 0) >= totalTasks)
+        {
+            hasCompletedAll = true;
+        }
+
+        if (!hasCompletedAll)
+        {
+            return RedirectToAction("Index");
+        }
+
+        ViewData["StudentName"] = studentName;
+        ViewData["GradeSection"] = gradeSection;
+        ViewData["TotalTaskCount"] = totalTasks;
+        ViewData["CompletedDate"] = DateTime.Now.ToString("dd.MM.yyyy");
+        return View();
     }
 
     [HttpGet("/Akademi/Gorev/{slug}")]
@@ -94,7 +129,7 @@ public class AcademyController : Controller
             return BadRequest(new { ok = false });
         }
 
-        int? activeStudentId = ReadSignedStudentId();
+        int? activeStudentId = _cookieAccessor?.ReadSignedStudentId(Request);
         if (activeStudentId.HasValue && _studentService != null)
         {
             if (!_studentService.IsTaskUnlockedForStudent(activeStudentId.Value, req.TaskId))
@@ -104,96 +139,46 @@ public class AcademyController : Controller
             return Ok(new { ok = true, maxUnlocked = Math.Min(totalTasks, req.TaskId + 1) });
         }
 
-        int currentMaxCompleted = ReadSignedGuestMaxCompleted();
+        int currentMaxCompleted = _cookieAccessor?.ReadSignedGuestMaxCompleted(Request) ?? 0;
         if (req.TaskId > currentMaxCompleted + 1)
         {
             return StatusCode(403, new { ok = false });
         }
 
         int updatedMax = Math.Max(currentMaxCompleted, req.TaskId);
-        WriteSignedGuestMaxCompleted(updatedMax);
+        if (_cookieAccessor != null && HttpContext != null)
+        {
+            _cookieAccessor.WriteSignedGuestMaxCompleted(HttpContext, updatedMax);
+        }
         return Ok(new { ok = true, maxUnlocked = Math.Min(totalTasks, updatedMax + 1) });
     }
 
     private bool IsTaskUnlockedForCurrentVisitor(int taskId)
     {
         if (taskId <= 1) return true;
-        if (User?.Identity?.IsAuthenticated == true) return true;
+        if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin")) return true;
 
-        int? activeStudentId = ReadSignedStudentId();
+        int? activeStudentId = _cookieAccessor?.ReadSignedStudentId(Request);
         if (activeStudentId.HasValue && _studentService != null)
         {
             return _studentService.IsTaskUnlockedForStudent(activeStudentId.Value, taskId);
         }
 
-        int guestMaxCompleted = ReadSignedGuestMaxCompleted();
+        int guestMaxCompleted = _cookieAccessor?.ReadSignedGuestMaxCompleted(Request) ?? 0;
         return taskId <= guestMaxCompleted + 1;
     }
 
     private int GetMaxUnlockedTaskIdForCurrentVisitor()
     {
         int total = _curriculumService.GetTotalTaskCount();
-        if (User?.Identity?.IsAuthenticated == true) return total;
+        if (User?.Identity?.IsAuthenticated == true && User.IsInRole("Admin")) return total;
 
-        int? activeStudentId = ReadSignedStudentId();
+        int? activeStudentId = _cookieAccessor?.ReadSignedStudentId(Request);
         if (activeStudentId.HasValue && _studentService != null)
         {
-            for (int id = 1; id <= total; id++)
-            {
-                if (!_studentService.IsTaskUnlockedForStudent(activeStudentId.Value, id))
-                {
-                    return Math.Max(1, id - 1);
-                }
-            }
-            return total;
+            return _studentService.GetMaxUnlockedTaskId(activeStudentId.Value);
         }
 
-        return Math.Min(total, ReadSignedGuestMaxCompleted() + 1);
-    }
-
-    private int? ReadSignedStudentId()
-    {
-        if (_studentProtector == null || Request?.Cookies == null) return null;
-        if (!Request.Cookies.TryGetValue(StudentCookieName, out var raw) || string.IsNullOrWhiteSpace(raw))
-            return null;
-        try
-        {
-            var plain = _studentProtector.Unprotect(raw);
-            return int.TryParse(plain, out var id) ? id : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private int ReadSignedGuestMaxCompleted()
-    {
-        if (_progressProtector == null || Request?.Cookies == null) return 0;
-        if (!Request.Cookies.TryGetValue(GuestProgressCookieName, out var raw) || string.IsNullOrWhiteSpace(raw))
-            return 0;
-        try
-        {
-            var plain = _progressProtector.Unprotect(raw);
-            return int.TryParse(plain, out var maxId) && maxId >= 0 ? maxId : 0;
-        }
-        catch
-        {
-            return 0;
-        }
-    }
-
-    private void WriteSignedGuestMaxCompleted(int maxCompleted)
-    {
-        if (_progressProtector == null || Response?.Cookies == null) return;
-        string signed = _progressProtector.Protect(maxCompleted.ToString());
-        Response.Cookies.Append(GuestProgressCookieName, signed, new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            Secure = Request?.IsHttps == true,
-            IsEssential = true,
-            Expires = DateTimeOffset.UtcNow.AddDays(30)
-        });
+        return Math.Min(total, (_cookieAccessor?.ReadSignedGuestMaxCompleted(Request) ?? 0) + 1);
     }
 }

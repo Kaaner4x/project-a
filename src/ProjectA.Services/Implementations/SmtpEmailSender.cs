@@ -21,6 +21,7 @@ public sealed class SmtpEmailSender : IEmailSender
     private readonly string _pass;
     private readonly string _from;
     private readonly bool _enableSsl;
+    private readonly bool? _isProductionOverride;
 
     public SmtpEmailSender(
         string? host = null,
@@ -32,8 +33,10 @@ public sealed class SmtpEmailSender : IEmailSender
         string? brevoApiKey = null,
         string? resendApiKey = null,
         string? webhookUrl = null,
-        string? webhookSecret = null)
+        string? webhookSecret = null,
+        bool? isProduction = null)
     {
+        _isProductionOverride = isProduction;
         _webhookUrl = (webhookUrl ?? Environment.GetEnvironmentVariable("EMAIL_WEBHOOK_URL") ?? string.Empty).Trim();
         _webhookSecret = (webhookSecret ?? Environment.GetEnvironmentVariable("EMAIL_WEBHOOK_SECRET") ?? string.Empty).Trim();
         _brevoApiKey = (brevoApiKey ?? Environment.GetEnvironmentVariable("BREVO_API_KEY") ?? string.Empty).Trim();
@@ -103,11 +106,17 @@ public sealed class SmtpEmailSender : IEmailSender
 
         if (!IsSmtpConfigured)
         {
-            bool isDevelopment = string.Equals(
-                Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
-                "Development",
-                StringComparison.OrdinalIgnoreCase);
-            if (isDevelopment)
+            string env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+                ?? string.Empty;
+            bool isProd = _isProductionOverride
+                ?? string.Equals(env, "Production", StringComparison.OrdinalIgnoreCase);
+            if (isProd)
+            {
+                Console.Error.WriteLine($"[EMAIL] E-posta sağlayıcısı yapılandırılmadı; üretim ortamında {tag} kodu gönderilemedi.");
+                return false;
+            }
+            if (string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase))
             {
                 Console.WriteLine($"[PÜSKÜL DEV {tag}] {toEmail} ({teacherName}) -> Kod: {code}");
             }

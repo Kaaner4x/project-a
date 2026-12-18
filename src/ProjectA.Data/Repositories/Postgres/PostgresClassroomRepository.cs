@@ -27,7 +27,7 @@ public sealed class PostgresClassroomRepository : IClassroomRepository
         var list = new List<Classroom>();
         using var conn = _factory.CreateConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT {SelectColumns} FROM Classrooms WHERE TeacherId = @tid ORDER BY Id DESC;";
+        cmd.CommandText = $"SELECT {SelectColumns} FROM Classrooms WHERE TeacherId = @tid AND IsActive = 1 ORDER BY Id DESC;";
         cmd.Parameters.AddWithValue("@tid", teacherId);
         using var r = cmd.ExecuteReader();
         while (r.Read()) list.Add(Map(r));
@@ -48,7 +48,7 @@ public sealed class PostgresClassroomRepository : IClassroomRepository
     {
         using var conn = _factory.CreateConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT {SelectColumns} FROM Classrooms WHERE upper(JoinCode) = upper(@code) LIMIT 1;";
+        cmd.CommandText = $"SELECT {SelectColumns} FROM Classrooms WHERE upper(JoinCode) = upper(@code) AND IsActive = 1 LIMIT 1;";
         cmd.Parameters.AddWithValue("@code", joinCode.Trim());
         using var r = cmd.ExecuteReader();
         return r.Read() ? Map(r) : null;
@@ -72,8 +72,8 @@ public sealed class PostgresClassroomRepository : IClassroomRepository
         cmd.Parameters.AddWithValue("@maxCh", Math.Clamp(classroom.MaxUnlockedChapter, 1, 3));
         cmd.Parameters.AddWithValue("@active", classroom.IsActive ? 1 : 0);
         cmd.Parameters.AddWithValue("@ann", classroom.AnnouncementText ?? string.Empty);
-        cmd.Parameters.AddWithValue("@ts", Math.Clamp(classroom.TargetStartTask, 1, 10));
-        cmd.Parameters.AddWithValue("@te", Math.Clamp(classroom.TargetEndTask, 1, 10));
+        cmd.Parameters.AddWithValue("@ts", Math.Clamp(classroom.TargetStartTask, 1, 50));
+        cmd.Parameters.AddWithValue("@te", Math.Clamp(classroom.TargetEndTask, 0, 50));
         cmd.Parameters.AddWithValue("@tdue", classroom.TargetDueDateUtc.HasValue
             ? classroom.TargetDueDateUtc.Value.ToString("O", CultureInfo.InvariantCulture)
             : DBNull.Value);
@@ -118,8 +118,8 @@ public sealed class PostgresClassroomRepository : IClassroomRepository
             WHERE Id = @cid AND TeacherId = @tid;
             """;
         cmd.Parameters.AddWithValue("@ann", announcementText ?? string.Empty);
-        cmd.Parameters.AddWithValue("@ts", Math.Clamp(targetStartTask, 1, 10));
-        cmd.Parameters.AddWithValue("@te", Math.Clamp(targetEndTask, 1, 10));
+        cmd.Parameters.AddWithValue("@ts", Math.Clamp(targetStartTask, 1, 50));
+        cmd.Parameters.AddWithValue("@te", Math.Clamp(targetEndTask, 0, 50));
         cmd.Parameters.AddWithValue("@tdue", targetDueDateUtc.HasValue
             ? targetDueDateUtc.Value.ToString("O", CultureInfo.InvariantCulture)
             : DBNull.Value);

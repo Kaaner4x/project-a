@@ -5,7 +5,8 @@
   "description": "Lua + LOVE2D WebAssembly (love.js) build and verification scripts for Puskul Python Academy",
   "scripts": {
     "build:love": "node scripts/build-love.mjs",
-    "test:python": "node tests/verify-python-questions.mjs"
+    "test:python": "node tests/verify-python-questions.mjs",
+    "test:all": "node tests/verify-python-questions.mjs && dotnet run --project src/ProjectA.Web/ProjectA.Web.csproj -c Release --no-launch-profile -- --test && dotnet test tests/ProjectA.IntegrationTests/ProjectA.IntegrationTests.csproj -c Release --nologo"
   },
   "devDependencies": {
     "dejavu-fonts-ttf": "^2.37.3",

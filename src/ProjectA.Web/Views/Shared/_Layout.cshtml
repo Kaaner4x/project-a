@@ -6,18 +6,42 @@
         && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
     bool isAcademy = string.Equals(currentController, "Academy", StringComparison.OrdinalIgnoreCase);
     bool isJoin = string.Equals(currentController, "StudentJoin", StringComparison.OrdinalIgnoreCase);
-    bool isAdmin = string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(currentController, "Teacher", StringComparison.OrdinalIgnoreCase);
+    bool isAdmin = string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase);
     bool isDevMode = HostEnv.IsDevelopment();
     var rawTitle = ViewData["Title"]?.ToString() ?? "Püskül";
     var pageTitle = rawTitle.Contains("Püskül", StringComparison.OrdinalIgnoreCase) ? rawTitle : $"{rawTitle} - Püskül";
+    var metaDescription = ViewData["MetaDescription"]?.ToString()
+        ?? "Püskül Python Akademi — 5–8. sınıf ve BİLSEM öğrencileri için 10 görevlik görsel Python 3 kod okuma, tahmin etme ve kıyaslamalı araştırma platformu.";
+    var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}";
 }
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Püskül Python Akademi — 5–8. sınıf ve BİLSEM öğrencileri için 10 görevlik görsel Python 3 kod okuma, tahmin etme ve kıyaslamalı araştırma platformu." />
+    <meta name="description" content="@metaDescription" />
+    <link rel="canonical" href="@canonicalUrl" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:site_name" content="Püskül Python Akademi" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:url" content="@canonicalUrl" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@metaDescription" />
+    <script type="application/ld+json">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "EducationalApplication",
+        "name": "Püskül Python Akademi",
+        "inLanguage": "tr",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "educationalLevel": "5-8. Sınıf / BİLSEM",
+        "isAccessibleForFree": true
+    }
+    </script>
     <meta name="theme-color" content="#6A3A9A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

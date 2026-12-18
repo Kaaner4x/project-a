@@ -20,10 +20,45 @@
             if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
+                    if (registration.waiting && navigator.serviceWorker.controller) {
+                        this._showUpdateBanner();
+                    }
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                this._showUpdateBanner();
+                            }
+                        });
+                    });
+                }).catch((err) => {
                     console.warn('Service Worker kaydı başarısız:', err);
                 });
             });
+        }
+
+        _showUpdateBanner() {
+            if (document.getElementById('pwaUpdateBanner')) return;
+            const toast = document.createElement('div');
+            toast.id = 'pwaUpdateBanner';
+            toast.className = 'pwa-update-banner';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+
+            const text = document.createElement('span');
+            text.textContent = 'Yeni sürüm hazır! Güncellemek için yenile.';
+
+            const reloadBtn = document.createElement('button');
+            reloadBtn.type = 'button';
+            reloadBtn.className = 'pwa-update-reload-btn';
+            reloadBtn.textContent = 'Yenile';
+            reloadBtn.addEventListener('click', () => window.location.reload());
+
+            toast.appendChild(text);
+            toast.appendChild(reloadBtn);
+            document.body.appendChild(toast);
         }
 
         _setupInstallPrompt() {

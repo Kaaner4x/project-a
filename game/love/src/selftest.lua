@@ -24,10 +24,15 @@ function SelfTest.run()
         end
     end
 
-    check("All 10 standalone tasks exist and load cleanly", function()
+    check("All 10 standalone tasks exist, use predictMode, zero stars, and Tasks 5-10 use A-F doors", function()
         local state = PathForkState.new()
         for id = 1, 10 do
             assert(Levels[id] ~= nil, "Missing level " .. tostring(id))
+            assert(Levels[id].predictMode == true, "Level " .. tostring(id) .. " must be predictMode")
+            assert(#Levels[id].stars == 0, "Level " .. tostring(id) .. " must have zero stars")
+            if id >= 5 then
+                assert(#Levels[id].doors >= 4, "Level " .. tostring(id) .. " must have A-F corridor doors")
+            end
             state:loadVariant(Levels[id])
             assert(state.taskId == id, "TaskId mismatch")
         end
@@ -36,92 +41,80 @@ function SelfTest.run()
     check("Task 1: sola_git() wins and saga_git() fails with wrongBranch", function()
         local state = PathForkState.new()
         state:loadVariant(Levels[1])
+        state.predictMode = false
         local ok = state:executeAction("sola_git()")
         assert(ok == true and state:isWon() == true, "sola_git() should win Task 1")
 
         state:loadVariant(Levels[1])
+        state.predictMode = false
         local ok2 = state:executeAction("saga_git()")
         assert(ok2 == true and state:isWon() == false, "saga_git() should not win Task 1")
         assert(state:getFailureReason() == "wrongBranch", "Expected wrongBranch failure")
     end)
 
-    check("Task 4: 4x duz_git() wins straight path, 5th fails outOfBounds", function()
-        local state = PathForkState.new()
-        state:loadVariant(Levels[4])
-        for _ = 1, 4 do
-            local ok = state:executeAction("duz_git()")
-            assert(ok == true, "duz_git() should succeed")
-        end
-        assert(state:isWon() == true, "4 steps should win Task 4")
-        local okExtra, reason = state:executeAction("duz_git()")
-        assert(okExtra == false and reason == "outOfBounds", "5th step should fail outOfBounds")
-    end)
-
-    check("Task 5: stars at 1,2,3 collected with yildiz_topla() then saga_git() wins", function()
+    check("Task 5: 2x duz_git() + sola_git() resolves corridor door C and wins", function()
         local state = PathForkState.new()
         state:loadVariant(Levels[5])
-        assert(state:evaluateSensor("starHere") == false, "No star at step 0")
-        for _ = 1, 3 do
-            assert(state:executeAction("duz_git()") == true)
-            assert(state:evaluateSensor("starHere") == true, "Star expected at step " .. tostring(state.step))
-            assert(state:executeAction("yildiz_topla()") == true)
-            assert(state:evaluateSensor("starHere") == false, "Star should be consumed")
-        end
-        assert(state:executeAction("saga_git()") == true)
-        assert(state:isWon() == true, "Task 5 should be won")
+        assert(state:selectPrediction("C") == true, "selectPrediction('C') must succeed")
+        assert(state:executeAction("duz_git()") == true)
+        assert(state:executeAction("duz_git()") == true)
+        assert(state:executeAction("sola_git()") == true)
+        assert(state.chosenBranch == "C", "Expected chosenBranch C")
+        assert(state:isWon() == true, "Task 5 should win at door C")
     end)
 
-    check("Task 10: earlyFork, missingStars, and full winning sequence", function()
+    check("Task 10: 3x duz_git() + saga_git() resolves door D, wrong prediction fails", function()
         local state = PathForkState.new()
         state:loadVariant(Levels[10])
-        local okEarly, rEarly = state:executeAction("sola_git()")
-        assert(okEarly == false and rEarly == "earlyFork", "Must reject early fork")
-
-        for i = 1, 3 do
+        assert(state:selectPrediction("D") == true)
+        for _ = 1, 3 do
             assert(state:executeAction("duz_git()") == true)
-            if i == 1 or i == 3 then
-                assert(state:evaluateSensor("starHere") == true)
-                assert(state:executeAction("yildiz_topla()") == true)
-            else
-                assert(state:evaluateSensor("starHere") == false)
-                local okNoStar, rNoStar = state:executeAction("yildiz_topla()")
-                assert(okNoStar == false and rNoStar == "noStar")
-            end
         end
-        assert(state:executeAction("sola_git()") == true)
-        assert(state:isWon() == true, "Task 10 should be won")
+        assert(state:executeAction("saga_git()") == true)
+        assert(state.chosenBranch == "D", "Expected door D")
+        assert(state:isWon() == true, "Task 10 should win at door D")
+
+        state:loadVariant(Levels[10])
+        assert(state:selectPrediction("A") == true)
+        for _ = 1, 3 do
+            assert(state:executeAction("duz_git()") == true)
+        end
+        assert(state:executeAction("saga_git()") == true)
+        assert(state.chosenBranch == "D", "Expected chosenBranch D")
+        assert(state.predictedBranch ~= state.chosenBranch, "Wrong prediction must not match chosenBranch")
     end)
 
-    check("Bridge.parsePayload parses key=value state snapshot accurately", function()
+    check("Bridge.parsePayload parses key=value state snapshot including A-F doors accurately", function()
         local payload = table.concat({
             "rev=42",
-            "taskId=10",
+            "taskId=8",
             "stepsBeforeFork=3",
-            "branches=left,straight,right",
+            "branches=",
+            "doors=A:1:left,B:1:right,C:2:left,D:2:right,E:3:left,F:3:right",
             "goalStep=3",
-            "goalBranch=left",
-            "stars=1,3",
+            "goalBranch=E",
+            "stars=",
             "step=2",
             "chosenBranch=",
-            "collectedStars=1",
-            "predictMode=0",
-            "predictedBranch=",
+            "collectedStars=0",
+            "predictMode=1",
+            "predictedBranch=E",
             "event=step"
         }, "\n")
         local parsed = Bridge.parsePayload(payload)
         assert(parsed ~= nil, "parsePayload returned nil")
         assert(parsed.rev == 42, "rev mismatch")
-        assert(#parsed.branches == 3 and parsed.branches[2] == "straight", "branches mismatch")
-        assert(#parsed.stars == 2 and parsed.stars[2] == 3, "stars mismatch")
+        assert(#parsed.doors == 6, "Expected 6 parsed doors")
+        assert(parsed.doors[5].id == "E" and parsed.doors[5].step == 3 and parsed.doors[5].side == "left", "Door E mismatch")
         assert(parsed.step == 2, "step mismatch")
+        assert(parsed.predictedBranch == "E", "predictedBranch mismatch")
 
         local state = PathForkState.new()
         assert(state:applyBridgeSnapshot(parsed) == true)
-        local collected, total = state:getStarCounts()
-        assert(collected == 1 and total == 2, "star counts mismatch")
+        assert(#state.doors == 6, "State must have 6 doors after snapshot")
     end)
 
-    check("PathForkRenderer layout and Predict hit-testing stay inside logical canvas", function()
+    check("PathForkRenderer layout and Predict hit-testing stay inside logical canvas (branches + A-F doors)", function()
         local state = PathForkState.new()
         state:loadVariant(Levels[3])
         local layout = PathForkRenderer.computeLayout(state)
@@ -136,6 +129,15 @@ function SelfTest.run()
         assert(hitLeft == "left", "Expected left hit")
         assert(hitStraight == "straight", "Expected straight hit")
         assert(hitRight == "right", "Expected right hit")
+
+        state:loadVariant(Levels[8])
+        local doorLayout = PathForkRenderer.computeLayout(state)
+        for _, door in ipairs(state.doors) do
+            local target = doorLayout.branchTargets[door.id]
+            assert(target ~= nil, "Missing door target for " .. door.id)
+            local hit = renderer:hitTestBranch(state, target.h, target.v)
+            assert(hit == door.id, "Expected hit for door " .. door.id .. ", got " .. tostring(hit))
+        end
     end)
 
     check("PathForkRenderer:draw executes all 10 tasks without runtime graphics errors", function()
@@ -154,39 +156,15 @@ function SelfTest.run()
         end
     end)
 
-    check("PathForkState & Renderer support A-F corridor doors mode", function()
+    check("PathForkState rejects outOfBounds and invalid prediction in doors mode", function()
         local state = PathForkState.new()
-        state:loadVariant({
-            taskId = 8,
-            stepsBeforeFork = 3,
-            branches = {},
-            doors = {
-                { id = "A", step = 1, side = "left" },
-                { id = "B", step = 1, side = "right" },
-                { id = "C", step = 2, side = "left" },
-                { id = "D", step = 2, side = "right" },
-                { id = "E", step = 3, side = "left" },
-                { id = "F", step = 3, side = "right" }
-            },
-            goalStep = 2,
-            goalBranch = "C",
-            stars = {}
-        })
-        assert(#state.doors == 6, "Expected 6 doors A-F")
-        state.predictMode = true
-        assert(state:selectPrediction("C") == true, "selectPrediction('C') must succeed")
+        state:loadVariant(Levels[8])
         assert(state:selectPrediction("Z") == false, "selectPrediction('Z') must be rejected")
-        assert(state:executeAction("duz_git()") == true, "step 1 must succeed")
-        assert(state:executeAction("duz_git()") == true, "step 2 must succeed")
-        local ok = state:executeAction("sola_git()")
-        assert(ok == true, "sola_git() at step 2 must succeed")
-        assert(state.chosenBranch == "C", "Expected chosenBranch to resolve to door C, got " .. tostring(state.chosenBranch))
-        assert(state:isWon() == true, "state:isWon() must be true at door C")
-
-        local renderer = PathForkRenderer.new()
-        local particles = ParticleSystem.new()
-        renderer:syncActorTarget(state, true, particles)
-        renderer:draw(state, particles)
+        for _ = 1, 3 do
+            assert(state:executeAction("duz_git()") == true)
+        end
+        local okExtra, reason = state:executeAction("duz_git()")
+        assert(okExtra == false and reason == "outOfBounds", "4th step on 3-step corridor must fail outOfBounds")
     end)
 
     print("========================================")

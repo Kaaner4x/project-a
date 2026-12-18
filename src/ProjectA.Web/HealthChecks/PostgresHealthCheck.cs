@@ -18,7 +18,6 @@ public sealed class PostgresHealthCheck : IHealthCheck
     {
         try
         {
-            _connectionFactory.EnsureDatabaseInitialized();
             await using var conn = _connectionFactory.CreateConnection();
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT 1;";
